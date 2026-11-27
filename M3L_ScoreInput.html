@@ -84,8 +84,10 @@
     <select id="select-game" onchange="onGameChange()"></select>
   </div>
   <div class="card" id="award-card" style="display:none">
+    <div class="status" id="award-teams-note" style="margin-bottom:8px"></div>
+    <label style="margin:0 0 10px;display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="show-all" style="width:auto" onchange="showAllTeams=this.checked;renderAward()"> Show all 12 teams</label>
     <div class="quick" style="margin-bottom:12px">
-      <span class="status">Quick fill all teams:</span>
+      <span class="status">Quick fill:</span>
       <span class="opts" id="quick-assets"></span>
       <input type="number" id="quick-value" min="0" step="1000" placeholder="value (฿)">
       <button class="btn alt" onclick="quickFill()">Apply</button>
@@ -291,16 +293,21 @@ function indexSeries(data) {
 function eventText(ev) { return `${ASSETS[ev.currency.toLowerCase()].icon} ${ev.currency} ${ev.pct >= 0 ? '+' : ''}${ev.pct}%${ev.note ? ' — ' + ev.note : ''}`; }
 
 
-// Activities from the camp programme (Saturday 28 Nov 2026)
-const GAMES = [
-  { id: 'teambuild', name: 'Team Building / Recreation',          time: '09:00–10:00' },
-  { id: 'english',   name: 'Activity 1 · English',                time: '10:10–11:00' },
-  { id: 'chinese',   name: 'Activity 2 · Chinese (Opera Mask)',   time: '11:10–12:00' },
-  { id: 'recpm',     name: 'Afternoon Recreation',                time: '13:00–13:30' },
-  { id: 'japanese',  name: 'Activity 3 · Japanese',               time: '13:30–14:20' },
-  { id: 'grand',     name: 'Grand Activity',                      time: '14:30–15:30' },
-  { id: 'other',     name: 'Other / Extra Challenge',             time: '' },
-];
+// Programme (Sat 28 Nov 2026): 3 rounds; in each round the 3 stations (English / Chinese / Japanese) run AT THE SAME TIME,
+// each hosting 4 colour teams. Over 3 rounds every colour visits every station.
+// Default grouping + rotation below — edit GROUPS if the real grouping is different
+// (or tick "Show all 12 teams" when recording).
+const GROUPS = [['red', 'orange', 'yellow', 'green'], ['teal', 'sky', 'blue', 'purple'], ['pink', 'brown', 'gray', 'black']];
+const ROUNDS = [{ n: 1, time: '10:10–11:00' }, { n: 2, time: '11:10–12:00' }, { n: 3, time: '13:30–14:20' }];
+const STATIONS = ['English', 'Chinese (Opera Mask)', 'Japanese'];
+const GAMES = [];
+ROUNDS.forEach((r, ri) => STATIONS.forEach((st, si) => GAMES.push({
+  id: `r${r.n}-${si}`, name: `Round ${r.n} · ${st}`, time: r.time, teams: GROUPS[(si - ri + 3) % 3] })));
+GAMES.push({ id: 'teambuild', name: 'Team Building / Recreation', time: '09:00–10:00', teams: null });
+GAMES.push({ id: 'recpm',     name: 'Afternoon Recreation',       time: '13:00–13:30', teams: null });
+GAMES.push({ id: 'grand',     name: 'Grand Activity',             time: '14:30–15:30', teams: null });
+GAMES.push({ id: 'other',     name: 'Other / Extra Challenge',    time: '',            teams: null });
+let showAllTeams = false;
 
 let data = { transactions: [], events: [], settings: { jpyManual: 0, cnyManual: 0, usdManual: 0 }, market: { jpy: {}, cny: {}, usd: {} } };
 let connected = false, lastOk = null;
@@ -357,6 +364,7 @@ function populateGames() {
   sel.value = cur;
 }
 function currentGame() { return GAMES.find(g => g.id === document.getElementById('select-game').value) || null; }
+function awardTeams(g) { return (g.teams && !showAllTeams) ? g.teams.map(teamById) : TEAMS; }
 function onGameChange() { Object.keys(awardSel).forEach(k => delete awardSel[k]); renderAward(); }
 
 function renderAward() {
@@ -364,9 +372,11 @@ function renderAward() {
   if (!g) { card.style.display = 'none'; return; }
   card.style.display = 'block';
   document.getElementById('quick-assets').innerHTML = ASSET_TYPES.map(t => assetBtn(t, quickAsset === t, `setQuickAsset('${t}')`)).join('');
-  const done = TEAMS.filter(t => data.transactions.some(x => x.studentId === t.id && x.station === g.name)).length;
+  const done = awardTeams(g).filter(t => data.transactions.some(x => x.studentId === t.id && x.station === g.name)).length;
   const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.team : null;
-  document.getElementById('award-rows').innerHTML = TEAMS.map(t => {
+  const list = awardTeams(g);
+  document.getElementById('award-teams-note').textContent = g.teams && !showAllTeams ? 'Teams at this station: ' + list.map(t => t.name).join(', ') : 'All 12 teams';
+  document.getElementById('award-rows').innerHTML = list.map(t => {
     const s = awardSel[t.id] || {};
     const had = data.transactions.some(x => x.studentId === t.id && x.station === g.name);
     return `<div class="trow">
@@ -377,14 +387,14 @@ function renderAward() {
     </div>`;
   }).join('');
   if (focus) { const el = document.querySelector(`input[data-team="${focus}"]`); if (el) { el.focus(); } }
-  document.getElementById('award-status').textContent = done ? `${done}/12 teams already have results for this activity (saving again adds more).` : '';
+  document.getElementById('award-status').textContent = done ? `${done}/${awardTeams(g).length} teams already have results for this activity (saving again adds more).` : '';
   updateAwardBtn();
 }
 let quickAsset = null;
 function setQuickAsset(t) { quickAsset = t; renderAward(); }
 function quickFill() {
   const v = parseFloat(document.getElementById('quick-value').value);
-  TEAMS.forEach(t => { const s = awardSel[t.id] = awardSel[t.id] || {}; if (quickAsset) s.asset = quickAsset; if (v > 0) s.value = v; });
+  awardTeams(currentGame()).forEach(t => { const s = awardSel[t.id] = awardSel[t.id] || {}; if (quickAsset) s.asset = quickAsset; if (v > 0) s.value = v; });
   renderAward();
 }
 function pickAsset(id, asset) { awardSel[id] = Object.assign(awardSel[id] || {}, { asset }); renderAward(); }
