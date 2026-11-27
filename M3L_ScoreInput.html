@@ -80,8 +80,10 @@
   <p class="section-title">🎖️ Record Activity Results</p>
   <div class="notice">Pick the activity → for each team choose the currency the team picked and type the prize value in baht → Save. Teams left blank are skipped, so you can save in several rounds.</div>
   <div class="card">
-    <label style="margin-top:0">Activity</label>
-    <select id="select-game" onchange="onGameChange()"></select>
+    <div class="row2">
+      <div><label style="margin-top:0">Station</label><select id="select-station" onchange="onGameChange()"></select></div>
+      <div id="round-wrap"><label style="margin-top:0">Round</label><select id="select-round" onchange="onGameChange()"></select></div>
+    </div>
   </div>
   <div class="card" id="award-card" style="display:none">
     <div class="status" id="award-teams-note" style="margin-bottom:8px"></div>
@@ -300,13 +302,12 @@ function eventText(ev) { return `${ASSETS[ev.currency.toLowerCase()].icon} ${ev.
 const GROUPS = [['red', 'orange', 'yellow', 'green'], ['teal', 'sky', 'blue', 'purple'], ['pink', 'brown', 'gray', 'black']];
 const ROUNDS = [{ n: 1, time: '10:10–11:00' }, { n: 2, time: '11:10–12:00' }, { n: 3, time: '13:30–14:20' }];
 const STATIONS = ['English', 'Chinese (Opera Mask)', 'Japanese'];
-const GAMES = [];
-ROUNDS.forEach((r, ri) => STATIONS.forEach((st, si) => GAMES.push({
-  id: `r${r.n}-${si}`, name: `Round ${r.n} · ${st}`, time: r.time, teams: GROUPS[(si - ri + 3) % 3] })));
-GAMES.push({ id: 'teambuild', name: 'Team Building / Recreation', time: '09:00–10:00', teams: null });
-GAMES.push({ id: 'recpm',     name: 'Afternoon Recreation',       time: '13:00–13:30', teams: null });
-GAMES.push({ id: 'grand',     name: 'Grand Activity',             time: '14:30–15:30', teams: null });
-GAMES.push({ id: 'other',     name: 'Other / Extra Challenge',    time: '',            teams: null });
+const EXTRAS = [
+  { id: 'teambuild', name: 'Team Building / Recreation', time: '09:00–10:00', teams: null },
+  { id: 'recpm',     name: 'Afternoon Recreation',       time: '13:00–13:30', teams: null },
+  { id: 'grand',     name: 'Grand Activity',             time: '14:30–15:30', teams: null },
+  { id: 'other',     name: 'Other / Extra Challenge',    time: '',            teams: null },
+];
 let showAllTeams = false;
 
 let data = { transactions: [], events: [], settings: { jpyManual: 0, cnyManual: 0, usdManual: 0 }, market: { jpy: {}, cny: {}, usd: {} } };
@@ -359,13 +360,28 @@ function assetBtn(type, selected, onclick, extra) {
   return `<button class="opt ${selected ? 'sel' : ''}" ${dis ? 'disabled title="Price not available"' : ''} onclick="${onclick}">${a.icon} ${a.label}</button>`;
 }
 function populateGames() {
-  const sel = document.getElementById('select-game'); const cur = sel.value;
-  sel.innerHTML = '<option value="">-- choose an activity --</option>' + GAMES.map(g => `<option value="${g.id}">${esc(g.name)}${g.time ? ' (' + g.time + ')' : ''}</option>`).join('');
-  sel.value = cur;
+  const st = document.getElementById('select-station'), rd = document.getElementById('select-round');
+  const curS = st.value, curR = rd.value;
+  st.innerHTML = '<option value="">-- choose a station --</option>' +
+    STATIONS.map((n, i) => `<option value="L${i}">${esc(n)}</option>`).join('') +
+    EXTRAS.map(g => `<option value="${g.id}">${esc(g.name)}${g.time ? ' (' + g.time + ')' : ''}</option>`).join('');
+  st.value = curS;
+  rd.innerHTML = '<option value="">-- choose a round --</option>' + ROUNDS.map(r => `<option value="${r.n}">Round ${r.n} (${r.time})</option>`).join('');
+  rd.value = curR;
+  document.getElementById('round-wrap').style.display = /^L/.test(st.value) ? '' : 'none';
 }
-function currentGame() { return GAMES.find(g => g.id === document.getElementById('select-game').value) || null; }
+function currentGame() {
+  const sv = document.getElementById('select-station').value; if (!sv) return null;
+  if (/^L/.test(sv)) {
+    const si = +sv.slice(1), rn = +document.getElementById('select-round').value; if (!rn) return null;
+    const ri = rn - 1;
+    return { id: `r${rn}-${si}`, name: `Round ${rn} · ${STATIONS[si]}`, time: ROUNDS[ri].time, teams: GROUPS[(si - ri + 3) % 3] };
+  }
+  return EXTRAS.find(g => g.id === sv) || null;
+}
 function awardTeams(g) { return (g.teams && !showAllTeams) ? g.teams.map(teamById) : TEAMS; }
-function onGameChange() { Object.keys(awardSel).forEach(k => delete awardSel[k]); renderAward(); }
+function onGameChange() {
+  document.getElementById('round-wrap').style.display = /^L/.test(document.getElementById('select-station').value) ? '' : 'none'; Object.keys(awardSel).forEach(k => delete awardSel[k]); renderAward(); }
 
 function renderAward() {
   const g = currentGame(); const card = document.getElementById('award-card');
