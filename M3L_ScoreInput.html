@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Score Input · 3-Language Camp</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', 'Sarabun', sans-serif; background: #04170f; color: #e6f4ec; min-height: 100vh; }
+  header { background: linear-gradient(135deg, #0b3d26, #04170f); padding: 14px 20px; border-bottom: 1px solid #14532d; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 1.2rem; color: #86efac; font-weight: 700; }
+  header .sub { font-size: .72rem; color: #6b9e82; margin-top: 2px; }
+  .mkt { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; }
+  .mkt b { font-variant-numeric: tabular-nums; }
+  .up { color: #22c55e; } .down { color: #ef4444; } .flat { color: #94a3b8; }
+  nav { display: flex; background: #0a2417; border-bottom: 1px solid #14532d; overflow-x: auto; }
+  nav button { padding: 13px 18px; background: none; border: none; color: #7fb094; cursor: pointer; font-size: .9rem; white-space: nowrap; border-bottom: 3px solid transparent; }
+  nav button.active { color: #86efac; border-bottom-color: #22c55e; font-weight: 600; }
+  .tab { display: none; padding: 20px; max-width: 980px; margin: 0 auto; }
+  .tab.active { display: block; }
+  .section-title { font-size: 1.1rem; font-weight: 700; color: #86efac; margin-bottom: 14px; }
+  .card { background: #0a2417; border: 1px solid #14532d; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  label { display: block; font-size: .82rem; color: #7fb094; margin: 10px 0 5px; }
+  input, select { width: 100%; padding: 10px 12px; background: #04170f; border: 1px solid #14532d; border-radius: 8px; color: #e6f4ec; font-size: .95rem; outline: none; }
+  input:focus, select:focus { border-color: #22c55e; }
+  .btn { padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: .9rem; font-weight: 600; background: #16a34a; color: #fff; }
+  .btn:hover { background: #15803d; }
+  .btn.alt { background: #1e3a2c; color: #d1fae5; } .btn.alt:hover { background: #29503c; }
+  .btn.danger { background: #dc2626; padding: 6px 10px; font-size: .75rem; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .notice { background: #0b3d26; border: 1px solid #16a34a; border-radius: 8px; padding: 10px 14px; font-size: .84rem; color: #bbf7d0; margin-bottom: 14px; }
+  .warn { background: #422006; border-color: #d97706; color: #fde68a; }
+  .status { font-size: .8rem; color: #7fb094; }
+  .rows { display: flex; flex-direction: column; gap: 8px; }
+  .trow { background: #04170f; border: 1px solid #14532d; border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tname { font-weight: 800; min-width: 130px; }
+  .opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .opt { padding: 6px 12px; border-radius: 100px; border: 1px solid #14532d; background: #0a2417; color: #9fc9b1; font-size: .78rem; font-weight: 700; cursor: pointer; }
+  .opt:hover { border-color: #22c55e; color: #fff; }
+  .opt.sel { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .opt:disabled { opacity: .35; cursor: not-allowed; }
+  .valbox { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .valbox input { width: 130px; }
+  .given { margin-left: auto; font-size: .75rem; color: #22c55e; font-weight: 700; }
+  .quick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .quick input { width: 140px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wcard { background: #0a2417; border: 1px solid #14532d; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+  .whead { background: #04170f; padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .witems { padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .witem { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; background: #04170f; border-radius: 8px; font-size: .84rem; }
+  .muted { color: #6b9e82; font-size: .75rem; }
+  .hitem { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #0a2417; border-radius: 8px; font-size: .84rem; margin-bottom: 6px; }
+  .hitem .t { color: #6b9e82; min-width: 48px; } .hitem .x { flex: 1; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #16a34a; color: #fff; padding: 11px 20px; border-radius: 10px; font-weight: 600; z-index: 99; box-shadow: 0 4px 20px rgba(0,0,0,.5); max-width: 92vw; }
+  @media (max-width: 640px) { .row2 { grid-template-columns: 1fr; } .valbox { margin-left: 0; width: 100%; } .valbox input { width: 100%; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🌏 Score Input — 3-Language Camp</h1>
+    <div class="sub">Mukdahan School · Saturday 28 November 2026 · Staff only</div>
+  </div>
+  <div class="mkt" id="mkt"></div>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('award')">🎖️ Award</button>
+  <button onclick="showTab('bonus')">⭐ Bonus</button>
+  <button onclick="showTab('start')">🎁 Start Mission</button>
+  <button onclick="showTab('wallets')">👜 Portfolios</button>
+  <button onclick="showTab('history')">📋 History</button>
+  <button onclick="showTab('setup')">⚙️ Setup</button>
+</nav>
+
+<!-- AWARD -->
+<div class="tab active" id="tab-award">
+  <p class="section-title">🎖️ Record Activity Results</p>
+  <div class="notice">Pick the activity → for each team choose the currency the team picked and type the prize value in baht → Save. Teams left blank are skipped, so you can save in several rounds.</div>
+  <div class="card">
+    <label style="margin-top:0">Activity</label>
+    <select id="select-game" onchange="onGameChange()"></select>
+  </div>
+  <div class="card" id="award-card" style="display:none">
+    <div class="quick" style="margin-bottom:12px">
+      <span class="status">Quick fill all teams:</span>
+      <span class="opts" id="quick-assets"></span>
+      <input type="number" id="quick-value" min="0" step="1000" placeholder="value (฿)">
+      <button class="btn alt" onclick="quickFill()">Apply</button>
+    </div>
+    <div class="rows" id="award-rows"></div>
+    <div style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <button class="btn" id="btn-award" onclick="confirmAward()" disabled>✅ Save results</button>
+      <span class="status" id="award-status"></span>
+    </div>
+  </div>
+</div>
+
+<!-- BONUS -->
+<div class="tab" id="tab-bonus">
+  <p class="section-title">⭐ Bonus Reward</p>
+  <div class="notice">Give extra value to one team (spot prizes, good behaviour, etc.).</div>
+  <div class="card">
+    <label style="margin-top:0">Team</label>
+    <select id="bonus-team"></select>
+    <label>Currency</label>
+    <div class="opts" id="bonus-assets"></div>
+    <label>Value (฿)</label>
+    <input type="number" id="bonus-value" value="5000" min="0" step="500">
+    <label>Reason (optional)</label>
+    <input type="text" id="bonus-note" placeholder="e.g. Best spirit">
+    <div style="margin-top:14px"><button class="btn" onclick="confirmBonus()">⭐ Save bonus</button></div>
+  </div>
+</div>
+
+<!-- START MISSION -->
+<div class="tab" id="tab-start">
+  <p class="section-title">🎁 Start Mission</p>
+  <div class="notice">Give every team ฿100,000 at the start. Each team picks which currency to hold (JPY / CNY / USD). Teams that already received it are skipped.</div>
+  <div class="card">
+    <div class="quick" style="margin-bottom:12px"><span class="status">All teams:</span><span class="opts" id="start-quick"></span></div>
+    <div class="rows" id="start-rows"></div>
+    <div style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <button class="btn" id="btn-start" onclick="confirmStart()" disabled>🎁 Give Start Mission</button>
+      <span class="status" id="start-status"></span>
+    </div>
+  </div>
+</div>
+
+<!-- WALLETS -->
+<div class="tab" id="tab-wallets">
+  <p class="section-title">👜 Team Portfolios</p>
+  <div id="wallets"></div>
+</div>
+
+<!-- HISTORY -->
+<div class="tab" id="tab-history">
+  <p class="section-title">📋 Transaction History</p>
+  <div id="history"></div>
+</div>
+
+<!-- SETUP -->
+<div class="tab" id="tab-setup">
+  <p class="section-title">⚙️ Setup</p>
+  <div class="card">
+    <p style="font-weight:600">Exchange rates (THB per 1 unit)</p>
+    <div id="setup-market" style="margin-top:8px;font-size:.88rem;line-height:1.7"></div>
+    <div class="notice warn" style="margin-top:10px">Real exchange rates do not move on Saturdays. Use <b>Market Events</b> below to move a currency during the camp — the scoreboard shows the news and every team's portfolio re-values instantly.</div>
+    <button class="btn alt" onclick="refresh(true)">🔄 Refresh now</button>
+  </div>
+  <div class="card">
+    <p style="font-weight:600">📢 Market Event</p>
+    <div class="row2">
+      <div><label>Currency</label><select id="ev-cur"><option value="JPY">🇯🇵 Japanese Yen</option><option value="CNY">🇨🇳 Chinese Yuan</option><option value="USD">🇺🇸 US Dollar</option></select></div>
+      <div><label>Change (%) — use a minus for a fall</label><input type="number" id="ev-pct" value="3" step="0.5"></div>
+    </div>
+    <div class="opts" style="margin-top:8px">
+      <button class="opt" onclick="setEvPct(5)">+5%</button><button class="opt" onclick="setEvPct(2)">+2%</button><button class="opt" onclick="setEvPct(-2)">−2%</button><button class="opt" onclick="setEvPct(-5)">−5%</button>
+    </div>
+    <label>News headline (shown on the scoreboard)</label>
+    <input type="text" id="ev-note" list="ev-presets" placeholder="e.g. Japan tourism boom">
+    <datalist id="ev-presets"><option value="Tourists flock to Japan"><option value="Chinese factories boom"><option value="US interest rates rise"><option value="Global market worries"><option value="Strong exports"><option value="Central bank announcement"></datalist>
+    <div style="margin-top:12px"><button class="btn" onclick="addEv()">📢 Publish event</button></div>
+    <p class="status" style="margin-top:8px">Events stack: two +3% events on the same currency = about +6.1%.</p>
+    <p style="font-weight:600;margin-top:14px">Events so far</p>
+    <div id="ev-list" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <p style="font-weight:600">Manual base rate (only if the internet feed fails)</p>
+    <div class="row2">
+      <div><label>JPY — ฿ per 1 yen (0 = real rate)</label><input type="number" id="cfg-jpy" min="0" step="0.0001"></div>
+      <div><label>CNY — ฿ per 1 yuan (0 = real rate)</label><input type="number" id="cfg-cny" min="0" step="0.001"></div>
+      <div><label>USD — ฿ per 1 dollar (0 = real rate)</label><input type="number" id="cfg-usd" min="0" step="0.01"></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn" onclick="saveCfg()">💾 Save</button></div>
+  </div>
+  <div class="card">
+    <p style="font-weight:600">Connection</p>
+    <div id="setup-conn" class="status" style="margin-top:6px"></div>
+  </div>
+</div>
+
+<script>
+// ───────── Shared by ScoreInput / ScoreBoard / StudentView (3-Language Camp, Mukdahan School) ─────────
+// Paste the Web app URL from Apps Script (Deploy > Web app) between the quotes:
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzZwm5oLX8TZT5w73o-hCQFNzVWpvkW66GaQmFWayLIraW1PBxEdJ8wjWXw2pTitpLi/exec';
+
+const TEAMS = [
+  { id: 'red',    name: 'Red',    hex: '#ef4444', dot: '🔴' },
+  { id: 'orange', name: 'Orange', hex: '#f97316', dot: '🟠' },
+  { id: 'yellow', name: 'Yellow', hex: '#eab308', dot: '🟡' },
+  { id: 'green',  name: 'Green',  hex: '#22c55e', dot: '🟢' },
+  { id: 'teal',   name: 'Teal',   hex: '#14b8a6', dot: '🧿' },
+  { id: 'sky',    name: 'Sky',    hex: '#38bdf8', dot: '🩵' },
+  { id: 'blue',   name: 'Blue',   hex: '#3b82f6', dot: '🔵' },
+  { id: 'purple', name: 'Purple', hex: '#a855f7', dot: '🟣' },
+  { id: 'pink',   name: 'Pink',   hex: '#ec4899', dot: '🩷' },
+  { id: 'brown',  name: 'Brown',  hex: '#a16207', dot: '🟤' },
+  { id: 'gray',   name: 'Gray',   hex: '#9ca3af', dot: '🩶' },
+  { id: 'black',  name: 'Black',  hex: '#475569', dot: '⚫' },
+];
+const TEAM_BY_ID = {}; TEAMS.forEach(t => TEAM_BY_ID[t.id] = t);
+function teamById(id) { return TEAM_BY_ID[id]; }
+function teamLabel(t) { return t.dot + ' ' + t.name + ' Team'; }
+
+const ASSETS = {
+  jpy: { label: 'Japanese Yen',  code: 'JPY', icon: '🇯🇵', color: '#fb7185', unit: 'JPY', dec: 2, pdec: 4 },
+  cny: { label: 'Chinese Yuan',  code: 'CNY', icon: '🇨🇳', color: '#facc15', unit: 'CNY', dec: 2, pdec: 3 },
+  usd: { label: 'US Dollar',     code: 'USD', icon: '🇺🇸', color: '#4ade80', unit: 'USD', dec: 2, pdec: 2 },
+};
+const ASSET_TYPES = ['jpy', 'cny', 'usd'];
+const START_MISSION_VALUE = 100000;
+const START_STATION = 'Start Mission';
+
+// ───────── API ─────────
+async function apiCall(action, params, timeoutMs) {
+  if (!SCRIPT_URL) return null;
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), timeoutMs || 25000);
+  try {
+    const url = new URL(SCRIPT_URL);
+    url.searchParams.set('action', action);
+    for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+    const res = await fetch(url.toString(), { signal: ctrl.signal });
+    return await res.json();
+  } catch (e) { console.warn('[API]', action, e); return null; }
+  finally { clearTimeout(to); }
+}
+
+// ───────── Formatting ─────────
+function fmtBaht(n) { return (n === null || n === undefined || isNaN(n)) ? '–' : '฿' + Math.round(n).toLocaleString('en-US'); }
+function fmtRate(type, p) { return (p === null || p === undefined || isNaN(p)) ? '–' : '฿' + Number(p).toFixed(ASSETS[type].pdec); }
+function fmtNum(n, d) { return (n === null || n === undefined || isNaN(n)) ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+function fmtQty(type, qty) { const a = ASSETS[type]; return fmtNum(qty, a.dec) + ' ' + a.unit; }
+function fmtPct(p) { return (p >= 0 ? '+' : '') + p.toFixed(2) + '%'; }
+function fmtTime(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+// ───────── Prices & portfolio maths ─────────
+// data = { transactions, settings, market:{jpy:{price,base,...}, cny:{...}, usd:{...}}, events:[...] }
+function priceOf(type, data) {
+  const m = data.market && data.market[type];
+  return m && m.price > 0 ? m.price : null;
+}
+function txValueNow(tx, data) {
+  const p = priceOf(tx.type, data);
+  return p ? tx.qty * p : tx.valueAtAward;   // price feed missing: fall back to value at award
+}
+function calcTeam(teamId, data) {
+  const txs = (data.transactions || []).filter(t => t.studentId === teamId);
+  let invested = 0, current = 0;
+  const byType = { jpy: 0, cny: 0, usd: 0 };
+  txs.forEach(t => { const v = txValueNow(t, data); invested += t.valueAtAward; current += v; if (byType[t.type] !== undefined) byType[t.type] += v; });
+  const gain = current - invested;
+  return { teamId, txs, invested, current, gain, gainPct: invested > 0 ? gain / invested * 100 : 0, byType };
+}
+function rankTeams(data) {
+  const rows = TEAMS.map(t => Object.assign({ team: t }, calcTeam(t.id, data)));
+  rows.sort((a, b) => b.current - a.current);
+  rows.forEach((r, i) => r.rank = i + 1);
+  return rows;
+}
+function marketChange(m) {
+  if (!m || !m.price || !m.prevClose) return null;
+  return { abs: m.price - m.prevClose, pct: (m.price - m.prevClose) / m.prevClose * 100 };
+}
+function sourceNote(m) {
+  if (!m) return '';
+  if (m.source === 'manual') return 'manual rate';
+  if (m.source === 'stale') return 'last known rate (feed offline)';
+  if (m.source === 'none') return 'no rate';
+  return '';
+}
+
+// Market events: [{id,time,currency:'JPY',pct,note}] — staff-created news that moves a rate
+function eventsSorted(data) { return (data.events || []).slice().sort((a, b) => new Date(a.time) - new Date(b.time)); }
+// index series (base = 100) for each currency at each event time: {labels:[..], jpy:[..], cny:[..], usd:[..]}
+function indexSeries(data) {
+  const evs = eventsSorted(data);
+  const cur = { jpy: 100, cny: 100, usd: 100 };
+  const out = { labels: ['Start'], jpy: [100], cny: [100], usd: [100] };
+  evs.forEach(ev => {
+    const k = ev.currency.toLowerCase(); if (cur[k] === undefined) return;
+    cur[k] = cur[k] * (1 + ev.pct / 100);
+    out.labels.push(fmtTime(ev.time)); out.jpy.push(cur.jpy); out.cny.push(cur.cny); out.usd.push(cur.usd);
+  });
+  return out;
+}
+function eventText(ev) { return `${ASSETS[ev.currency.toLowerCase()].icon} ${ev.currency} ${ev.pct >= 0 ? '+' : ''}${ev.pct}%${ev.note ? ' — ' + ev.note : ''}`; }
+
+
+// Activities from the camp programme (Saturday 28 Nov 2026)
+const GAMES = [
+  { id: 'teambuild', name: 'Team Building / Recreation',          time: '09:00–10:00' },
+  { id: 'english',   name: 'Activity 1 · English',                time: '10:10–11:00' },
+  { id: 'chinese',   name: 'Activity 2 · Chinese (Opera Mask)',   time: '11:10–12:00' },
+  { id: 'recpm',     name: 'Afternoon Recreation',                time: '13:00–13:30' },
+  { id: 'japanese',  name: 'Activity 3 · Japanese',               time: '13:30–14:20' },
+  { id: 'grand',     name: 'Grand Activity',                      time: '14:30–15:30' },
+  { id: 'other',     name: 'Other / Extra Challenge',             time: '' },
+];
+
+let data = { transactions: [], events: [], settings: { jpyManual: 0, cnyManual: 0, usdManual: 0 }, market: { jpy: {}, cny: {}, usd: {} } };
+let connected = false, lastOk = null;
+
+function loadCache() { try { const s = JSON.parse(localStorage.getItem('m3lInputCache') || 'null'); if (s) data = s; } catch (e) {} }
+function saveCache() { try { localStorage.setItem('m3lInputCache', JSON.stringify(data)); } catch (e) {} }
+
+async function refresh(manual) {
+  const r = await apiCall('getAll');
+  if (r && !r.error) {
+    if (Array.isArray(r.transactions)) data.transactions = r.transactions;
+    if (r.settings) data.settings = r.settings;
+    if (r.market) data.market = r.market;
+    if (Array.isArray(r.events)) data.events = r.events;
+    connected = true; lastOk = new Date(); saveCache();
+  } else {
+    connected = false;
+    if (manual) toast('⚠️ Could not reach the server — showing last known data');
+  }
+  renderAll();
+}
+
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3500); }
+
+// ───────── header / market ─────────
+function mktItem(name, m, k, color) {
+  const ch = marketChange(m);
+  const cls = ch ? (ch.pct > 0 ? 'up' : ch.pct < 0 ? 'down' : 'flat') : 'flat';
+  const note = sourceNote(m);
+  return `<span>${name} <b style="color:${color}">${m && m.price ? fmtRate(k, m.price) : '–'}</b> ${ch && Math.abs(ch.pct) > 0.0001 ? `<span class="${cls}">${ch.pct >= 0 ? '▲' : '▼'} ${Math.abs(ch.pct).toFixed(2)}%</span>` : ''}${note ? ` <span class="muted">(${note})</span>` : ''}</span>`;
+}
+function renderHeader() {
+  document.getElementById('mkt').innerHTML = ASSET_TYPES.map(k => mktItem(ASSETS[k].icon + ' ' + ASSETS[k].code, data.market[k], k, ASSETS[k].color)).join('');
+}
+
+// ───────── tabs ─────────
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.getAttribute('onclick') === `showTab('${name}')`));
+  if (name === 'setup') renderSetup(true);
+  renderAll();
+}
+
+// ───────── award ─────────
+const awardSel = {};   // teamId -> { asset, value, txId }
+function assetBtn(type, selected, onclick, extra) {
+  const a = ASSETS[type]; const dis = !priceOf(type, data);
+  return `<button class="opt ${selected ? 'sel' : ''}" ${dis ? 'disabled title="Price not available"' : ''} onclick="${onclick}">${a.icon} ${a.label}</button>`;
+}
+function populateGames() {
+  const sel = document.getElementById('select-game'); const cur = sel.value;
+  sel.innerHTML = '<option value="">-- choose an activity --</option>' + GAMES.map(g => `<option value="${g.id}">${esc(g.name)}${g.time ? ' (' + g.time + ')' : ''}</option>`).join('');
+  sel.value = cur;
+}
+function currentGame() { return GAMES.find(g => g.id === document.getElementById('select-game').value) || null; }
+function onGameChange() { Object.keys(awardSel).forEach(k => delete awardSel[k]); renderAward(); }
+
+function renderAward() {
+  const g = currentGame(); const card = document.getElementById('award-card');
+  if (!g) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  document.getElementById('quick-assets').innerHTML = ASSET_TYPES.map(t => assetBtn(t, quickAsset === t, `setQuickAsset('${t}')`)).join('');
+  const done = TEAMS.filter(t => data.transactions.some(x => x.studentId === t.id && x.station === g.name)).length;
+  const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.team : null;
+  document.getElementById('award-rows').innerHTML = TEAMS.map(t => {
+    const s = awardSel[t.id] || {};
+    const had = data.transactions.some(x => x.studentId === t.id && x.station === g.name);
+    return `<div class="trow">
+      <span class="tname" style="color:${t.hex}">${teamLabel(t)}</span>
+      <span class="opts">${ASSET_TYPES.map(a => assetBtn(a, s.asset === a, `pickAsset('${t.id}','${a}')`)).join('')}</span>
+      ${had ? '<span class="muted">✔ already saved</span>' : ''}
+      <span class="valbox"><input type="number" min="0" step="1000" placeholder="value ฿" data-team="${t.id}" value="${s.value ?? ''}" oninput="setValue('${t.id}', this.value)"></span>
+    </div>`;
+  }).join('');
+  if (focus) { const el = document.querySelector(`input[data-team="${focus}"]`); if (el) { el.focus(); } }
+  document.getElementById('award-status').textContent = done ? `${done}/12 teams already have results for this activity (saving again adds more).` : '';
+  updateAwardBtn();
+}
+let quickAsset = null;
+function setQuickAsset(t) { quickAsset = t; renderAward(); }
+function quickFill() {
+  const v = parseFloat(document.getElementById('quick-value').value);
+  TEAMS.forEach(t => { const s = awardSel[t.id] = awardSel[t.id] || {}; if (quickAsset) s.asset = quickAsset; if (v > 0) s.value = v; });
+  renderAward();
+}
+function pickAsset(id, asset) { awardSel[id] = Object.assign(awardSel[id] || {}, { asset }); renderAward(); }
+function setValue(id, v) { const n = parseFloat(v); awardSel[id] = Object.assign(awardSel[id] || {}, { value: isNaN(n) ? undefined : n }); updateAwardBtn(); }
+function readyTeams() { return TEAMS.filter(t => awardSel[t.id] && awardSel[t.id].asset && awardSel[t.id].value > 0); }
+function updateAwardBtn() {
+  const n = readyTeams().length; document.getElementById('btn-award').disabled = n === 0;
+  const half = TEAMS.filter(t => awardSel[t.id] && (!!awardSel[t.id].asset !== (awardSel[t.id].value > 0))).length;
+  const st = document.getElementById('award-status');
+  if (n || half) st.textContent = `${n} team(s) ready to save` + (half ? ` · ${half} team(s) incomplete (need both currency and value) will be skipped` : '');
+}
+function mkTx(teamId, asset, value, station, extra) {
+  const price = priceOf(asset, data); if (!price) return null;
+  return Object.assign({ id: 'tx-' + Date.now() + '-' + teamId + '-' + Math.random().toString(36).slice(2, 6), studentId: teamId, type: asset,
+    qty: value / price, priceAtAward: price, valueAtAward: value, timestamp: new Date().toISOString(), station }, extra || {});
+}
+async function submitTxs(list) {   // sequential; returns {ok:[ids], failed:[ids]}
+  const ok = [], failed = [];
+  for (const tx of list) {
+    const res = await apiCall('addTransaction', { data: tx });
+    if (res && res.success) { ok.push(tx.id); if (!data.transactions.some(x => x.id === tx.id)) data.transactions.push(tx); }
+    else failed.push(tx.id);
+  }
+  saveCache();
+  return { ok, failed };
+}
+async function confirmAward() {
+  const g = currentGame(); if (!g) return;
+  const ready = readyTeams(); if (!ready.length) return;
+  if (!confirm(`Save "${g.name}" for ${ready.length} team(s)?`)) return;
+  const btn = document.getElementById('btn-award'); btn.disabled = true; btn.textContent = '⏳ Saving…';
+  const list = ready.map(t => { const s = awardSel[t.id]; s.tx = s.tx && s.tx.type === s.asset && s.tx.valueAtAward === s.value ? s.tx : mkTx(t.id, s.asset, s.value, g.name); return s.tx; }).filter(Boolean);
+  const r = await submitTxs(list);
+  const failedTeams = list.filter(tx => r.failed.includes(tx.id)).map(tx => tx.studentId);
+  r.ok.forEach(() => {});
+  list.filter(tx => r.ok.includes(tx.id)).forEach(tx => delete awardSel[tx.studentId]);
+  btn.textContent = '✅ Save results';
+  toast(failedTeams.length ? `⚠️ Saved ${r.ok.length}, failed: ${failedTeams.map(id => teamById(id).name).join(', ')} — press Save again to retry` : `✅ Saved ${r.ok.length} team(s) for "${g.name}"`);
+  renderAll();
+}
+
+// ───────── bonus ─────────
+let bonusAsset = 'usd';
+function renderBonus() {
+  const sel = document.getElementById('bonus-team'); const cur = sel.value;
+  sel.innerHTML = '<option value="">-- choose a team --</option>' + TEAMS.map(t => `<option value="${t.id}">${teamLabel(t)}</option>`).join('');
+  sel.value = cur;
+  document.getElementById('bonus-assets').innerHTML = ASSET_TYPES.map(t => assetBtn(t, bonusAsset === t, `bonusAsset='${t}';renderBonus()`)).join('');
+}
+async function confirmBonus() {
+  const team = document.getElementById('bonus-team').value; const v = parseFloat(document.getElementById('bonus-value').value);
+  if (!team) return toast('Choose a team first');
+  if (!(v > 0)) return toast('Enter a value above 0');
+  const note = document.getElementById('bonus-note').value.trim();
+  const tx = mkTx(team, bonusAsset, v, 'Bonus' + (note ? ': ' + note : ''));
+  if (!tx) return toast('Price not available yet');
+  if (!confirm(`Give ${fmtBaht(v)} in ${ASSETS[bonusAsset].label} to ${teamLabel(teamById(team))}?`)) return;
+  const r = await submitTxs([tx]);
+  toast(r.ok.length ? '⭐ Bonus saved' : '⚠️ Save failed — try again');
+  renderAll();
+}
+
+// ───────── start mission ─────────
+const startSel = {};
+function renderStart() {
+  const given = id => data.transactions.some(x => x.studentId === id && x.station === START_STATION);
+  document.getElementById('start-quick').innerHTML = ASSET_TYPES.map(t => assetBtn(t, false, `startAll('${t}')`)).join('');
+  document.getElementById('start-rows').innerHTML = TEAMS.map(t => given(t.id)
+    ? `<div class="trow"><span class="tname" style="color:${t.hex}">${teamLabel(t)}</span><span class="given">✅ already given</span></div>`
+    : `<div class="trow"><span class="tname" style="color:${t.hex}">${teamLabel(t)}</span><span class="opts">${ASSET_TYPES.map(a => assetBtn(a, startSel[t.id] === a, `startSel['${t.id}']='${a}';renderStart()`)).join('')}</span></div>`).join('');
+  const pending = TEAMS.filter(t => !given(t.id));
+  const chosen = pending.filter(t => startSel[t.id]).length;
+  const btn = document.getElementById('btn-start'); btn.disabled = chosen === 0;
+  document.getElementById('start-status').textContent = pending.length === 0 ? 'All teams have received their Start Mission.' : `${chosen}/${pending.length} teams chosen`;
+}
+function startAll(t) { TEAMS.forEach(x => startSel[x.id] = t); renderStart(); }
+async function confirmStart() {
+  const given = id => data.transactions.some(x => x.studentId === id && x.station === START_STATION);
+  const todo = TEAMS.filter(t => !given(t.id) && startSel[t.id]);
+  if (!todo.length || !confirm(`Give ${fmtBaht(START_MISSION_VALUE)} to ${todo.length} team(s)?`)) return;
+  const list = todo.map(t => mkTx(t.id, startSel[t.id], START_MISSION_VALUE, START_STATION)).filter(Boolean);
+  const r = await submitTxs(list);
+  list.filter(tx => r.ok.includes(tx.id)).forEach(tx => delete startSel[tx.studentId]);
+  toast(r.failed.length ? `⚠️ ${r.ok.length} saved, ${r.failed.length} failed — press again to retry` : `🎁 Start Mission given to ${r.ok.length} team(s)`);
+  renderAll();
+}
+
+// ───────── portfolios / history ─────────
+function renderWallets() {
+  const rows = rankTeams(data);
+  document.getElementById('wallets').innerHTML = rows.map(r => {
+    const cls = r.gain > 0 ? 'up' : r.gain < 0 ? 'down' : 'flat';
+    const items = r.txs.length ? r.txs.slice().reverse().map(t => {
+      const v = txValueNow(t, data); const g = t.valueAtAward ? (v - t.valueAtAward) / t.valueAtAward * 100 : 0;
+      return `<div class="witem"><div><b style="color:${ASSETS[t.type].color}">${ASSETS[t.type].icon} ${ASSETS[t.type].label}</b> <span class="muted">${esc(t.station || '')} · ${fmtTime(t.timestamp)}</span><div class="muted">${fmtQty(t.type, t.qty)} @ ${fmtRate(t.type, t.priceAtAward)}</div></div><div style="text-align:right"><b>${fmtBaht(v)}</b><div class="${g >= 0 ? 'up' : 'down'}" style="font-size:.75rem">${fmtPct(g)}</div></div></div>`;
+    }).join('') : '<div class="muted">No rewards yet</div>';
+    return `<div class="wcard"><div class="whead"><b style="color:${r.team.hex}">#${r.rank} ${teamLabel(r.team)}</b><span><b>${fmtBaht(r.current)}</b> <span class="${cls}" style="font-size:.8rem">${r.invested ? fmtBaht(r.gain) + ' (' + fmtPct(r.gainPct) + ')' : ''}</span></span></div><div class="witems">${items}</div></div>`;
+  }).join('');
+}
+function renderHistory() {
+  const el = document.getElementById('history');
+  if (!data.transactions.length) { el.innerHTML = '<p class="muted">No transactions yet</p>'; return; }
+  el.innerHTML = data.transactions.slice().reverse().map(t => {
+    const team = teamById(t.studentId);
+    return `<div class="hitem"><span class="t">${fmtTime(t.timestamp)}</span><span class="x"><span class="muted">${esc(t.station || '')} · </span><b style="color:${team ? team.hex : '#fff'}">${team ? team.name : esc(t.studentId)}</b> got <b style="color:${ASSETS[t.type].color}">${ASSETS[t.type].label}</b> ${fmtQty(t.type, t.qty)} · ${fmtBaht(t.valueAtAward)}</span><button class="btn danger" onclick="deleteTx('${esc(t.id)}')">🗑️</button></div>`;
+  }).join('');
+}
+async function deleteTx(id) {
+  const t = data.transactions.find(x => String(x.id) === String(id)); if (!t) return;
+  if (!confirm(`Delete this ${ASSETS[t.type].label} reward (${fmtBaht(t.valueAtAward)}) for ${teamById(t.studentId) ? teamById(t.studentId).name : t.studentId}?`)) return;
+  const res = await apiCall('deleteTransaction', { id });
+  if (res && res.success) { data.transactions = data.transactions.filter(x => String(x.id) !== String(id)); saveCache(); toast('🗑️ Deleted'); }
+  else toast('⚠️ Delete failed — try again');
+  renderAll();
+}
+
+// ───────── setup ─────────
+function setEvPct(v) { document.getElementById('ev-pct').value = v; }
+function renderSetup(fill) {
+  const m = data.market;
+  const line = k => { const x = m[k] || {}; return `${ASSETS[k].icon} ${ASSETS[k].label}: <b>${x.price ? fmtRate(k, x.price) : 'no data'}</b> ${x.base && x.price && Math.abs(x.price - x.base) > 1e-9 ? '<span class="muted">(real rate ' + fmtRate(k, x.base) + ')</span>' : ''} ${x.source ? '<span class="muted">[' + x.source + (x.asOf ? ', ' + new Date(x.asOf).toLocaleString('en-GB') : '') + ']</span>' : ''}`; };
+  document.getElementById('setup-market').innerHTML = ASSET_TYPES.map(line).join('<br>');
+  const evs = eventsSorted(data).reverse();
+  document.getElementById('ev-list').innerHTML = evs.length ? evs.map(ev => `<div class="hitem"><span class="t">${fmtTime(ev.time)}</span><span class="x">${esc(eventText(ev))}</span><button class="btn danger" onclick="delEv('${esc(ev.id)}')">🗑️</button></div>`).join('') : '<div class="muted">No events yet</div>';
+  document.getElementById('setup-conn').textContent = !SCRIPT_URL ? '⚠️ SCRIPT_URL is empty — paste the Apps Script Web app URL into the SCRIPT_URL line of this file.' : connected ? '✅ Connected' + (lastOk ? ' · last sync ' + lastOk.toLocaleTimeString('en-GB') : '') : '❌ Not connected — showing cached data';
+  if (fill) {
+    document.getElementById('cfg-jpy').value = data.settings.jpyManual || 0;
+    document.getElementById('cfg-cny').value = data.settings.cnyManual || 0;
+    document.getElementById('cfg-usd').value = data.settings.usdManual || 0;
+  }
+}
+async function saveCfg() {
+  const cfg = { jpyManual: parseFloat(document.getElementById('cfg-jpy').value) || 0, cnyManual: parseFloat(document.getElementById('cfg-cny').value) || 0, usdManual: parseFloat(document.getElementById('cfg-usd').value) || 0 };
+  const res = await apiCall('saveSettings', { data: cfg });
+  if (res && res.success) { toast('💾 Saved'); await refresh(); renderSetup(true); } else toast('⚠️ Save failed — try again');
+}
+let evSending = false;
+async function addEv() {
+  if (evSending) return;
+  const cur = document.getElementById('ev-cur').value, pct = parseFloat(document.getElementById('ev-pct').value), note = document.getElementById('ev-note').value.trim();
+  if (isNaN(pct) || pct === 0) return toast('Enter a percent change (not 0)');
+  if (!confirm(`Publish: ${cur} ${pct >= 0 ? '+' : ''}${pct}%${note ? ' — ' + note : ''} ?`)) return;
+  evSending = true;
+  const ev = { id: 'ev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5), currency: cur, pct, note };
+  const res = await apiCall('addEvent', { data: ev });
+  evSending = false;
+  if (res && res.success) { toast('📢 Event published'); document.getElementById('ev-note').value = ''; await refresh(); } else toast('⚠️ Failed — try again');
+}
+async function delEv(id) {
+  if (!confirm('Delete this event? The rate goes back as if it never happened.')) return;
+  const res = await apiCall('deleteEvent', { id });
+  if (res && res.success) { toast('🗑️ Deleted'); await refresh(); } else toast('⚠️ Delete failed — try again');
+}
+
+function renderAll() {
+  renderHeader(); populateGames(); renderAward(); renderBonus(); renderStart(); renderWallets(); renderHistory(); renderSetup(false);
+}
+
+loadCache();
+renderAll();
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>

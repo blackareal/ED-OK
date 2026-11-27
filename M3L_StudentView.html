@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Team · 3-Language Camp</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', 'Sarabun', sans-serif; background: #04170f; color: #ecfdf5; min-height: 100vh; padding-bottom: 30px; }
+  header { padding: 14px 16px; background: linear-gradient(135deg, #0b3d26, #04170f); border-bottom: 1px solid #14532d; }
+  header h1 { font-size: 1.05rem; color: #86efac; }
+  header .sub { font-size: .72rem; color: #6ee7b7; opacity: .75; margin-top: 2px; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 14px; }
+  .picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pick { border: 2px solid; border-radius: 14px; padding: 16px 6px; text-align: center; font-weight: 800; background: #0a2417; color: #fff; font-size: .95rem; cursor: pointer; }
+  .pick:active { transform: scale(.97); }
+  .hero { border-radius: 18px; padding: 18px; background: #0a2417; border: 2px solid; text-align: center; }
+  .hero .tn { font-weight: 900; font-size: 1.15rem; }
+  .hero .total { font-size: 2.3rem; font-weight: 900; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .hero .gain { font-weight: 700; }
+  .hero .rank { margin-top: 10px; display: inline-block; background: #14532d; border-radius: 100px; padding: 5px 16px; font-weight: 800; }
+  .up { color: #4ade80; } .down { color: #f87171; } .flat { color: #94a3b8; }
+  .change { background: none; border: none; color: #6ee7b7; text-decoration: underline; font-size: .8rem; margin-top: 10px; cursor: pointer; }
+  h2 { font-size: .95rem; color: #86efac; margin: 18px 0 8px; }
+  .mrow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .m { background: #0a2417; border: 1px solid #14532d; border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .m .n { font-size: .7rem; opacity: .75; } .m .v { font-weight: 800; font-size: .95rem; margin: 2px 0; font-variant-numeric: tabular-nums; } .m .c { font-size: .72rem; font-weight: 700; }
+  .bar { display: flex; height: 14px; border-radius: 8px; overflow: hidden; background: #052e16; margin: 4px 0 8px; }
+  .bar span { height: 100%; }
+  .leg { display: flex; justify-content: space-between; font-size: .75rem; opacity: .85; }
+  .item { display: flex; justify-content: space-between; gap: 8px; background: #0a2417; border: 1px solid #14532d; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: .86rem; }
+  .item .s { font-size: .72rem; opacity: .65; }
+  .empty { text-align: center; opacity: .6; padding: 22px 0; font-size: .9rem; }
+  .foot { text-align: center; font-size: .72rem; opacity: .6; margin-top: 16px; }
+  .warn { color: #fbbf24; }
+  .newsbox { background: #451a03; border: 1px solid #f59e0b; color: #fde68a; border-radius: 10px; padding: 8px 12px; font-weight: 800; font-size: .85rem; margin-bottom: 8px; }
+  .top { margin-top: 6px; }
+  .tr { display: flex; justify-content: space-between; padding: 7px 12px; border-radius: 8px; font-size: .86rem; background: #0a2417; margin-bottom: 4px; }
+  .tr.me { outline: 2px solid; font-weight: 800; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌏 3-Language Camp · My Team</h1>
+  <div class="sub">Mukdahan School · Saturday 28 November 2026</div>
+</header>
+<div class="wrap" id="app"></div>
+
+<script>
+// ───────── Shared by ScoreInput / ScoreBoard / StudentView (3-Language Camp, Mukdahan School) ─────────
+// Paste the Web app URL from Apps Script (Deploy > Web app) between the quotes:
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzZwm5oLX8TZT5w73o-hCQFNzVWpvkW66GaQmFWayLIraW1PBxEdJ8wjWXw2pTitpLi/exec';
+
+const TEAMS = [
+  { id: 'red',    name: 'Red',    hex: '#ef4444', dot: '🔴' },
+  { id: 'orange', name: 'Orange', hex: '#f97316', dot: '🟠' },
+  { id: 'yellow', name: 'Yellow', hex: '#eab308', dot: '🟡' },
+  { id: 'green',  name: 'Green',  hex: '#22c55e', dot: '🟢' },
+  { id: 'teal',   name: 'Teal',   hex: '#14b8a6', dot: '🧿' },
+  { id: 'sky',    name: 'Sky',    hex: '#38bdf8', dot: '🩵' },
+  { id: 'blue',   name: 'Blue',   hex: '#3b82f6', dot: '🔵' },
+  { id: 'purple', name: 'Purple', hex: '#a855f7', dot: '🟣' },
+  { id: 'pink',   name: 'Pink',   hex: '#ec4899', dot: '🩷' },
+  { id: 'brown',  name: 'Brown',  hex: '#a16207', dot: '🟤' },
+  { id: 'gray',   name: 'Gray',   hex: '#9ca3af', dot: '🩶' },
+  { id: 'black',  name: 'Black',  hex: '#475569', dot: '⚫' },
+];
+const TEAM_BY_ID = {}; TEAMS.forEach(t => TEAM_BY_ID[t.id] = t);
+function teamById(id) { return TEAM_BY_ID[id]; }
+function teamLabel(t) { return t.dot + ' ' + t.name + ' Team'; }
+
+const ASSETS = {
+  jpy: { label: 'Japanese Yen',  code: 'JPY', icon: '🇯🇵', color: '#fb7185', unit: 'JPY', dec: 2, pdec: 4 },
+  cny: { label: 'Chinese Yuan',  code: 'CNY', icon: '🇨🇳', color: '#facc15', unit: 'CNY', dec: 2, pdec: 3 },
+  usd: { label: 'US Dollar',     code: 'USD', icon: '🇺🇸', color: '#4ade80', unit: 'USD', dec: 2, pdec: 2 },
+};
+const ASSET_TYPES = ['jpy', 'cny', 'usd'];
+const START_MISSION_VALUE = 100000;
+const START_STATION = 'Start Mission';
+
+// ───────── API ─────────
+async function apiCall(action, params, timeoutMs) {
+  if (!SCRIPT_URL) return null;
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), timeoutMs || 25000);
+  try {
+    const url = new URL(SCRIPT_URL);
+    url.searchParams.set('action', action);
+    for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+    const res = await fetch(url.toString(), { signal: ctrl.signal });
+    return await res.json();
+  } catch (e) { console.warn('[API]', action, e); return null; }
+  finally { clearTimeout(to); }
+}
+
+// ───────── Formatting ─────────
+function fmtBaht(n) { return (n === null || n === undefined || isNaN(n)) ? '–' : '฿' + Math.round(n).toLocaleString('en-US'); }
+function fmtRate(type, p) { return (p === null || p === undefined || isNaN(p)) ? '–' : '฿' + Number(p).toFixed(ASSETS[type].pdec); }
+function fmtNum(n, d) { return (n === null || n === undefined || isNaN(n)) ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+function fmtQty(type, qty) { const a = ASSETS[type]; return fmtNum(qty, a.dec) + ' ' + a.unit; }
+function fmtPct(p) { return (p >= 0 ? '+' : '') + p.toFixed(2) + '%'; }
+function fmtTime(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+// ───────── Prices & portfolio maths ─────────
+// data = { transactions, settings, market:{jpy:{price,base,...}, cny:{...}, usd:{...}}, events:[...] }
+function priceOf(type, data) {
+  const m = data.market && data.market[type];
+  return m && m.price > 0 ? m.price : null;
+}
+function txValueNow(tx, data) {
+  const p = priceOf(tx.type, data);
+  return p ? tx.qty * p : tx.valueAtAward;   // price feed missing: fall back to value at award
+}
+function calcTeam(teamId, data) {
+  const txs = (data.transactions || []).filter(t => t.studentId === teamId);
+  let invested = 0, current = 0;
+  const byType = { jpy: 0, cny: 0, usd: 0 };
+  txs.forEach(t => { const v = txValueNow(t, data); invested += t.valueAtAward; current += v; if (byType[t.type] !== undefined) byType[t.type] += v; });
+  const gain = current - invested;
+  return { teamId, txs, invested, current, gain, gainPct: invested > 0 ? gain / invested * 100 : 0, byType };
+}
+function rankTeams(data) {
+  const rows = TEAMS.map(t => Object.assign({ team: t }, calcTeam(t.id, data)));
+  rows.sort((a, b) => b.current - a.current);
+  rows.forEach((r, i) => r.rank = i + 1);
+  return rows;
+}
+function marketChange(m) {
+  if (!m || !m.price || !m.prevClose) return null;
+  return { abs: m.price - m.prevClose, pct: (m.price - m.prevClose) / m.prevClose * 100 };
+}
+function sourceNote(m) {
+  if (!m) return '';
+  if (m.source === 'manual') return 'manual rate';
+  if (m.source === 'stale') return 'last known rate (feed offline)';
+  if (m.source === 'none') return 'no rate';
+  return '';
+}
+
+// Market events: [{id,time,currency:'JPY',pct,note}] — staff-created news that moves a rate
+function eventsSorted(data) { return (data.events || []).slice().sort((a, b) => new Date(a.time) - new Date(b.time)); }
+// index series (base = 100) for each currency at each event time: {labels:[..], jpy:[..], cny:[..], usd:[..]}
+function indexSeries(data) {
+  const evs = eventsSorted(data);
+  const cur = { jpy: 100, cny: 100, usd: 100 };
+  const out = { labels: ['Start'], jpy: [100], cny: [100], usd: [100] };
+  evs.forEach(ev => {
+    const k = ev.currency.toLowerCase(); if (cur[k] === undefined) return;
+    cur[k] = cur[k] * (1 + ev.pct / 100);
+    out.labels.push(fmtTime(ev.time)); out.jpy.push(cur.jpy); out.cny.push(cur.cny); out.usd.push(cur.usd);
+  });
+  return out;
+}
+function eventText(ev) { return `${ASSETS[ev.currency.toLowerCase()].icon} ${ev.currency} ${ev.pct >= 0 ? '+' : ''}${ev.pct}%${ev.note ? ' — ' + ev.note : ''}`; }
+
+
+let data = { transactions: [], events: [], settings: {}, market: { jpy: {}, cny: {}, usd: {} } };
+let myTeam = null, connected = false, lastOk = null, loaded = false;
+
+(function init() {
+  const q = new URLSearchParams(location.search).get('team');
+  let saved = null; try { saved = localStorage.getItem('m3lMyTeam'); } catch (e) {}
+  myTeam = (q && TEAM_BY_ID[q.toLowerCase()]) ? q.toLowerCase() : (saved && TEAM_BY_ID[saved] ? saved : null);
+  try { const c = JSON.parse(localStorage.getItem('m3lStudentCache') || 'null'); if (c) { data = c; loaded = true; } } catch (e) {}
+})();
+
+function choose(id) { myTeam = id; try { localStorage.setItem('m3lMyTeam', id); } catch (e) {} render(); }
+function change() { myTeam = null; try { localStorage.removeItem('m3lMyTeam'); } catch (e) {} render(); }
+
+async function refresh() {
+  const r = await apiCall('getAll', {}, 20000);
+  if (r && !r.error) {
+    if (Array.isArray(r.transactions)) data.transactions = r.transactions;
+    if (r.settings) data.settings = r.settings;
+    if (r.market) data.market = r.market;
+    if (Array.isArray(r.events)) data.events = r.events;
+    connected = true; lastOk = new Date(); loaded = true;
+    try { localStorage.setItem('m3lStudentCache', JSON.stringify(data)); } catch (e) {}
+  } else connected = false;
+  render();
+}
+
+function chg(m) { const c = marketChange(m); if (!c) return '<span class="flat">–</span>'; return `<span class="${c.pct > 0 ? 'up' : c.pct < 0 ? 'down' : 'flat'}">${c.pct >= 0 ? '▲' : '▼'} ${Math.abs(c.pct).toFixed(2)}%</span>`; }
+
+function render() {
+  const app = document.getElementById('app');
+  if (!myTeam) {
+    app.innerHTML = `<p style="margin:6px 0 14px;font-weight:700">Choose your team colour:</p><div class="picker">` +
+      TEAMS.map(t => `<button class="pick" style="border-color:${t.hex}" onclick="choose('${t.id}')">${t.dot}<br>${t.name}</button>`).join('') + '</div>';
+    return;
+  }
+  const team = teamById(myTeam);
+  const rows = rankTeams(data); const me = rows.find(r => r.team.id === myTeam);
+  const tot = me.current || 1;
+  const evs = eventsSorted(data); const lastEv = evs.length ? evs[evs.length - 1] : null;
+  const gcls = me.gain > 0 ? 'up' : me.gain < 0 ? 'down' : 'flat';
+  const status = !SCRIPT_URL ? '<span class="warn">Not configured</span>' : connected ? 'Updated ' + lastOk.toLocaleTimeString('en-GB') : (loaded ? '<span class="warn">Offline — showing last data</span>' : '<span class="warn">Connecting…</span>');
+  app.innerHTML = `
+    <div class="hero" style="border-color:${team.hex}">
+      <div class="tn" style="color:${team.hex}">${teamLabel(team)}</div>
+      <div class="total">${fmtBaht(me.current)}</div>
+      <div class="gain ${gcls}">${me.invested ? (me.gain >= 0 ? '▲ ' : '▼ ') + fmtBaht(Math.abs(me.gain)) + ' (' + fmtPct(me.gainPct) + ')' : 'No rewards yet — go win some!'}</div>
+      <div class="rank">🏆 Rank ${me.rank} of ${TEAMS.length}</div><br>
+      <button class="change" onclick="change()">Not your team? Change</button>
+    </div>
+
+    <h2>💱 Exchange rates (฿ per 1 unit)</h2>
+    ${lastEv ? `<div class="newsbox">📢 ${esc(eventText(lastEv))}</div>` : ''}
+    <div class="mrow">
+      ${ASSET_TYPES.map(k => { const m = data.market[k] || {}; return `<div class="m"><div class="n">${ASSETS[k].icon} ${ASSETS[k].code}</div><div class="v" style="color:${ASSETS[k].color}">${m.price ? fmtRate(k, m.price) : '–'}</div><div class="c">${chg(m)}</div></div>`; }).join('')}
+    </div>
+
+    <h2>💼 What your team owns</h2>
+    ${me.txs.length ? `<div class="bar"><span style="width:${me.byType.jpy / tot * 100}%;background:#fb7185"></span><span style="width:${me.byType.cny / tot * 100}%;background:#facc15"></span><span style="width:${me.byType.usd / tot * 100}%;background:#4ade80"></span></div>
+      <div class="leg"><span style="color:#fb7185">🇯🇵 ${fmtBaht(me.byType.jpy)}</span><span style="color:#facc15">🇨🇳 ${fmtBaht(me.byType.cny)}</span><span style="color:#4ade80">🇺🇸 ${fmtBaht(me.byType.usd)}</span></div>` : ''}
+    <div style="margin-top:10px">
+    ${me.txs.length ? me.txs.slice().reverse().map(t => {
+      const v = txValueNow(t, data); const pc = t.valueAtAward ? (v - t.valueAtAward) / t.valueAtAward * 100 : 0;
+      return `<div class="item"><div><b style="color:${ASSETS[t.type].color}">${ASSETS[t.type].icon} ${ASSETS[t.type].label}</b><div class="s">${esc(t.station || '')} · ${fmtTime(t.timestamp)}</div><div class="s">${fmtQty(t.type, t.qty)} @ ${fmtRate(t.type, t.priceAtAward)}</div></div><div style="text-align:right"><b>${fmtBaht(v)}</b><div class="${pc >= 0 ? 'up' : 'down'}" style="font-size:.75rem;font-weight:700">${fmtPct(pc)}</div><div class="s">was ${fmtBaht(t.valueAtAward)}</div></div></div>`;
+    }).join('') : '<div class="empty">Your portfolio is empty.<br>Win activities to earn Yen, Yuan or Dollars!</div>'}
+    </div>
+
+    <h2>🏁 Leaderboard</h2>
+    ${rows.map(r => `<div class="tr ${r.team.id === myTeam ? 'me' : ''}" style="${r.team.id === myTeam ? 'outline-color:' + r.team.hex : ''}"><span>${r.rank}. <span style="color:${r.team.hex}">${r.team.dot} ${r.team.name}</span></span><span>${fmtBaht(r.current)}</span></div>`).join('')}
+
+    <div class="foot">${status}<br>Values move with the exchange rates · refreshes automatically</div>`;
+}
+
+render();
+refresh();
+setInterval(refresh, 30000 + Math.floor(Math.random() * 10000));
+</script>
+</body>
+</html>
