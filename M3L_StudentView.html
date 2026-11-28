@@ -56,7 +56,7 @@ const TEAMS = [
   { id: 'yellow',   name: 'Yellow',        hex: '#eab308', dot: '🟡' },
   { id: 'blue',     name: 'Blue',          hex: '#3b82f6', dot: '🔵' },
   { id: 'green',    name: 'Green',         hex: '#22c55e', dot: '🟢' },
-  { id: 'lavender', name: 'Pastel Purple', hex: '#c4b5fd', dot: '💜' },
+  { id: 'lavender', name: 'Lavender', hex: '#c4b5fd', dot: '💜' },
   { id: 'brown',    name: 'Brown',         hex: '#b7791f', dot: '🟤' },
   { id: 'red',      name: 'Red',           hex: '#ef4444', dot: '🔴' },
   { id: 'orange',   name: 'Orange',        hex: '#f97316', dot: '🟠' },
@@ -138,18 +138,57 @@ function sourceNote(m) {
   return '';
 }
 
+// ───────── Auto fluctuation (simulated) ─────────
+// Same maths on every device, driven only by the clock and the shared settings
+// (simOn, simVol = intensity %, simStart = start time in ms, simFreeze = freeze time in ms, 0 = none)
+const SIM = {
+  jpy: { p: [190, 97, 53],  ph: [0, Math.PI, 0], w: [0.55, 0.30, 0.15] },
+  cny: { p: [245, 121, 61], ph: [Math.PI, 0, Math.PI], w: [0.50, 0.32, 0.18] },
+  usd: { p: [160, 83, 41],  ph: [0, 0, Math.PI], w: [0.55, 0.28, 0.17] },
+};
+const CAMP_START = Date.UTC(2026, 10, 28, 1, 30);   // 28 Nov 2026 08:30 Thailand time
+// Not configured yet (no simOn setting saved): run automatically from the start of the camp at high intensity.
+function simCfg(s) { s = s || {}; return s.simOn === undefined ? { simOn: 1, simVol: 25, simStart: CAMP_START, simFreeze: 0 } : s; }
+function simFactor(k, tMs, s) {
+  s = simCfg(s);
+  if (!(s.simOn > 0) || !(s.simStart > 0)) return 1;
+  const end = s.simFreeze > 0 ? Math.min(s.simFreeze, tMs) : tMs;
+  const t = Math.max(0, (end - s.simStart) / 1000);
+  const c = SIM[k]; let v = 0;
+  for (let i = 0; i < 3; i++) v += c.w[i] * (Math.sin(2 * Math.PI * t / c.p[i] + c.ph[i]) - Math.sin(c.ph[i]));
+  return Math.max(0.2, 1 + (s.simVol || 0) / 100 * v);
+}
 // Market events: [{id,time,currency:'JPY',pct,note}] — staff-created news that moves a rate
 function eventsSorted(data) { return (data.events || []).slice().sort((a, b) => new Date(a.time) - new Date(b.time)); }
-// index series (base = 100) for each currency at each event time: {labels:[..], jpy:[..], cny:[..], usd:[..]}
-function indexSeries(data) {
-  const evs = eventsSorted(data);
-  const cur = { jpy: 100, cny: 100, usd: 100 };
-  const out = { labels: ['Start'], jpy: [100], cny: [100], usd: [100] };
-  evs.forEach(ev => {
-    const k = ev.currency.toLowerCase(); if (cur[k] === undefined) return;
-    cur[k] = cur[k] * (1 + ev.pct / 100);
-    out.labels.push(fmtTime(ev.time)); out.jpy.push(cur.jpy); out.cny.push(cur.cny); out.usd.push(cur.usd);
+function eventFactor(k, tMs, data) {
+  let f = 1;
+  (data.events || []).forEach(ev => { if (ev.currency.toLowerCase() === k && new Date(ev.time).getTime() <= tMs) f *= 1 + ev.pct / 100; });
+  return f;
+}
+// Turn the server's rates (data.rawMarket: base rate + nothing else) into live prices (data.market)
+function applyLive(data, now) {
+  now = now || Date.now();
+  if (!data.rawMarket) data.rawMarket = data.market;
+  const raw = data.rawMarket || {}; const out = {};
+  ASSET_TYPES.forEach(k => {
+    const r = raw[k] || {};
+    if (!r.base) { out[k] = r; return; }
+    out[k] = Object.assign({}, r, { price: r.base * eventFactor(k, now, data) * simFactor(k, now, data.settings), prevClose: r.base });
   });
+  data.market = out;
+}
+// chart series (index, real rate = 100), sampled from the start of the simulation/events to now
+function liveSeries(data) {
+  const s = simCfg(data.settings), now = Date.now(), evs = eventsSorted(data);
+  const simOn = s.simOn > 0 && s.simStart > 0;
+  const t0 = simOn ? s.simStart : (evs.length ? new Date(evs[0].time).getTime() - 60000 : now - 60000);
+  const n = Math.max(2, Math.min(120, Math.round((now - t0) / 10000)));
+  const out = { labels: [], jpy: [], cny: [], usd: [] };
+  for (let i = 0; i <= n; i++) {
+    const t = t0 + (now - t0) * i / n;
+    out.labels.push(new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+    ASSET_TYPES.forEach(k => out[k].push(100 * eventFactor(k, t, data) * simFactor(k, t, s)));
+  }
   return out;
 }
 function eventText(ev) { return `${ASSETS[ev.currency.toLowerCase()].icon} ${ev.currency} ${ev.pct >= 0 ? '+' : ''}${ev.pct}%${ev.note ? ' — ' + ev.note : ''}`; }
@@ -173,7 +212,7 @@ async function refresh() {
   if (r && !r.error) {
     if (Array.isArray(r.transactions)) data.transactions = r.transactions;
     if (r.settings) data.settings = r.settings;
-    if (r.market) data.market = r.market;
+    if (r.market) data.rawMarket = r.market;
     if (Array.isArray(r.events)) data.events = r.events;
     connected = true; lastOk = new Date(); loaded = true;
     try { localStorage.setItem('m3lStudentCache', JSON.stringify(data)); } catch (e) {}
@@ -184,6 +223,7 @@ async function refresh() {
 function chg(m) { const c = marketChange(m); if (!c) return '<span class="flat">–</span>'; return `<span class="${c.pct > 0 ? 'up' : c.pct < 0 ? 'down' : 'flat'}">${c.pct >= 0 ? '▲' : '▼'} ${Math.abs(c.pct).toFixed(2)}%</span>`; }
 
 function render() {
+  applyLive(data);
   const app = document.getElementById('app');
   if (!myTeam) {
     app.innerHTML = `<p style="margin:6px 0 14px;font-weight:700">Choose your team colour:</p><div class="picker">` +
@@ -230,6 +270,7 @@ function render() {
 render();
 refresh();
 setInterval(refresh, 30000 + Math.floor(Math.random() * 10000));
+setInterval(render, 4000);
 </script>
 </body>
 </html>

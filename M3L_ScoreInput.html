@@ -155,6 +155,19 @@
     <button class="btn alt" onclick="refresh(true)">🔄 Refresh now</button>
   </div>
   <div class="card">
+    <p style="font-weight:600">🎢 Auto fluctuation</p>
+    <p class="status" style="margin:6px 0 10px">All three currencies move up and down by themselves, the same on every screen. Market Events (below) stack on top.</p>
+    <div id="sim-status" style="font-size:.9rem;margin-bottom:10px"></div>
+    <label style="margin-top:0">Intensity</label>
+    <select id="sim-vol" onchange="simVolChange()"><option value="5">Low (about ±5%)</option><option value="12">Medium (about ±12%)</option><option value="25" selected>High (about ±25%)</option><option value="40">Extreme (about ±40%)</option></select>
+    <div class="opts" style="margin-top:12px">
+      <button class="btn" onclick="simStartNow()">▶ Start / restart</button>
+      <button class="btn alt" onclick="simFreezeNow()">⏸ Freeze at current price</button>
+      <button class="btn alt" onclick="simOffNow()">⏹ Turn off</button>
+    </div>
+    <p class="status" style="margin-top:8px">If you never press anything, it starts by itself at 08:30 on camp day at High intensity. Press Start to restart from now. Freeze when you want final standings to stop changing. Turn off returns prices to the real rate (plus events). Staff devices should have the correct time.</p>
+  </div>
+  <div class="card">
     <p style="font-weight:600">📢 Market Event</p>
     <div class="row2">
       <div><label>Currency</label><select id="ev-cur"><option value="JPY">🇯🇵 Japanese Yen</option><option value="CNY">🇨🇳 Chinese Yuan</option><option value="USD">🇺🇸 US Dollar</option></select></div>
@@ -196,7 +209,7 @@ const TEAMS = [
   { id: 'yellow',   name: 'Yellow',        hex: '#eab308', dot: '🟡' },
   { id: 'blue',     name: 'Blue',          hex: '#3b82f6', dot: '🔵' },
   { id: 'green',    name: 'Green',         hex: '#22c55e', dot: '🟢' },
-  { id: 'lavender', name: 'Pastel Purple', hex: '#c4b5fd', dot: '💜' },
+  { id: 'lavender', name: 'Lavender', hex: '#c4b5fd', dot: '💜' },
   { id: 'brown',    name: 'Brown',         hex: '#b7791f', dot: '🟤' },
   { id: 'red',      name: 'Red',           hex: '#ef4444', dot: '🔴' },
   { id: 'orange',   name: 'Orange',        hex: '#f97316', dot: '🟠' },
@@ -278,18 +291,57 @@ function sourceNote(m) {
   return '';
 }
 
+// ───────── Auto fluctuation (simulated) ─────────
+// Same maths on every device, driven only by the clock and the shared settings
+// (simOn, simVol = intensity %, simStart = start time in ms, simFreeze = freeze time in ms, 0 = none)
+const SIM = {
+  jpy: { p: [190, 97, 53],  ph: [0, Math.PI, 0], w: [0.55, 0.30, 0.15] },
+  cny: { p: [245, 121, 61], ph: [Math.PI, 0, Math.PI], w: [0.50, 0.32, 0.18] },
+  usd: { p: [160, 83, 41],  ph: [0, 0, Math.PI], w: [0.55, 0.28, 0.17] },
+};
+const CAMP_START = Date.UTC(2026, 10, 28, 1, 30);   // 28 Nov 2026 08:30 Thailand time
+// Not configured yet (no simOn setting saved): run automatically from the start of the camp at high intensity.
+function simCfg(s) { s = s || {}; return s.simOn === undefined ? { simOn: 1, simVol: 25, simStart: CAMP_START, simFreeze: 0 } : s; }
+function simFactor(k, tMs, s) {
+  s = simCfg(s);
+  if (!(s.simOn > 0) || !(s.simStart > 0)) return 1;
+  const end = s.simFreeze > 0 ? Math.min(s.simFreeze, tMs) : tMs;
+  const t = Math.max(0, (end - s.simStart) / 1000);
+  const c = SIM[k]; let v = 0;
+  for (let i = 0; i < 3; i++) v += c.w[i] * (Math.sin(2 * Math.PI * t / c.p[i] + c.ph[i]) - Math.sin(c.ph[i]));
+  return Math.max(0.2, 1 + (s.simVol || 0) / 100 * v);
+}
 // Market events: [{id,time,currency:'JPY',pct,note}] — staff-created news that moves a rate
 function eventsSorted(data) { return (data.events || []).slice().sort((a, b) => new Date(a.time) - new Date(b.time)); }
-// index series (base = 100) for each currency at each event time: {labels:[..], jpy:[..], cny:[..], usd:[..]}
-function indexSeries(data) {
-  const evs = eventsSorted(data);
-  const cur = { jpy: 100, cny: 100, usd: 100 };
-  const out = { labels: ['Start'], jpy: [100], cny: [100], usd: [100] };
-  evs.forEach(ev => {
-    const k = ev.currency.toLowerCase(); if (cur[k] === undefined) return;
-    cur[k] = cur[k] * (1 + ev.pct / 100);
-    out.labels.push(fmtTime(ev.time)); out.jpy.push(cur.jpy); out.cny.push(cur.cny); out.usd.push(cur.usd);
+function eventFactor(k, tMs, data) {
+  let f = 1;
+  (data.events || []).forEach(ev => { if (ev.currency.toLowerCase() === k && new Date(ev.time).getTime() <= tMs) f *= 1 + ev.pct / 100; });
+  return f;
+}
+// Turn the server's rates (data.rawMarket: base rate + nothing else) into live prices (data.market)
+function applyLive(data, now) {
+  now = now || Date.now();
+  if (!data.rawMarket) data.rawMarket = data.market;
+  const raw = data.rawMarket || {}; const out = {};
+  ASSET_TYPES.forEach(k => {
+    const r = raw[k] || {};
+    if (!r.base) { out[k] = r; return; }
+    out[k] = Object.assign({}, r, { price: r.base * eventFactor(k, now, data) * simFactor(k, now, data.settings), prevClose: r.base });
   });
+  data.market = out;
+}
+// chart series (index, real rate = 100), sampled from the start of the simulation/events to now
+function liveSeries(data) {
+  const s = simCfg(data.settings), now = Date.now(), evs = eventsSorted(data);
+  const simOn = s.simOn > 0 && s.simStart > 0;
+  const t0 = simOn ? s.simStart : (evs.length ? new Date(evs[0].time).getTime() - 60000 : now - 60000);
+  const n = Math.max(2, Math.min(120, Math.round((now - t0) / 10000)));
+  const out = { labels: [], jpy: [], cny: [], usd: [] };
+  for (let i = 0; i <= n; i++) {
+    const t = t0 + (now - t0) * i / n;
+    out.labels.push(new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }));
+    ASSET_TYPES.forEach(k => out[k].push(100 * eventFactor(k, t, data) * simFactor(k, t, s)));
+  }
   return out;
 }
 function eventText(ev) { return `${ASSETS[ev.currency.toLowerCase()].icon} ${ev.currency} ${ev.pct >= 0 ? '+' : ''}${ev.pct}%${ev.note ? ' — ' + ev.note : ''}`; }
@@ -321,7 +373,7 @@ async function refresh(manual) {
   if (r && !r.error) {
     if (Array.isArray(r.transactions)) data.transactions = r.transactions;
     if (r.settings) data.settings = r.settings;
-    if (r.market) data.market = r.market;
+    if (r.market) data.rawMarket = r.market;
     if (Array.isArray(r.events)) data.events = r.events;
     connected = true; lastOk = new Date(); saveCache();
   } else {
@@ -423,6 +475,7 @@ function updateAwardBtn() {
   if (n || half) st.textContent = `${n} team(s) ready to save` + (half ? ` · ${half} team(s) incomplete (need both currency and value) will be skipped` : '');
 }
 function mkTx(teamId, asset, value, station, extra) {
+  applyLive(data);
   const price = priceOf(asset, data); if (!price) return null;
   return Object.assign({ id: 'tx-' + Date.now() + '-' + teamId + '-' + Math.random().toString(36).slice(2, 6), studentId: teamId, type: asset,
     qty: value / price, priceAtAward: price, valueAtAward: value, timestamp: new Date().toISOString(), station }, extra || {});
@@ -528,12 +581,23 @@ async function deleteTx(id) {
 }
 
 // ───────── setup ─────────
+async function simSave(obj, msg) {
+  const res = await apiCall('saveSettings', { data: obj });
+  if (res && res.success) { Object.assign(data.settings, obj); applyLive(data); toast(msg); await refresh(); } else toast('⚠️ Save failed — try again');
+}
+function simStartNow() { simSave({ simOn: 1, simVol: +document.getElementById('sim-vol').value, simStart: Date.now(), simFreeze: 0 }, '▶ Auto fluctuation started'); }
+function simFreezeNow() { if (!(simCfg(data.settings).simOn > 0)) return toast('Not running'); simSave({ simFreeze: Date.now() }, '⏸ Prices frozen'); }
+function simOffNow() { simSave({ simOn: 0, simFreeze: 0 }, '⏹ Auto fluctuation off'); }
+function simVolChange() { if (simCfg(data.settings).simOn > 0) simSave({ simVol: +document.getElementById('sim-vol').value }, 'Intensity changed'); }
 function setEvPct(v) { document.getElementById('ev-pct').value = v; }
 function renderSetup(fill) {
   const m = data.market;
   const line = k => { const x = m[k] || {}; return `${ASSETS[k].icon} ${ASSETS[k].label}: <b>${x.price ? fmtRate(k, x.price) : 'no data'}</b> ${x.base && x.price && Math.abs(x.price - x.base) > 1e-9 ? '<span class="muted">(real rate ' + fmtRate(k, x.base) + ')</span>' : ''} ${x.source ? '<span class="muted">[' + x.source + (x.asOf ? ', ' + new Date(x.asOf).toLocaleString('en-GB') : '') + ']</span>' : ''}`; };
   document.getElementById('setup-market').innerHTML = ASSET_TYPES.map(line).join('<br>');
   const evs = eventsSorted(data).reverse();
+  const st = simCfg(data.settings), sv = document.getElementById('sim-status');
+  if (sv) sv.innerHTML = st.simOn > 0 ? (st.simFreeze > 0 ? '⏸ <b>Frozen</b> since ' + new Date(st.simFreeze).toLocaleTimeString('en-GB') : '▶ <b>Running</b> · intensity ±' + st.simVol + '% · started ' + new Date(st.simStart).toLocaleTimeString('en-GB')) : '⏹ <b>Off</b> — prices follow the real rate plus market events';
+  if (fill && st.simVol) document.getElementById('sim-vol').value = String(st.simVol);
   document.getElementById('ev-list').innerHTML = evs.length ? evs.map(ev => `<div class="hitem"><span class="t">${fmtTime(ev.time)}</span><span class="x">${esc(eventText(ev))}</span><button class="btn danger" onclick="delEv('${esc(ev.id)}')">🗑️</button></div>`).join('') : '<div class="muted">No events yet</div>';
   document.getElementById('setup-conn').textContent = !SCRIPT_URL ? '⚠️ SCRIPT_URL is empty — paste the Apps Script Web app URL into the SCRIPT_URL line of this file.' : connected ? '✅ Connected' + (lastOk ? ' · last sync ' + lastOk.toLocaleTimeString('en-GB') : '') : '❌ Not connected — showing cached data';
   if (fill) {
@@ -566,13 +630,14 @@ async function delEv(id) {
 }
 
 function renderAll() {
-  renderHeader(); populateGames(); renderAward(); renderBonus(); renderStart(); renderWallets(); renderHistory(); renderSetup(false);
+  applyLive(data); renderHeader(); populateGames(); renderAward(); renderBonus(); renderStart(); renderWallets(); renderHistory(); renderSetup(false);
 }
 
 loadCache();
 renderAll();
 refresh();
 setInterval(refresh, 30000);
+setInterval(() => { applyLive(data); renderHeader(); renderWallets(); renderSetup(false); }, 3000);
 </script>
 </body>
 </html>
