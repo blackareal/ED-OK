@@ -192,18 +192,18 @@
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzZwm5oLX8TZT5w73o-hCQFNzVWpvkW66GaQmFWayLIraW1PBxEdJ8wjWXw2pTitpLi/exec';
 
 const TEAMS = [
-  { id: 'red',    name: 'Red',    hex: '#ef4444', dot: '🔴' },
-  { id: 'orange', name: 'Orange', hex: '#f97316', dot: '🟠' },
-  { id: 'yellow', name: 'Yellow', hex: '#eab308', dot: '🟡' },
-  { id: 'green',  name: 'Green',  hex: '#22c55e', dot: '🟢' },
-  { id: 'teal',   name: 'Teal',   hex: '#14b8a6', dot: '🧿' },
-  { id: 'sky',    name: 'Sky',    hex: '#38bdf8', dot: '🩵' },
-  { id: 'blue',   name: 'Blue',   hex: '#3b82f6', dot: '🔵' },
-  { id: 'purple', name: 'Purple', hex: '#a855f7', dot: '🟣' },
-  { id: 'pink',   name: 'Pink',   hex: '#ec4899', dot: '🩷' },
-  { id: 'brown',  name: 'Brown',  hex: '#a16207', dot: '🟤' },
-  { id: 'gray',   name: 'Gray',   hex: '#9ca3af', dot: '🩶' },
-  { id: 'black',  name: 'Black',  hex: '#475569', dot: '⚫' },
+  { id: 'pink',     name: 'Pink',          hex: '#ec4899', dot: '🩷' },
+  { id: 'yellow',   name: 'Yellow',        hex: '#eab308', dot: '🟡' },
+  { id: 'blue',     name: 'Blue',          hex: '#3b82f6', dot: '🔵' },
+  { id: 'green',    name: 'Green',         hex: '#22c55e', dot: '🟢' },
+  { id: 'lavender', name: 'Pastel Purple', hex: '#c4b5fd', dot: '💜' },
+  { id: 'brown',    name: 'Brown',         hex: '#b7791f', dot: '🟤' },
+  { id: 'red',      name: 'Red',           hex: '#ef4444', dot: '🔴' },
+  { id: 'orange',   name: 'Orange',        hex: '#f97316', dot: '🟠' },
+  { id: 'sky',      name: 'Sky',           hex: '#38bdf8', dot: '🩵' },
+  { id: 'cream',    name: 'Cream',         hex: '#fde9b8', dot: '🤍' },
+  { id: 'purple',   name: 'Purple',        hex: '#9333ea', dot: '🟣' },
+  { id: 'gray',     name: 'Gray',          hex: '#9ca3af', dot: '🩶' },
 ];
 const TEAM_BY_ID = {}; TEAMS.forEach(t => TEAM_BY_ID[t.id] = t);
 function teamById(id) { return TEAM_BY_ID[id]; }
@@ -299,7 +299,7 @@ function eventText(ev) { return `${ASSETS[ev.currency.toLowerCase()].icon} ${ev.
 // each hosting 4 colour teams. Over 3 rounds every colour visits every station.
 // Default grouping + rotation below — edit GROUPS if the real grouping is different
 // (or tick "Show all 12 teams" when recording).
-const GROUPS = [['red', 'orange', 'yellow', 'green'], ['teal', 'sky', 'blue', 'purple'], ['pink', 'brown', 'gray', 'black']];
+const GROUPS = [['pink', 'yellow', 'blue', 'green'], ['lavender', 'brown', 'red', 'orange'], ['sky', 'cream', 'purple', 'gray']];
 const ROUNDS = [{ n: 1, time: '10:10–11:00' }, { n: 2, time: '11:10–12:00' }, { n: 3, time: '13:30–14:20' }];
 const STATIONS = ['English', 'Chinese (Opera Mask)', 'Japanese'];
 const EXTRAS = [
