@@ -83,6 +83,7 @@
     <select id="campSel" onchange="switchCamp(this.value)" aria-label="เลือกค่าย"></select>
     <button class="chip" onclick="openNewCamp()">+ ค่ายใหม่</button>
     <button class="chip" id="histBtn" onclick="importHistory()" style="display:none">📚 นำเข้าประวัติค่ายเก่า</button>
+    <button class="chip" id="admBtn" onclick="adminClick()">🔑 แอดมิน</button>
     <button class="chip" id="meBtn" onclick="askName()">👤 ตั้งชื่อ</button>
     <span class="sync" id="sync">กำลังโหลด…</span>
   </div>
@@ -91,6 +92,8 @@
 <nav>
   <button id="tab-schedule" onclick="showTab('schedule')">🗓️ กำหนดการ</button>
   <button id="tab-plan" onclick="showTab('plan')">📋 Operation Plan</button>
+  <button id="tab-team" onclick="showTab('team')">👥 ทีมงาน</button>
+  <button id="tab-people" onclick="showTab('people')" style="display:none">📇 แฟ้มทีมงาน ED-OK</button>
   <button id="tab-feed" onclick="showTab('feed')">🔔 ความเคลื่อนไหว<span class="badge" id="feedBadge" style="display:none"></span></button>
   <button id="tab-doc" onclick="showTab('doc')">🖨️ พิมพ์ / ส่งออก</button>
 </nav>
@@ -102,6 +105,26 @@
   <label>ชื่อ / ชื่อเล่น</label><input id="nameIn" list="nameList" maxlength="40" placeholder="เช่น ครูโจ">
   <datalist id="nameList"></datalist>
   <div style="margin-top:14px;text-align:right"><button class="btn" onclick="saveName()">ตกลง</button></div>
+</div></div>
+<div class="modal" id="crewModal"><div class="mbox" style="max-width:520px">
+  <h3>เลือกทีมงานจากแฟ้ม ED-OK</h3>
+  <input id="crewQ" placeholder="ค้นหาชื่อ / โรงเรียน" oninput="renderCrewList()">
+  <div id="crewList" style="max-height:50vh;overflow:auto;margin-top:8px"></div>
+  <div style="margin-top:12px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('crewModal')">ปิด</button><button class="btn" onclick="addCrewSel()">เพิ่มเข้าค่ายนี้</button></div>
+</div></div>
+<div class="modal" id="personModal"><div class="mbox" style="max-width:520px">
+  <h3 id="pmTitle">ข้อมูลบุคคล</h3>
+  <input type="hidden" id="pmId">
+  <label>ชื่อ-สกุล (รวมคำนำหน้า)</label><input id="pmName">
+  <label>ชื่อเล่น (ถ้ามี)</label><input id="pmNick">
+  <label>ตำแหน่ง</label><input id="pmPos" list="posList" placeholder="เช่น ครู">
+  <datalist id="posList"><option value="ครู"><option value="รองผู้อำนวยการสถานศึกษา"><option value="ผู้อำนวยการสถานศึกษา"><option value="ครูผู้ช่วย"></datalist>
+  <label>วิทยฐานะ</label><input id="pmRank" list="rankList" placeholder="เช่น ครูชำนาญการ">
+  <datalist id="rankList"><option value="ครูผู้ช่วย"><option value="ครูชำนาญการ"><option value="ครูชำนาญการพิเศษ"><option value="ครูเชี่ยวชาญ"><option value="ครูเชี่ยวชาญพิเศษ"></datalist>
+  <label>โรงเรียน (พร้อมจังหวัด)</label><input id="pmSchool" placeholder="เช่น โรงเรียนวังกระแสวิทยาคม จ.นครพนม">
+  <label>เบอร์โทร</label><input id="pmPhone">
+  <label>หมายเหตุ</label><textarea id="pmNote" rows="2"></textarea>
+  <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('personModal')">ยกเลิก</button><button class="btn" onclick="savePersonUI()">บันทึก</button></div>
 </div></div>
 <div class="modal" id="passModal"><div class="mbox">
   <h3>ใส่รหัสผ่านทีม</h3>
@@ -123,7 +146,7 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyifrWBGfkWP71lj8lQF
 
 const LS = 'cp_';
 const ls = { get(k) { try { return localStorage.getItem(LS + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(LS + k, v); } catch (e) {} } };
-let S = { camps: [], camp: '', schedule: [], plan: [], comments: [], log: [] };
+let S = { camps: [], camp: '', schedule: [], plan: [], members: [], comments: [], log: [] };
 let UI = { tab: 'schedule', edit: {}, drafts: {}, openC: {}, stale: false, online: false, loaded: false };
 let me = ls.get('name') || '', pass = ls.get('pass') || '';
 let campId = new URLSearchParams(location.search).get('camp') || ls.get('camp') || '';
@@ -151,7 +174,7 @@ async function api(action, body, retry) {
       const u = new URL(SCRIPT_URL); u.searchParams.set('action', 'getAll'); u.searchParams.set('camp', campId || ''); u.searchParams.set('pass', pass);
       res = await fetch(u.toString());
     } else {
-      res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, pass, author: me, camp: campId }, body || {})) });
+      res = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, pass, author: me, camp: campId, adminPass: ls.get('adminpass') || '' }, body || {})) });
     }
     const j = await res.json();
     if (j && j.error === 'passcode' && !retry) { const ok = await askPass(); if (ok) return api(action, body, true); }
@@ -174,6 +197,7 @@ function askName() {
   const names = new Set();
   [].concat(S.schedule, S.plan).forEach(r => r.updatedBy && names.add(r.updatedBy));
   S.comments.forEach(c => c.author && names.add(c.author));
+  (S.members || []).forEach(m => names.add(m.name));
   document.getElementById('nameList').innerHTML = [...names].filter(n => n !== 'ระบบ').map(n => `<option value="${esc(n)}">`).join('');
   document.getElementById('nameIn').value = me; openModal('nameModal');
 }
@@ -217,7 +241,8 @@ function switchCamp(id) { campId = id; ls.set('camp', id); UI.edit = {}; UI.draf
 function renderHeader() {
   try { updHistBtn(); } catch (e) {}
   const cur = S.camps.find(c => c.id === S.camp);
-  document.getElementById('title').textContent = cur ? cur.name + (cur.date ? ' · ' + cur.date : '') : 'Camp Planner';
+  document.getElementById('tab-people').style.display = UI.admin ? '' : 'none';
+  document.getElementById('admBtn').textContent = UI.admin ? '🔑 แอดมิน ✓' : '🔑 แอดมิน';
   document.title = (cur ? cur.name + ' · ' : '') + 'ED-OK Camp Planner';
   const sel = document.getElementById('campSel');
   sel.innerHTML = S.camps.map(c => `<option value="${esc(c.id)}" ${c.id === S.camp ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
@@ -236,10 +261,10 @@ function snippet(c) { return (c.time !== undefined ? [c.time, c.activity, c.owne
 
 // ───────── render ─────────
 function render() {
-  ['schedule', 'plan', 'feed', 'doc'].forEach(t => document.getElementById('tab-' + t).classList.toggle('on', UI.tab === t));
+  ['schedule', 'plan', 'team', 'people', 'feed', 'doc'].forEach(t => document.getElementById('tab-' + t).classList.toggle('on', UI.tab === t));
   const m = document.getElementById('main');
   if (!UI.loaded) { m.innerHTML = '<p style="color:#6b7280">กำลังโหลด…</p>'; return; }
-  m.innerHTML = UI.tab === 'schedule' ? vSchedule() : UI.tab === 'plan' ? vPlan() : UI.tab === 'feed' ? vFeed() : vDoc();
+  m.innerHTML = UI.tab === 'schedule' ? vSchedule() : UI.tab === 'plan' ? vPlan() : UI.tab === 'team' ? vTeam() : UI.tab === 'people' ? vPeople() : UI.tab === 'feed' ? vFeed() : vDoc();
 }
 function isFresh(r) { return ms(r.updatedAt) > lastSeen && r.updatedBy && r.updatedBy !== me && r.updatedBy !== 'ระบบ'; }
 function cmtsOf(target) { return S.comments.filter(c => c.target === target); }
@@ -268,7 +293,7 @@ function vSchedule() {
     const key = 'schedule' + r.id, ed = UI.edit[key], d = UI.drafts[key];
     const tgt = 'schedule:' + r.id;
     if (ed) {
-      h += `<div class="card ${r._new ? 'new' : ''}"><div class="grid">${COLS.map(c => `<div><div class="lbl">${COLNAME[c]}</div>${c === 'notes' || c === 'equipment' || c === 'activity' ? `<textarea id="f-${key}-${c}" rows="2">${esc(d.vals[c])}</textarea>` : `<input id="f-${key}-${c}" value="${esc(d.vals[c])}" placeholder="${c === 'time' ? '09:00–10:00' : ''}">`}</div>`).join('')}
+      h += `<div class="card ${r._new ? 'new' : ''}"><div class="grid">${COLS.map(c => `<div><div class="lbl">${COLNAME[c]}</div>${c === 'notes' || c === 'equipment' || c === 'activity' ? `<textarea id="f-${key}-${c}" rows="2">${esc(d.vals[c])}</textarea>` : `<input id="f-${key}-${c}" value="${esc(d.vals[c])}" placeholder="${c === 'time' ? '09:00–10:00' : c === 'owner' ? 'พิมพ์เอง หรือกดเลือกด้านล่าง' : ''}">${c === 'owner' ? ownerChips(key) : ''}`}</div>`).join('')}
         <div class="acts"><button class="btn sm" onclick="saveRow('schedule','${esc(r.id)}')">💾 บันทึก</button><button class="btn alt sm" onclick="cancelEdit('schedule','${esc(r.id)}')">ยกเลิก</button></div></div></div>`;
     } else {
       h += `<div class="card ${isFresh(r) ? 'new' : ''}"><div class="grid">${COLS.map(c => `<div><div class="lbl">${COLNAME[c]}</div><div class="cell" ${c === 'activity' ? 'style="font-weight:700"' : ''}>${esc(r[c]) || '<span style="color:#9ca3af">–</span>'}</div></div>`).join('')}
@@ -308,9 +333,11 @@ function vFeed() {
 function docParts() {
   const cur = S.camps.find(c => c.id === S.camp) || {};
   const sch = `<table><tr>${COLS.map(c => `<th>${COLNAME[c]}</th>`).join('')}</tr>${S.schedule.map(r => `<tr>${COLS.map(c => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</table>`;
-  const pl = S.plan.map((p, i) => `<h3>${i + 1}. ${esc(p.title)}</h3><div style="white-space:pre-wrap">${esc(p.body)}</div>`).join('');
+  let pl = S.plan.map((p, i) => `<h3>${i + 1}. ${esc(p.title)}</h3><div style="white-space:pre-wrap">${esc(p.body)}</div>`).join('');
+  pl += teamHtml();
   return { cur, sch, pl };
 }
+function teamHtml() { const m = S.members || []; return m.length ? `<h3>ทีมงาน</h3><table><tr><th>ชื่อ</th><th>บทบาท</th><th>ติดต่อ</th></tr>${m.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.role)}</td><td>${esc(x.note)}</td></tr>`).join('')}</table>` : ''; }
 function vDoc() {
   const { cur, sch, pl } = docParts();
   return `<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button><button class="btn alt" onclick="dlWord()">⬇️ ดาวน์โหลด Word (.doc)</button><button class="btn alt" onclick="copyText()">📋 คัดลอกเป็นข้อความ</button></div>
@@ -411,6 +438,183 @@ async function createCamp() {
   if (res && res.success) { closeModal('campModal'); switchCamp(res.id); } else toast('⚠️ ' + ((res && res.error) || 'สร้างไม่สำเร็จ'));
 }
 
+// ───────── แอดมิน + ทีมงาน ─────────
+async function checkAdminNow() {
+  const p = ls.get('adminpass');
+  if (!p) { UI.admin = false; return; }
+  const r = await api('checkAdmin', {});
+  UI.admin = !!(r && r.admin);
+  if (UI.admin) await loadPeople();
+  if (r && r.success && !r.admin) ls.set('adminpass', '');
+  renderHeader();
+}
+async function adminClick() {
+  if (needName()) return;
+  if (UI.admin) { if (confirm('ออกจากโหมดแอดมินบนเครื่องนี้?')) { ls.set('adminpass', ''); UI.admin = false; renderHeader(); render(); } return; }
+  if (!S.adminSet) {
+    const p = prompt('ยังไม่มีแอดมิน — ตั้งรหัสแอดมิน (อย่างน้อย 4 ตัวอักษร)\nคนที่ตั้งรหัสนี้จะเป็นแอดมิน ทำทันทีก่อนส่งลิงก์ให้ทีม');
+    if (!p) return;
+    ls.set('adminpass', p); const r = await api('setAdmin', { newAdminPass: p });
+    if (r && r.success) { toast('ตั้งรหัสแอดมินแล้ว — จำรหัสไว้ด้วยนะครับ'); S.adminSet = true; await checkAdminNow(); render(); } else { ls.set('adminpass', ''); toast('⚠️ ' + ((r && r.error) || 'ตั้งไม่สำเร็จ (ต้อง Deploy Apps Script เวอร์ชันใหม่)')); }
+    return;
+  }
+  const p = prompt('รหัสแอดมิน'); if (!p) return;
+  ls.set('adminpass', p); await checkAdminNow();
+  if (UI.admin) { toast('เข้าโหมดแอดมินแล้ว'); render(); } else toast('รหัสแอดมินไม่ถูกต้อง');
+}
+function ownerChips(key) {
+  const ms_ = S.members || []; if (!ms_.length) return '';
+  return `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">${ms_.map(m => `<button type="button" class="chip" style="background:#fff;color:#7a1f12;border-color:#d9640f;font-size:.75rem" data-n="${esc(m.name)}" onclick="pickOwner('${esc(key)}',this.dataset.n)">+ ${esc(m.name)}</button>`).join('')}</div>`;
+}
+function pickOwner(key, name) {
+  const el = document.getElementById('f-' + key + '-owner'); if (!el) return;
+  const list = el.value.split(/[,،、]/).map(s => s.trim()).filter(Boolean);
+  const i = list.indexOf(name); if (i >= 0) list.splice(i, 1); else list.push(name);
+  el.value = list.join(', ');
+}
+function tasksOf(name) { return S.schedule.filter(r => (r.owner || '').split(/[,،、]/).map(s => s.trim()).includes(name)); }
+function vTeam() {
+  const ms_ = S.members || [], ad = UI.admin;
+  const assigned = new Set(); S.schedule.forEach(r => (r.owner || '').split(/[,،、]/).forEach(s => s.trim() && assigned.add(s.trim())));
+  const unknown = [...assigned].filter(n => !ms_.some(m => m.name === n));
+  let h = `<h2>ทีมงานของค่ายนี้</h2><div class="tip">${ad ? 'คุณเป็นแอดมิน — เพิ่ม/แก้/ลบรายชื่อได้ จากนั้นไปที่แท็บกำหนดการ กด "แก้ไข" แล้วเลือกชื่อลงช่องผู้รับผิดชอบได้ทันที' : 'ดูรายชื่อและงานที่แต่ละคนรับผิดชอบ · การเพิ่ม/แก้รายชื่อทำได้เฉพาะแอดมิน (กด 🔑 แอดมิน ด้านบน)'}</div>`;
+  if (ad) h += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn" onclick="openCrew()">📇 เลือกจากแฟ้มทีมงาน ED-OK</button><button class="btn alt" onclick="openLetter()">📄 ข้อมูลสำหรับทำหนังสือเชิญ</button></div>${UI.letter ? `<div class="docp" style="margin-bottom:12px"><div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" onclick="window.print()">🖨️ พิมพ์</button><button class="btn sm" onclick="dlLetter()">⬇️ Word</button><button class="btn alt sm" onclick="copyLetter()">คัดลอกข้อความ</button></div>${letterHtml()}${letterRows().unlinked.length ? `<div class="tip" style="background:#fef3c7;border-color:#f59e0b;color:#78350f">ยังไม่ผูกกับแฟ้ม (ไม่มีตำแหน่ง/โรงเรียน): ${letterRows().unlinked.map(m => esc(m.name)).join(', ')}</div>` : ''}</div>` : ''}<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:8px" class="mgrid"><input id="mName" placeholder="ชื่อ / ชื่อเล่น"><input id="mRole" placeholder="บทบาท เช่น หัวหน้าฐาน, MC"><input id="mNote" placeholder="เบอร์ติดต่อ / หมายเหตุ"><button class="btn" onclick="addMember()">+ เพิ่ม</button></div></div>`;
+  if (!ms_.length) h += `<div style="color:#6b7280;margin:10px 0">ยังไม่มีรายชื่อทีมงานในค่ายนี้</div>`;
+  ms_.forEach(m => {
+    const t = tasksOf(m.name), ed = UI.memEdit === m.id;
+    h += ed ? `<div class="card"><div style="display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:8px" class="mgrid"><input id="eName" value="${esc(m.name)}"><input id="eRole" value="${esc(m.role)}"><input id="eNote" value="${esc(m.note)}"><span class="acts"><button class="btn sm" onclick="saveMem('${esc(m.id)}','${esc(m.name)}')">💾</button><button class="btn alt sm" onclick="UI.memEdit='';render()">ยกเลิก</button></span></div></div>`
+    : `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(m.name)}</b>${m.role ? ` <span class="tag">${esc(m.role)}</span>` : ''}${m.note ? `<div class="meta">${esc(m.note)}</div>` : ''}${ad && personOf(m.personId) ? `<div class="meta">${esc(personOf(m.personId).position)} · ${esc(personOf(m.personId).rank) || 'ยังไม่ระบุวิทยฐานะ'} · ${esc(personOf(m.personId).school)}</div>` : ''}</div>
+      ${ad ? `<div class="acts"><button class="btn alt sm" onclick="UI.memEdit='${esc(m.id)}';render()">✏️ แก้ไข</button><button class="btn danger sm" onclick="delMember('${esc(m.id)}')">🗑️</button></div>` : ''}</div>
+      <div style="margin-top:8px;font-size:.88rem">${t.length ? '<b>รับผิดชอบ ' + t.length + ' รายการ:</b><br>' + t.map(r => '• ' + esc([r.time, r.activity].filter(Boolean).join('  '))).join('<br>') : '<span style="color:#9ca3af">ยังไม่ได้รับงานในกำหนดการ</span>'}</div></div>`;
+  });
+  if (unknown.length) h += `<div class="tip" style="background:#fef3c7;border-color:#f59e0b;color:#78350f">ชื่อในช่องผู้รับผิดชอบที่ยังไม่อยู่ในรายชื่อทีม: ${unknown.map(esc).join(', ')}</div>`;
+  const free = ms_.filter(m => !tasksOf(m.name).length).map(m => m.name);
+  if (ms_.length && free.length) h += `<div class="meta">ยังว่าง (ไม่มีงานในกำหนดการ): ${free.map(esc).join(', ')}</div>`;
+  return h;
+}
+async function addMember() {
+  const name = document.getElementById('mName').value.trim(); if (!name) return toast('ใส่ชื่อก่อนนะครับ');
+  const res = await api('saveMember', { member: { name, role: document.getElementById('mRole').value, note: document.getElementById('mNote').value } });
+  if (res && res.success) { S.members.push(res.member); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ'));
+}
+async function saveMem(id, oldName) {
+  const name = document.getElementById('eName').value.trim(); if (!name) return toast('ใส่ชื่อก่อนนะครับ');
+  const res = await api('saveMember', { member: { id, name, role: document.getElementById('eRole').value, note: document.getElementById('eNote').value } });
+  if (res && res.success) {
+    const i = S.members.findIndex(m => m.id === id); if (i >= 0) S.members[i] = res.member; UI.memEdit = '';
+    if (oldName !== name && tasksOf(oldName).length) toast('หมายเหตุ: งานที่ระบุชื่อเดิม "' + oldName + '" ในกำหนดการยังเป็นชื่อเดิม ต้องแก้เอง');
+    render(); refresh();
+  } else toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ'));
+}
+async function delMember(id) {
+  const m = S.members.find(x => x.id === id); if (!m || !confirm('ลบ ' + m.name + ' ออกจากทีมของค่ายนี้?')) return;
+  const res = await api('deleteMember', { id });
+  if (res && res.success) { S.members = S.members.filter(x => x.id !== id); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'ลบไม่สำเร็จ'));
+}
+
+// ───────── แฟ้มทีมงานกลาง (เฉพาะแอดมิน) ─────────
+UI.people = []; UI.q = ''; UI.crewSel = {};
+async function loadPeople() { const r = await api('getPeople', {}); if (r && r.success) { UI.people = r.people; } }
+const personOf = id => (UI.people || []).find(p => p.id === id);
+function vPeople() {
+  if (!UI.admin) return '<p>เฉพาะแอดมิน</p>';
+  const q = (UI.q || '').toLowerCase();
+  const list = UI.people.filter(p => !q || [p.name, p.nickname, p.school, p.position, p.rank].join(' ').toLowerCase().includes(q));
+  let h = `<h2>แฟ้มทีมงาน ED-OK <span style="font-size:.85rem;color:#6b7280;font-weight:400">(${UI.people.length} คน · เห็นเฉพาะแอดมิน)</span></h2>
+  <div class="tip">เก็บข้อมูลบุคคลไว้ครั้งเดียว แล้วไปแท็บ "ทีมงาน" ของแต่ละค่าย กด "เลือกจากแฟ้ม" ได้เลย · ข้อมูลสำหรับทำหนังสือเชิญ (ตำแหน่ง/วิทยฐานะ/โรงเรียน) ดึงจากที่นี่ · ข้อมูลส่วนตัวไม่ถูกส่งให้คนที่ไม่ใช่แอดมิน</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input id="pq" value="${esc(UI.q || '')}" placeholder="🔍 ค้นหา ชื่อ / โรงเรียน / ตำแหน่ง" style="max-width:320px" oninput="UI.q=this.value;renderPeopleList()"><button class="btn" onclick="openPerson()">+ เพิ่มบุคคล</button><button class="btn alt" onclick="document.getElementById('csvIn').click()">⬆️ นำเข้า CSV</button><input type="file" id="csvIn" accept=".csv,text/csv" style="display:none" onchange="importCsv(this)"></div>
+  <div id="plist">${peopleCards(list)}</div>`;
+  return h;
+}
+function peopleCards(list) {
+  if (!list.length) return '<div style="color:#6b7280">ไม่พบรายชื่อ</div>';
+  const inCamp = new Set((S.members || []).map(m => m.personId).filter(Boolean));
+  return list.map(p => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(p.name)}</b>${p.nickname ? ` (${esc(p.nickname)})` : ''}${inCamp.has(p.id) ? ' <span class="tag">อยู่ในค่ายนี้</span>' : ''}
+    <div class="meta"><span>${esc(p.position) || '<i>ไม่ระบุตำแหน่ง</i>'}</span><span>วิทยฐานะ: ${esc(p.rank) || '<i style="color:#b45309">ยังไม่ระบุ</i>'}</span><span>${esc(p.school) || '<i>ไม่ระบุโรงเรียน</i>'}</span>${p.phone ? `<span>☎ ${esc(p.phone)}</span>` : ''}</div>${p.note ? `<div class="meta">${esc(p.note)}</div>` : ''}</div>
+    <div class="acts"><button class="btn alt sm" onclick="openPerson('${esc(p.id)}')">✏️ แก้ไข</button><button class="btn danger sm" onclick="delPerson('${esc(p.id)}')">🗑️</button></div></div></div>`).join('');
+}
+function renderPeopleList() {
+  const q = (UI.q || '').toLowerCase();
+  document.getElementById('plist').innerHTML = peopleCards(UI.people.filter(p => !q || [p.name, p.nickname, p.school, p.position, p.rank].join(' ').toLowerCase().includes(q)));
+}
+function openPerson(id) {
+  const p = id ? personOf(id) : {};
+  document.getElementById('pmTitle').textContent = id ? 'แก้ไขข้อมูลบุคคล' : 'เพิ่มบุคคล';
+  [['pmId', 'id'], ['pmName', 'name'], ['pmNick', 'nickname'], ['pmPos', 'position'], ['pmRank', 'rank'], ['pmSchool', 'school'], ['pmPhone', 'phone'], ['pmNote', 'note']].forEach(([e, k]) => document.getElementById(e).value = p[k] || (k === 'position' && !id ? 'ครู' : ''));
+  openModal('personModal');
+}
+async function savePersonUI() {
+  const g = i => document.getElementById(i).value.trim();
+  if (!g('pmName')) return toast('ใส่ชื่อ-สกุลก่อนนะครับ');
+  const res = await api('savePerson', { person: { id: g('pmId'), name: g('pmName'), nickname: g('pmNick'), position: g('pmPos'), rank: g('pmRank'), school: g('pmSchool'), phone: g('pmPhone'), note: g('pmNote') } });
+  if (res && res.success) { closeModal('personModal'); await loadPeople(); render(); } else toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ'));
+}
+async function delPerson(id) {
+  const p = personOf(id); if (!p || !confirm('ลบ ' + p.name + ' ออกจากแฟ้มทีมงาน?')) return;
+  const res = await api('deletePerson', { id }); if (res && res.success) { await loadPeople(); render(); } else toast('⚠️ ' + ((res && res.error) || 'ลบไม่สำเร็จ'));
+}
+function parseCsv(t) {
+  const rows = []; let r = [], f = '', q = false;
+  t = t.replace(/^\uFEFF/, '');
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { r.push(f); f = ''; }
+    else if (c === '\n') { r.push(f); rows.push(r); r = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f || r.length) { r.push(f); rows.push(r); }
+  return rows;
+}
+async function importCsv(inp) {
+  const file = inp.files && inp.files[0]; if (!file) return;
+  const rows = parseCsv(await file.text()).filter(r => r.some(x => x.trim()));
+  inp.value = '';
+  const [hd, ...body] = rows; const col = n => hd.findIndex(x => x.trim() === n);
+  const ix = { name: col('ชื่อ-สกุล'), nickname: col('ชื่อเล่น'), position: col('ตำแหน่ง'), rank: col('วิทยฐานะ'), school: col('โรงเรียน'), phone: col('เบอร์โทร'), note: col('หมายเหตุ'), camps: col('ค่ายที่เคยร่วม') };
+  if (ix.name < 0) return toast('ไฟล์ต้องมีหัวคอลัมน์ "ชื่อ-สกุล"');
+  const list = body.map(r => Object.fromEntries(Object.entries(ix).map(([k, i]) => [k, i >= 0 ? (r[i] || '').trim() : ''])));
+  if (!confirm('นำเข้า ' + list.length + ' รายการ? (ชื่อที่มีอยู่แล้วจะข้าม ไม่ซ้ำ)')) return;
+  const res = await api('importPeople', { rows: list });
+  if (res && res.success) { toast(`เพิ่มใหม่ ${res.added} · ข้ามซ้ำ ${res.skipped} · ผูกกับค่าย ${res.linked}`); await loadPeople(); refresh(); render(); } else toast('⚠️ ' + ((res && res.error) || 'นำเข้าไม่สำเร็จ'));
+}
+// เลือกคนจากแฟ้มเข้าค่าย
+function openCrew() { UI.crewSel = {}; document.getElementById('crewQ').value = ''; renderCrewList(); openModal('crewModal'); }
+function renderCrewList() {
+  const q = document.getElementById('crewQ').value.toLowerCase(), have = new Set((S.members || []).map(m => m.personId));
+  const l = UI.people.filter(p => !have.has(p.id) && (!q || [p.name, p.nickname, p.school].join(' ').toLowerCase().includes(q)));
+  document.getElementById('crewList').innerHTML = l.map(p => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-bottom:1px solid #eee;font-weight:400;color:#1f2937;margin:0;font-size:.9rem"><input type="checkbox" style="width:auto;margin-top:4px" ${UI.crewSel[p.id] ? 'checked' : ''} onchange="UI.crewSel['${esc(p.id)}']=this.checked"><span><b>${esc(p.name)}</b>${p.nickname ? ' (' + esc(p.nickname) + ')' : ''}<br><span style="color:#6b7280;font-size:.8rem">${esc(p.school)}</span></span></label>`).join('') || '<div style="color:#6b7280;padding:8px">ไม่มีรายชื่อที่เหลือให้เลือก</div>';
+}
+async function addCrewSel() {
+  const ids = Object.keys(UI.crewSel).filter(k => UI.crewSel[k]); if (!ids.length) return toast('ยังไม่ได้เลือกใคร');
+  const res = await api('addCrew', { personIds: ids });
+  if (res && res.success) { S.members = S.members.concat(res.members); closeModal('crewModal'); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'เพิ่มไม่สำเร็จ'));
+}
+// ข้อมูลสำหรับทำหนังสือเชิญ
+function letterRows() {
+  const out = (S.members || []).map(m => { const p = personOf(m.personId); return p ? { m, p } : null; }).filter(Boolean);
+  const by = {}; out.forEach(x => { const k = x.p.school || '(ไม่ระบุโรงเรียน)'; (by[k] = by[k] || []).push(x); });
+  return { by, n: out.length, unlinked: (S.members || []).filter(m => !personOf(m.personId)) };
+}
+function letterHtml(forWord) {
+  const { by } = letterRows(), cur = S.camps.find(c => c.id === S.camp) || {};
+  let i = 0;
+  const body = Object.keys(by).sort().map(sc => `<h3>${esc(sc)}</h3><table><tr><th>ที่</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>วิทยฐานะ</th><th>บทบาทในค่าย</th></tr>${by[sc].map(x => `<tr><td>${++i}</td><td>${esc(x.p.name)}</td><td>${esc(x.p.position)}</td><td>${esc(x.p.rank) || '-'}</td><td>${esc(x.m.role)}</td></tr>`).join('')}</table>`).join('');
+  return `<h1 style="font-size:1.2rem">รายชื่อวิทยากร/ทีมงาน ${esc(cur.name || '')} ${esc(cur.date || '')}</h1><div style="color:#6b7280">ข้อมูลสำหรับทำหนังสือเชิญ แยกตามโรงเรียนต้นสังกัด</div>${body || '<p>ยังไม่มีทีมงานที่ผูกกับแฟ้ม</p>'}`;
+}
+function openLetter() { UI.letter = !UI.letter; render(); }
+function dlLetter() {
+  const cur = S.camps.find(c => c.id === S.camp) || {};
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Tahoma;font-size:12pt} table{border-collapse:collapse;width:100%;margin-bottom:12px} th,td{border:1px solid #444;padding:4px 6px;text-align:left;vertical-align:top} th{background:#eee}</style></head><body>${letterHtml(true)}</body></html>`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF', html], { type: 'application/msword' })); a.download = 'รายชื่อสำหรับหนังสือเชิญ_' + (cur.name || 'camp') + '.doc'; document.body.appendChild(a); a.click(); a.remove();
+}
+function copyLetter() {
+  const { by } = letterRows(); let i = 0;
+  const t = Object.keys(by).sort().map(sc => sc + '\n' + by[sc].map(x => `${++i}. ${x.p.name} ตำแหน่ง ${x.p.position || '-'} วิทยฐานะ ${x.p.rank || '-'}`).join('\n')).join('\n\n');
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้'));
+}
+
 // ───────── ประวัติค่ายเก่า ─────────
 const HISTORY = [
   ['ค่าย STEM SWP', '2026-06-13'], ['วิทยากรแนะแนว', '2026-07-03'], ['ค่ายสังคม กุดบาก', '2026-07-04'],
@@ -433,7 +637,7 @@ function markVisit() { if (UI.loaded && campId) { const m = JSON.parse(ls.get('s
 window.addEventListener('beforeunload', markVisit);
 document.addEventListener('visibilitychange', () => { if (document.hidden) markVisit(); });
 showTab('schedule');
-refresh().then(() => { if (!me) askName(); });
+refresh().then(() => { if (!me) askName(); checkAdminNow(); });
 setInterval(refresh, 20000);
 </script>
 </body>
