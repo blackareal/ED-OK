@@ -83,6 +83,7 @@
   <div class="hr">
     <select id="campSel" onchange="switchCamp(this.value)" aria-label="เลือกค่าย"></select>
     <button class="chip" onclick="openNewCamp()">+ ค่ายใหม่</button>
+    <button class="chip" onclick="openEditCamp()" title="แก้ชื่อ / วันที่ของค่ายนี้">✏️ วันที่/ชื่อค่าย</button>
     <button class="chip" id="histBtn" onclick="importHistory()" style="display:none">📚 นำเข้าประวัติค่ายเก่า</button>
     <button class="chip" id="admBtn" onclick="adminClick()">🔑 แอดมิน</button>
     <button class="chip" id="meBtn" onclick="askName()">👤 ตั้งชื่อ</button>
@@ -140,11 +141,12 @@
   <div style="margin-top:14px;text-align:right"><button class="btn" onclick="savePass()">เข้าสู่ระบบ</button></div>
 </div></div>
 <div class="modal" id="campModal"><div class="mbox">
-  <h3>สร้างค่ายใหม่</h3>
+  <h3 id="campTitle">สร้างค่ายใหม่</h3>
   <label>ชื่อค่าย</label><input id="campName" maxlength="120" placeholder="เช่น ค่ายคณิตศาสตร์ ...">
-  <label>วันที่จัด</label><input id="campDate" type="date">
-  <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:#1f2937"><input id="campCopy" type="checkbox" style="width:auto" checked> คัดลอกกำหนดการและแผนจากค่ายที่เปิดอยู่เป็นแม่แบบ</label>
-  <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('campModal')">ยกเลิก</button><button class="btn" onclick="createCamp()">สร้าง</button></div>
+  <label>วันที่เริ่มค่าย</label><input id="campDate" type="date">
+  <label>ถึงวันที่ <span style="font-weight:400">(ถ้าจัดหลายวัน · เว้นว่างได้)</span></label><input id="campEnd" type="date">
+  <label id="campCopyRow" style="display:flex;gap:8px;align-items:center;font-weight:400;color:#1f2937"><input id="campCopy" type="checkbox" style="width:auto" checked> คัดลอกกำหนดการและแผนจากค่ายที่เปิดอยู่เป็นแม่แบบ</label>
+  <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('campModal')">ยกเลิก</button><button class="btn" id="campOk" onclick="createCamp()">สร้าง</button></div>
 </div></div>
 
 <script>
@@ -251,6 +253,7 @@ function renderHeader() {
   try { updHistBtn(); } catch (e) {}
   const cur = S.camps.find(c => c.id === S.camp);
   document.getElementById('tab-people').style.display = UI.admin ? '' : 'none';
+  { const sb = document.querySelector('header .sub'); if (sb) sb.textContent = 'พื้นที่วางแผนค่ายร่วมกัน · ' + (cur && cur.date ? rangeTh(cur) + (nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : '') : 'กำหนดการและ Operation Plan'); }
   document.getElementById('admBtn').textContent = UI.admin ? '🔑 แอดมิน ✓' : '🔑 แอดมิน';
   document.title = (cur ? cur.name + ' · ' : '') + 'ED-OK Camp Planner';
   const sel = document.getElementById('campSel');
@@ -350,17 +353,17 @@ function teamHtml() { const m = S.members || []; return m.length ? `<h3>ที�
 function vDoc() {
   const { cur, sch, pl } = docParts();
   return `<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button><button class="btn alt" onclick="dlWord()">⬇️ ดาวน์โหลด Word (.doc)</button><button class="btn alt" onclick="copyText()">📋 คัดลอกเป็นข้อความ</button></div>
-  <div class="docp"><h1>${esc(cur.name || '')}</h1><div style="color:#6b7280">${esc(cur.date || '')}</div><h3>กำหนดการ</h3>${sch}<h3 style="font-size:1.1rem">Operation Plan</h3>${pl}</div>`;
+  <div class="docp"><h1>${esc(cur.name || '')}</h1><div style="color:#6b7280">${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</div><h3>กำหนดการ</h3>${sch}<h3 style="font-size:1.1rem">Operation Plan</h3>${pl}</div>`;
 }
 function dlWord() {
   const { cur, sch, pl } = docParts();
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Tahoma;font-size:12pt} table{border-collapse:collapse;width:100%} td,th{border:1px solid #666;padding:4px;vertical-align:top} th{background:#f8e3d3}</style></head><body><h1>${esc(cur.name || '')}</h1><p>${esc(cur.date || '')}</p><h2>กำหนดการ</h2>${sch}<h2>Operation Plan</h2>${pl.replace(/white-space:pre-wrap/g, '')}</body></html>`;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Tahoma;font-size:12pt} table{border-collapse:collapse;width:100%} td,th{border:1px solid #666;padding:4px;vertical-align:top} th{background:#f8e3d3}</style></head><body><h1>${esc(cur.name || '')}</h1><p>${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</p><h2>กำหนดการ</h2>${sch}<h2>Operation Plan</h2>${pl.replace(/white-space:pre-wrap/g, '')}</body></html>`;
   const blob = new Blob(['﻿', html], { type: 'application/msword' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (cur.name || 'camp') + '.doc'; document.body.appendChild(a); a.click(); a.remove();
 }
 function copyText() {
   const cur = S.camps.find(c => c.id === S.camp) || {};
-  let t = (cur.name || '') + ' ' + (cur.date || '') + '\n\nกำหนดการ\n' + S.schedule.map(r => COLS.map(c => r[c]).filter(Boolean).join(' | ')).join('\n') + '\n\nOperation Plan\n' + S.plan.map((p, i) => (i + 1) + '. ' + p.title + '\n' + p.body).join('\n\n');
+  let t = (cur.name || '') + ' ' + rangeTh(cur) + '\n\nกำหนดการ\n' + S.schedule.map(r => COLS.map(c => r[c]).filter(Boolean).join(' | ')).join('\n') + '\n\nOperation Plan\n' + S.plan.map((p, i) => (i + 1) + '. ' + p.title + '\n' + p.body).join('\n\n');
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ ลองเลือกข้อความเอง'));
 }
 
@@ -444,10 +447,26 @@ async function resolveC(id, v) { const res = await api('resolveComment', { id, r
 async function delC(id) { if (!confirm('ลบความเห็นนี้?')) return; const res = await api('deleteComment', { id }); if (res && res.success) { S.comments = S.comments.filter(x => x.id !== id); render(); } else toast('⚠️ ' + ((res && res.error) || 'ไม่สำเร็จ')); }
 
 // ───────── camps ─────────
-function openNewCamp() { if (needName()) return; document.getElementById('campName').value = ''; document.getElementById('campDate').value = ''; openModal('campModal'); }
+function openNewCamp() {
+  if (needName()) return; UI.editCamp = '';
+  document.getElementById('campTitle').textContent = 'สร้างค่ายใหม่'; document.getElementById('campOk').textContent = 'สร้าง'; document.getElementById('campCopyRow').style.display = '';
+  ['campName', 'campDate', 'campEnd'].forEach(i => document.getElementById(i).value = ''); openModal('campModal');
+}
+function openEditCamp() {
+  if (needName()) return; const c = S.camps.find(x => x.id === S.camp); if (!c) return; UI.editCamp = c.id;
+  document.getElementById('campTitle').textContent = 'แก้ชื่อ / วันที่ของค่าย'; document.getElementById('campOk').textContent = 'บันทึก'; document.getElementById('campCopyRow').style.display = 'none';
+  document.getElementById('campName').value = c.name || ''; document.getElementById('campDate').value = c.date || ''; document.getElementById('campEnd').value = c.endDate || ''; openModal('campModal');
+}
 async function createCamp() {
   const name = document.getElementById('campName').value.trim(); if (!name) return toast('ใส่ชื่อค่ายก่อนนะครับ');
-  const res = await api('addCamp', { name, date: document.getElementById('campDate').value, copyFrom: document.getElementById('campCopy').checked ? S.camp : '' });
+  const date = document.getElementById('campDate').value, endDate = document.getElementById('campEnd').value;
+  if (endDate && date && endDate < date) return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
+  if (UI.editCamp) {
+    const r = await api('updateCamp', { id: UI.editCamp, name, date, endDate });
+    if (r && r.success) { const i = S.camps.findIndex(x => x.id === UI.editCamp); if (i >= 0) S.camps[i] = r.camp; closeModal('campModal'); renderHeader(); render(); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'บันทึกไม่สำเร็จ (ต้อง Deploy Apps Script เวอร์ชันใหม่)'));
+    return;
+  }
+  const res = await api('addCamp', { name, date, endDate, copyFrom: document.getElementById('campCopy').checked ? S.camp : '' });
   if (res && res.success) { closeModal('campModal'); switchCamp(res.id); } else toast('⚠️ ' + ((res && res.error) || 'สร้างไม่สำเร็จ'));
 }
 
@@ -618,12 +637,23 @@ function thDate(s) {
   const mo = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   return (+m[3]) + ' ' + mo[+m[2] - 1] + ' ' + (+m[1] + 543);
 }
+function rangeTh(c) {
+  if (!c || !c.date) return '';
+  if (!c.endDate || c.endDate === c.date) return thDate(c.date);
+  const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(c.date), b = /^(\d{4})-(\d{2})-(\d{2})/.exec(c.endDate); if (!a || !b) return thDate(c.date);
+  const full = thDate(c.endDate).split(' ');   // [วัน, เดือน, ปี]
+  if (a[1] === b[1] && a[2] === b[2]) return (+a[3]) + '–' + full.join(' ');
+  const s = thDate(c.date).split(' ');
+  if (a[1] === b[1]) return s[0] + ' ' + s[1] + ' – ' + full.join(' ');
+  return thDate(c.date) + ' – ' + thDate(c.endDate);
+}
+function nDays(c) { if (!c || !c.date || !c.endDate) return 1; return Math.max(1, Math.round((Date.parse(c.endDate) - Date.parse(c.date)) / 864e5) + 1); }
 // ตารางสรุปหน้าเดียว (แคปส่งโรงเรียน)
 function letterHtml() {
   const { by, n } = letterRows(), cur = S.camps.find(c => c.id === S.camp) || {};
   let i = 0;
   const rows = Object.keys(by).sort().map(sc => by[sc].map(x => `<tr><td style="text-align:center">${++i}</td><td>${esc(x.p.name)}</td><td>${esc(x.p.position) || '-'}</td><td>${esc(x.p.rank) || '-'}</td><td>${esc(x.p.school) || '-'}</td></tr>`).join('')).join('');
-  return `<div style="font-weight:700;font-size:1.15rem">รายชื่อวิทยากร / ทีมงาน</div><div style="margin-bottom:10px;color:#444">${esc(cur.name || '')}${cur.date ? ' · วันที่ ' + thDate(cur.date) : ''}</div>
+  return `<div style="font-weight:700;font-size:1.15rem">รายชื่อวิทยากร / ทีมงาน</div><div style="margin-bottom:10px;color:#444">${esc(cur.name || '')}${cur.date ? ' · วันที่ ' + rangeTh(cur) : ''}</div>
   <table class="lt"><tr><th style="width:34px">ที่</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>วิทยฐานะ</th><th>โรงเรียน</th></tr>${rows || '<tr><td colspan="5">ยังไม่มีทีมงานที่ผูกกับแฟ้ม</td></tr>'}</table><div style="margin-top:8px;font-size:.85rem;color:#444">รวม ${n} ท่าน</div>`;
 }
 function openLetter() {
@@ -639,7 +669,7 @@ function dlLetter() {
 }
 function copyLetter() {
   const { by } = letterRows(), cur = S.camps.find(c => c.id === S.camp) || {}; let i = 0;
-  const t = 'รายชื่อวิทยากร / ทีมงาน ' + (cur.name || '') + (cur.date ? ' วันที่ ' + thDate(cur.date) : '') + '\n' + Object.keys(by).sort().map(sc => by[sc].map(x => `${++i}. ${x.p.name} ${x.p.position || ''} ${x.p.rank || ''} ${x.p.school || ''}`.replace(/\s+/g, ' ')).join('\n')).join('\n');
+  const t = 'รายชื่อวิทยากร / ทีมงาน ' + (cur.name || '') + (cur.date ? ' วันที่ ' + rangeTh(cur) : '') + '\n' + Object.keys(by).sort().map(sc => by[sc].map(x => `${++i}. ${x.p.name} ${x.p.position || ''} ${x.p.rank || ''} ${x.p.school || ''}`.replace(/\s+/g, ' ')).join('\n')).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้'));
 }
 
