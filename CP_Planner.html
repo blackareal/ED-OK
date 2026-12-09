@@ -221,7 +221,9 @@ function busy() {
   return Object.keys(UI.edit).length > 0 || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('main'));
 }
 async function refresh(manual) {
+  if (UI.moving) return;
   const r = await api('getAll');
+  if (UI.moving) return;   // ผลที่ได้มาก่อนการสลับลำดับเสร็จ = ข้อมูลเก่า ทิ้ง
   if (r && !r.error) {
     UI.online = true; lastOk = new Date();
     const first = !UI.loaded; UI.loaded = true;
@@ -418,11 +420,15 @@ async function delRow(table, id) {
 async function move(table, id, dir) {
   if (needName()) return;
   const list = S[table], i = list.findIndex(r => r.id === id), j = i + dir; if (j < 0 || j >= list.length) return;
-  const a = list[i], b = list[j];
-  const oa = parseFloat(a.order) || i + 1, ob = parseFloat(b.order) || j + 1;
-  a.order = ob; b.order = oa; list[i] = b; list[j] = a; render();
-  const res = await api('reorder', { table, list: [{ id: a.id, order: ob }, { id: b.id, order: oa }] });
-  if (!(res && res.success)) { toast('⚠️ เรียงลำดับไม่สำเร็จ'); refresh(true); }
+  // สลับตำแหน่งในลิสต์ แล้วเรียงเลขลำดับใหม่ทั้งหมด 1..n (กันกรณีเลขลำดับซ้ำ/ว่าง ซึ่งทำให้สลับแล้วเด้งกลับ)
+  [list[i], list[j]] = [list[j], list[i]];
+  const changes = [];
+  list.forEach((r, k) => { if (r._new) return; const o = k + 1; if (parseFloat(r.order) !== o) { r.order = o; changes.push({ id: r.id, order: o }); } });
+  UI.moving = (UI.moving || 0) + 1; render();
+  const res = await api('reorder', { table, list: changes });
+  UI.moving--;
+  if (!(res && res.success)) { toast('⚠️ เรียงลำดับไม่สำเร็จ'); }
+  refresh(true);
 }
 
 // ───────── comments ─────────
