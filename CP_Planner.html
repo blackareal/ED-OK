@@ -63,6 +63,7 @@
   .docp th, .docp td { border: 1px solid #9ca3af; padding: 6px 8px; text-align: left; vertical-align: top; font-size: .9rem; white-space: pre-wrap; }
   .docp th { background: #f8e3d3; }
   table.lt { width: 100%; border-collapse: collapse; font-size: .9rem; } table.lt th, table.lt td { border: 1px solid #6b7280; padding: 5px 8px; text-align: left; vertical-align: top; } table.lt th { background: #f8e3d3; }
+  .dmyp { font-size: .78rem; color: #7a3a0a; min-height: 1.1em; margin-top: 2px; }
   .docp h1 { font-size: 1.3rem; } .docp h3 { margin-top: 14px; color: #7a1f12; }
   @media (max-width: 860px) {
     .grid { grid-template-columns: 1fr; gap: 6px; }
@@ -79,7 +80,7 @@
 <body>
 
 <header>
-  <div><h1 id="title">ED-OK Camp Planner</h1><div class="sub">พื้นที่วางแผนค่ายร่วมกัน · กำหนดการและ Operation Plan</div></div>
+  <div><h1 id="title">ED-OK Camp Planner</h1><div class="sub">พื้นที่วางแผนค่ายร่วมกัน</div></div>
   <div class="hr">
     <select id="campSel" onchange="switchCamp(this.value)" aria-label="เลือกค่าย"></select>
     <button class="chip" onclick="openNewCamp()">+ ค่ายใหม่</button>
@@ -93,7 +94,6 @@
 <div class="banner" id="banner"><span>มีการอัปเดตใหม่จากเพื่อนร่วมทีม</span><button class="btn sm" onclick="applyStale()">โหลดตอนนี้</button></div>
 <nav>
   <button id="tab-schedule" onclick="showTab('schedule')">🗓️ กำหนดการ</button>
-  <button id="tab-plan" onclick="showTab('plan')">📋 Operation Plan</button>
   <button id="tab-team" onclick="showTab('team')">👥 ทีมงาน</button>
   <button id="tab-people" onclick="showTab('people')" style="display:none">📇 แฟ้มทีมงาน ED-OK</button>
   <button id="tab-feed" onclick="showTab('feed')">🔔 ความเคลื่อนไหว<span class="badge" id="feedBadge" style="display:none"></span></button>
@@ -143,8 +143,8 @@
 <div class="modal" id="campModal"><div class="mbox">
   <h3 id="campTitle">สร้างค่ายใหม่</h3>
   <label>ชื่อค่าย</label><input id="campName" maxlength="120" placeholder="เช่น ค่ายคณิตศาสตร์ ...">
-  <label>วันที่เริ่มค่าย</label><input id="campDate" type="date">
-  <label>ถึงวันที่ <span style="font-weight:400">(ถ้าจัดหลายวัน · เว้นว่างได้)</span></label><input id="campEnd" type="date">
+  <label>วันที่เริ่มค่าย</label><input id="campDate" class="dmy" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป เช่น 18/12/2569" oninput="dmyInput(this)"><div class="dmyp" id="campDateP"></div>
+  <label>ถึงวันที่ <span style="font-weight:400">(ถ้าจัดหลายวัน · เว้นว่างได้)</span></label><input id="campEnd" class="dmy" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป" oninput="dmyInput(this)"><div class="dmyp" id="campEndP"></div>
   <label id="campCopyRow" style="display:flex;gap:8px;align-items:center;font-weight:400;color:#1f2937"><input id="campCopy" type="checkbox" style="width:auto" checked> คัดลอกกำหนดการและแผนจากค่ายที่เปิดอยู่เป็นแม่แบบ</label>
   <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('campModal')">ยกเลิก</button><button class="btn" id="campOk" onclick="createCamp()">สร้าง</button></div>
 </div></div>
@@ -253,7 +253,7 @@ function renderHeader() {
   try { updHistBtn(); } catch (e) {}
   const cur = S.camps.find(c => c.id === S.camp);
   document.getElementById('tab-people').style.display = UI.admin ? '' : 'none';
-  { const sb = document.querySelector('header .sub'); if (sb) sb.textContent = 'พื้นที่วางแผนค่ายร่วมกัน · ' + (cur && cur.date ? rangeTh(cur) + (nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : '') : 'กำหนดการและ Operation Plan'); }
+  { const sb = document.querySelector('header .sub'); if (sb) sb.textContent = 'พื้นที่วางแผนค่ายร่วมกัน · ' + (cur && cur.date ? rangeTh(cur) + (nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : '') : 'กำหนดการ'); }
   document.getElementById('admBtn').textContent = UI.admin ? '🔑 แอดมิน ✓' : '🔑 แอดมิน';
   document.title = (cur ? cur.name + ' · ' : '') + 'ED-OK Camp Planner';
   const sel = document.getElementById('campSel');
@@ -273,10 +273,10 @@ function snippet(c) { return (c.time !== undefined ? [c.time, c.activity, c.owne
 
 // ───────── render ─────────
 function render() {
-  ['schedule', 'plan', 'team', 'people', 'feed', 'doc'].forEach(t => document.getElementById('tab-' + t).classList.toggle('on', UI.tab === t));
+  ['schedule', 'team', 'people', 'feed', 'doc'].forEach(t => document.getElementById('tab-' + t).classList.toggle('on', UI.tab === t));
   const m = document.getElementById('main');
   if (!UI.loaded) { m.innerHTML = '<p style="color:#6b7280">กำลังโหลด…</p>'; return; }
-  m.innerHTML = UI.tab === 'schedule' ? vSchedule() : UI.tab === 'plan' ? vPlan() : UI.tab === 'team' ? vTeam() : UI.tab === 'people' ? vPeople() : UI.tab === 'feed' ? vFeed() : vDoc();
+  m.innerHTML = UI.tab === 'schedule' ? vSchedule() : UI.tab === 'team' ? vTeam() : UI.tab === 'people' ? vPeople() : UI.tab === 'feed' ? vFeed() : vDoc();
 }
 function isFresh(r) { return ms(r.updatedAt) > lastSeen && r.updatedBy && r.updatedBy !== me && r.updatedBy !== 'ระบบ'; }
 function cmtsOf(target) { return S.comments.filter(c => c.target === target); }
@@ -317,23 +317,6 @@ function vSchedule() {
   return h;
 }
 
-function vPlan() {
-  let h = `<h2>Operation Plan</h2><div class="tip">แต่ละหัวข้อแก้และคอมเมนต์ได้แยกกัน · ถ้าเห็นหัวข้อที่ขาด กด "เพิ่มหัวข้อ"</div>`;
-  S.plan.forEach((r, i) => {
-    const key = 'plan' + r.id, ed = UI.edit[key], d = UI.drafts[key], tgt = 'plan:' + r.id;
-    if (ed) {
-      h += `<div class="card ${r._new ? 'new' : ''}"><div class="lbl" style="display:block">หัวข้อ</div><input id="f-${key}-title" value="${esc(d.vals.title)}"><div class="lbl" style="display:block;margin-top:8px">รายละเอียด</div><textarea id="f-${key}-body" rows="9">${esc(d.vals.body)}</textarea>
-        <div style="margin-top:10px;display:flex;gap:8px"><button class="btn" onclick="saveRow('plan','${esc(r.id)}')">💾 บันทึก</button><button class="btn alt" onclick="cancelEdit('plan','${esc(r.id)}')">ยกเลิก</button></div></div>`;
-    } else {
-      h += `<div class="card ${isFresh(r) ? 'new' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="color:#7a1f12">${esc(r.title)}</h3>
-        <div class="acts"><button class="btn alt sm" onclick="startEdit('plan','${esc(r.id)}')">✏️ แก้ไข</button>${cmtBtn(tgt)}<button class="btn alt sm" onclick="move('plan','${esc(r.id)}',-1)" ${i === 0 ? 'disabled' : ''} aria-label="เลื่อนขึ้น">↑</button><button class="btn alt sm" onclick="move('plan','${esc(r.id)}',1)" ${i === S.plan.length - 1 ? 'disabled' : ''} aria-label="เลื่อนลง">↓</button><button class="btn danger sm" onclick="delRow('plan','${esc(r.id)}')" aria-label="ลบ">🗑️</button></div></div>
-        <div class="planbody" style="margin-top:8px">${esc(r.body) || '<span style="color:#9ca3af">(ยังไม่มีเนื้อหา)</span>'}</div>
-        <div class="meta">${isFresh(r) ? '<span class="tag">ใหม่</span>' : ''}แก้ล่าสุดโดย ${esc(r.updatedBy)} · ${fmt(r.updatedAt)}</div>${cmtPanel(tgt)}</div>`;
-    }
-  });
-  return h + `<button class="btn" onclick="addRow('plan')">+ เพิ่มหัวข้อ</button>`;
-}
-
 function vFeed() {
   const un = unseenLog();
   let h = `<h2>ความเคลื่อนไหวล่าสุด</h2><div class="tip" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>${un.length ? 'มี ' + un.length + ' รายการใหม่ตั้งแต่ครั้งที่แล้ว' : 'ไม่มีรายการใหม่'}</span><button class="btn sm" onclick="markSeen()">ทำเครื่องหมายว่าอ่านทั้งหมด</button></div>`;
@@ -345,7 +328,7 @@ function vFeed() {
 function docParts() {
   const cur = S.camps.find(c => c.id === S.camp) || {};
   const sch = `<table><tr>${COLS.map(c => `<th>${COLNAME[c]}</th>`).join('')}</tr>${S.schedule.map(r => `<tr>${COLS.map(c => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</table>`;
-  let pl = S.plan.map((p, i) => `<h3>${i + 1}. ${esc(p.title)}</h3><div style="white-space:pre-wrap">${esc(p.body)}</div>`).join('');
+  let pl = '';
   pl += teamHtml();
   return { cur, sch, pl };
 }
@@ -353,17 +336,17 @@ function teamHtml() { const m = S.members || []; return m.length ? `<h3>ที�
 function vDoc() {
   const { cur, sch, pl } = docParts();
   return `<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button><button class="btn alt" onclick="dlWord()">⬇️ ดาวน์โหลด Word (.doc)</button><button class="btn alt" onclick="copyText()">📋 คัดลอกเป็นข้อความ</button></div>
-  <div class="docp"><h1>${esc(cur.name || '')}</h1><div style="color:#6b7280">${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</div><h3>กำหนดการ</h3>${sch}<h3 style="font-size:1.1rem">Operation Plan</h3>${pl}</div>`;
+  <div class="docp"><h1>${esc(cur.name || '')}</h1><div style="color:#6b7280">${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</div><h3>กำหนดการ</h3>${sch}${pl}</div>`;
 }
 function dlWord() {
   const { cur, sch, pl } = docParts();
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Tahoma;font-size:12pt} table{border-collapse:collapse;width:100%} td,th{border:1px solid #666;padding:4px;vertical-align:top} th{background:#f8e3d3}</style></head><body><h1>${esc(cur.name || '')}</h1><p>${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</p><h2>กำหนดการ</h2>${sch}<h2>Operation Plan</h2>${pl.replace(/white-space:pre-wrap/g, '')}</body></html>`;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Tahoma;font-size:12pt} table{border-collapse:collapse;width:100%} td,th{border:1px solid #666;padding:4px;vertical-align:top} th{background:#f8e3d3}</style></head><body><h1>${esc(cur.name || '')}</h1><p>${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</p><h2>กำหนดการ</h2>${sch}${pl.replace(/white-space:pre-wrap/g, '')}</body></html>`;
   const blob = new Blob(['﻿', html], { type: 'application/msword' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (cur.name || 'camp') + '.doc'; document.body.appendChild(a); a.click(); a.remove();
 }
 function copyText() {
   const cur = S.camps.find(c => c.id === S.camp) || {};
-  let t = (cur.name || '') + ' ' + rangeTh(cur) + '\n\nกำหนดการ\n' + S.schedule.map(r => COLS.map(c => r[c]).filter(Boolean).join(' | ')).join('\n') + '\n\nOperation Plan\n' + S.plan.map((p, i) => (i + 1) + '. ' + p.title + '\n' + p.body).join('\n\n');
+  let t = (cur.name || '') + ' ' + rangeTh(cur) + '\n\nกำหนดการ\n' + S.schedule.map(r => COLS.map(c => r[c]).filter(Boolean).join(' | ')).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ ลองเลือกข้อความเอง'));
 }
 
@@ -447,19 +430,36 @@ async function resolveC(id, v) { const res = await api('resolveComment', { id, r
 async function delC(id) { if (!confirm('ลบความเห็นนี้?')) return; const res = await api('deleteComment', { id }); if (res && res.success) { S.comments = S.comments.filter(x => x.id !== id); render(); } else toast('⚠️ ' + ((res && res.error) || 'ไม่สำเร็จ')); }
 
 // ───────── camps ─────────
+// วันที่แบบ วว/ดด/ปปปป (ปี พ.ศ. หรือ ค.ศ. ก็ได้ — ปี > 2400 ถือเป็น พ.ศ.) · เก็บในระบบเป็น ISO (ค.ศ.)
+function isoToDmy(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${+m[1] + 543}` : ''; }
+function dmyToIso(s) {
+  s = (s || '').trim(); if (!s) return '';
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s); if (!m) return null;
+  let d = +m[1], mo = +m[2], y = +m[3]; if (y > 2400) y -= 543;
+  const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function dmyInput(el) {
+  let v = el.value.replace(/[^\d]/g, '').slice(0, 8);
+  if (v.length > 4) v = v.slice(0, 2) + '/' + v.slice(2, 4) + '/' + v.slice(4); else if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2);
+  el.value = v;
+  const p = document.getElementById(el.id + 'P'), iso = dmyToIso(v);
+  p.textContent = !v ? '' : iso === null ? (v.length >= 10 ? '⚠️ วันที่ไม่ถูกต้อง' : '') : '= ' + thDate(iso);
+}
 function openNewCamp() {
   if (needName()) return; UI.editCamp = '';
   document.getElementById('campTitle').textContent = 'สร้างค่ายใหม่'; document.getElementById('campOk').textContent = 'สร้าง'; document.getElementById('campCopyRow').style.display = '';
-  ['campName', 'campDate', 'campEnd'].forEach(i => document.getElementById(i).value = ''); openModal('campModal');
+  ['campName', 'campDate', 'campEnd'].forEach(i => document.getElementById(i).value = ''); ['campDateP', 'campEndP'].forEach(i => document.getElementById(i).textContent = ''); openModal('campModal');
 }
 function openEditCamp() {
   if (needName()) return; const c = S.camps.find(x => x.id === S.camp); if (!c) return; UI.editCamp = c.id;
   document.getElementById('campTitle').textContent = 'แก้ชื่อ / วันที่ของค่าย'; document.getElementById('campOk').textContent = 'บันทึก'; document.getElementById('campCopyRow').style.display = 'none';
-  document.getElementById('campName').value = c.name || ''; document.getElementById('campDate').value = c.date || ''; document.getElementById('campEnd').value = c.endDate || ''; openModal('campModal');
+  document.getElementById('campName').value = c.name || ''; document.getElementById('campDate').value = isoToDmy(c.date); document.getElementById('campEnd').value = isoToDmy(c.endDate); dmyInput(document.getElementById('campDate')); dmyInput(document.getElementById('campEnd')); openModal('campModal');
 }
 async function createCamp() {
   const name = document.getElementById('campName').value.trim(); if (!name) return toast('ใส่ชื่อค่ายก่อนนะครับ');
-  const date = document.getElementById('campDate').value, endDate = document.getElementById('campEnd').value;
+  const date = dmyToIso(document.getElementById('campDate').value), endDate = dmyToIso(document.getElementById('campEnd').value);
+  if (date === null || endDate === null) return toast('รูปแบบวันที่ต้องเป็น วว/ดด/ปปปป เช่น 18/12/2569');
   if (endDate && date && endDate < date) return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
   if (UI.editCamp) {
     const r = await api('updateCamp', { id: UI.editCamp, name, date, endDate });
