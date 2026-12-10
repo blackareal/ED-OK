@@ -58,6 +58,9 @@ main { max-width: 1700px; padding: 16px 22px; }
 .rk { font-size: 1.5rem; font-weight: 800; text-align: center; } .lrow .code { font-size: 2.1rem; line-height: 1; } .lrow .st { font-size: 1.5rem; font-weight: 800; color: var(--gold); text-align: right; }
 .lrow .sub { font-size: .78rem; color: var(--mut); } .big h2 { font-size: 1.25rem; }
 .lrow.s .code { font-size: 1.6rem; } .lrow.s .st { font-size: 1.2rem; } .lrow.s { padding: 4px 10px; margin-bottom: 4px; } .lrow.s .sub { display: none; } .lrow.s .rk { font-size: 1.25rem; }
+.tight .top { padding-top: 6px; padding-bottom: 6px; } .tight .top h1 { font-size: 1.25rem; } .tight .top .sub, .tight .top small { display: none; } .tight nav.tabs button { padding: 5px 14px; font-size: .95rem; } .tight main { padding: 8px 22px; }
+.tight .mut { margin-bottom: 4px !important; font-size: .85rem; } .tight .sides .card { padding: 8px 12px; margin-bottom: 0; } .tight .sides .card h2 { font-size: 1rem; margin: 0 0 6px; }
+.lrow.s .code { font-size: var(--f, 1.6rem); } .lrow.s .st { font-size: calc(var(--f, 1.2rem) * .8); } .lrow.s .rk { font-size: calc(var(--f, 1.2rem) * .8); }
 .flash { background: linear-gradient(90deg,#ffe2b5,#ffc9a3); color: #3a1a05; border: 2px solid #f26a1b; border-radius: 14px; padding: 12px 18px; margin-bottom: 14px; font-size: 1.15rem; animation: pop .6s; }
 @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 900px) { .sides { grid-template-columns: 1fr; } }
@@ -268,8 +271,18 @@ function render() {
   const m = document.getElementById('main');
   if (!UI.loaded) { m.innerHTML = `<div class="card">${hasUrl() ? 'กำลังโหลด…' : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL ในไฟล์นี้'}</div>`; return; }
   m.innerHTML = flashHtml() + (UI.tab === 'rank' ? vRank() : UI.tab === 'all' ? vAll() : UI.tab === 'res' ? vRes() : vSch());
+  document.body.classList.toggle('tight', UI.tab === 'rank');
   if (UI.tab === 'all') fitAll();
+  if (UI.tab === 'rank') fitRank();
 }
+function fitRank() {
+  const rows = document.querySelectorAll('.lrow.s'); if (!rows.length) return;
+  const n = Math.max(document.querySelectorAll('.sides .card')[0].querySelectorAll('.lrow').length, 1);
+  const top = rows[0].getBoundingClientRect().top + window.scrollY, avail = window.innerHeight - top - 22, per = Math.max(26, Math.min(70, avail / n)), gap = Math.max(2, per * 0.07), h = per - gap;
+  rows.forEach(r => { r.style.height = h + 'px'; r.style.marginBottom = gap + 'px'; r.style.padding = '0 10px'; r.style.setProperty('--f', Math.max(14, h * 0.55) + 'px'); });
+}
+window.addEventListener('resize', () => { if (UI.tab === 'rank') setTimeout(fitRank, 60); });
+document.addEventListener('fullscreenchange', () => { if (UI.tab === 'rank') setTimeout(fitRank, 200); });
 function flashHtml() {
   if (!flash || Date.now() - flashAt > 25000) return '';
   const M = MISSION_BY_ID[flash.mission], st = starsOf(D.settings), p = poolDef(flash.mission, flash.pool); if (!M || !p) return '';
