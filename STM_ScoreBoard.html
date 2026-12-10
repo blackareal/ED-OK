@@ -57,7 +57,7 @@ main { max-width: 1700px; padding: 16px 22px; }
 .lrow.r1 { background: #ffefb8; border-color: #f2a50a; } .lrow.r2 { background: #eef0f5; border-color: #a9b2c2; } .lrow.r3 { background: #fcdcc5; border-color: #d9833f; }
 .rk { font-size: 1.5rem; font-weight: 800; text-align: center; } .lrow .code { font-size: 2.1rem; line-height: 1; } .lrow .st { font-size: 1.5rem; font-weight: 800; color: var(--gold); text-align: right; }
 .lrow .sub { font-size: .78rem; color: var(--mut); } .big h2 { font-size: 1.25rem; }
-.lrow.s .code { font-size: 1.6rem; } .lrow.s .st { font-size: 1.2rem; } .lrow.s { padding: 6px 10px; }
+.lrow.s .code { font-size: 1.6rem; } .lrow.s .st { font-size: 1.2rem; } .lrow.s { padding: 4px 10px; margin-bottom: 4px; } .lrow.s .sub { display: none; } .lrow.s .rk { font-size: 1.25rem; }
 .flash { background: linear-gradient(90deg,#ffe2b5,#ffc9a3); color: #3a1a05; border: 2px solid #f26a1b; border-radius: 14px; padding: 12px 18px; margin-bottom: 14px; font-size: 1.15rem; animation: pop .6s; }
 @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 900px) { .sides { grid-template-columns: 1fr; } }
@@ -276,15 +276,14 @@ function flashHtml() {
   return `<div class="flash">🎉 <b>${esc(M.short)}</b> (${esc(poolLabel(p))}) · ` + flash.top.map((g, i) => ['🥇', '🥈', '🥉'][i] + ' ' + esc(groupLabel(g)) + ' +' + (st[i] || 0) + '⭐').join(' &nbsp; ') + '</div>';
 }
 const starIcons = n => n > 0 ? '⭐'.repeat(Math.min(n, 30)) : '–';
-function lrow(o, cls) { return `<div class="lrow ${cls || ''} ${o.rank <= 3 && o.total > 0 ? 'r' + o.rank : ''}"><div class="rk">${o.total > 0 ? o.rank : '–'}</div><div><div class="code">${o.code}</div><div class="sub">${LEVEL_LABEL[o.level]}${o.levelRank && o.total > 0 ? ' · อันดับในชั้น ' + o.levelRank : ''}</div></div><div class="st stars">${starIcons(o.total)}</div></div>`; }
+function lrow(o, cls) { return `<div class="lrow ${cls || ''} ${(cls === 's' ? o.levelRank : o.rank) <= 3 && o.total > 0 ? 'r' + (cls === 's' ? o.levelRank : o.rank) : ''}"><div class="rk">${o.total > 0 ? (cls === 's' ? o.levelRank : o.rank) : '–'}</div><div><div class="code">${o.code}</div><div class="sub">${LEVEL_LABEL[o.level]}${o.levelRank && o.total > 0 ? ' · อันดับในชั้น ' + o.levelRank : ''}</div></div><div class="st stars">${starIcons(o.total)}</div></div>`; }
 function vRank() {
   const sc = computeScores(D), L = sc.list, done = D.results.length, tot = MISSIONS.reduce((a, m) => a + m.pools.filter(p => groupIds(D, m.id, p).length).length, 0);
   if (!L.length) return '<div class="card">ยังไม่มีรายชื่อนักเรียนในระบบ</div>';
-  const top = L.slice(0, 15), l1 = L.filter(o => o.level === '1').slice(0, 8), l4 = L.filter(o => o.level === '4').slice(0, 8);
+  const l1 = L.filter(o => o.level === '1').slice(0, 15), l4 = L.filter(o => o.level === '4').slice(0, 15);
   return `<div class="mut" style="margin-bottom:8px">ผู้เล่น ${L.length} คน · ผลที่ประกาศแล้ว ${done}/${tot} รายการ · อันดับเสมอ = ดาวเท่ากัน</div>
-  <div class="cols"><div class="card big"><h2>🏆 อันดับรวม (ทุกคน)</h2>${top.map(o => lrow(o)).join('')}</div>
-  <div class="card"><h2><span class="chip l1">ม.1</span> อันดับในชั้น</h2>${l1.map(o => lrow(o, 's')).join('')}</div>
-  <div class="card"><h2><span class="chip l4">ม.4</span> อันดับในชั้น</h2>${l4.map(o => lrow(o, 's')).join('')}</div></div>`;
+  <div class="sides"><div class="card"><h2><span class="chip l1">ม.1</span> Top 15</h2>${l1.map(o => lrow(o, 's')).join('')}</div>
+  <div class="card"><h2><span class="chip l4">ม.4</span> Top 15</h2>${l4.map(o => lrow(o, 's')).join('')}</div></div>`;
 }
 function vAll() {
   const L = computeScores(D).list; if (!L.length) return '<div class="card">ยังไม่มีรายชื่อนักเรียนในระบบ</div>';
