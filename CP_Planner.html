@@ -63,6 +63,8 @@
   .docp th, .docp td { border: 1px solid #9ca3af; padding: 6px 8px; text-align: left; vertical-align: top; font-size: .9rem; white-space: pre-wrap; }
   .docp th { background: #f8e3d3; }
   table.lt { width: 100%; border-collapse: collapse; font-size: .9rem; } table.lt th, table.lt td { border: 1px solid #6b7280; padding: 5px 8px; text-align: left; vertical-align: top; } table.lt th { background: #f8e3d3; }
+  .dmyrow { position: relative; display: flex; gap: 6px; } .dmybtn { padding: 0 12px; font-size: 1.1rem; }
+  .dmyhid { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
   .dmyp { font-size: .78rem; color: #7a3a0a; min-height: 1.1em; margin-top: 2px; }
   .docp h1 { font-size: 1.3rem; } .docp h3 { margin-top: 14px; color: #7a1f12; }
   @media (max-width: 860px) {
@@ -143,8 +145,8 @@
 <div class="modal" id="campModal"><div class="mbox">
   <h3 id="campTitle">สร้างค่ายใหม่</h3>
   <label>ชื่อค่าย</label><input id="campName" maxlength="120" placeholder="เช่น ค่ายคณิตศาสตร์ ...">
-  <label>วันที่เริ่มค่าย</label><input id="campDate" class="dmy" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป เช่น 18/12/2569" oninput="dmyInput(this)"><div class="dmyp" id="campDateP"></div>
-  <label>ถึงวันที่ <span style="font-weight:400">(ถ้าจัดหลายวัน · เว้นว่างได้)</span></label><input id="campEnd" class="dmy" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป" oninput="dmyInput(this)"><div class="dmyp" id="campEndP"></div>
+  <label>วันที่เริ่มค่าย</label><div class="dmyrow"><input id="campDate" class="dmy" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป เช่น 18/12/2569" oninput="dmyInput(this)"><button type="button" class="btn alt dmybtn" onclick="pickDate('campDate')" title="เลือกจากปฏิทิน">📅</button><input type="date" id="campDateC" class="dmyhid" tabindex="-1" aria-hidden="true" onchange="pickedDate('campDate')"></div><div class="dmyp" id="campDateP"></div>
+  <label>ถึงวันที่ <span style="font-weight:400">(ถ้าจัดหลายวัน · เว้นว่างได้)</span></label><div class="dmyrow"><input id="campEnd" class="dmy" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป" oninput="dmyInput(this)"><button type="button" class="btn alt dmybtn" onclick="pickDate('campEnd')" title="เลือกจากปฏิทิน">📅</button><input type="date" id="campEndC" class="dmyhid" tabindex="-1" aria-hidden="true" onchange="pickedDate('campEnd')"></div><div class="dmyp" id="campEndP"></div>
   <label id="campCopyRow" style="display:flex;gap:8px;align-items:center;font-weight:400;color:#1f2937"><input id="campCopy" type="checkbox" style="width:auto" checked> คัดลอกกำหนดการและแผนจากค่ายที่เปิดอยู่เป็นแม่แบบ</label>
   <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('campModal')">ยกเลิก</button><button class="btn" id="campOk" onclick="createCamp()">สร้าง</button></div>
 </div></div>
@@ -438,6 +440,17 @@ function dmyToIso(s) {
   let d = +m[1], mo = +m[2], y = +m[3]; if (y > 2400) y -= 543;
   const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
   return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function pickDate(id) {
+  const c = document.getElementById(id + 'C'), cur = dmyToIso(document.getElementById(id).value);
+  c.value = cur || (id === 'campEnd' ? dmyToIso(document.getElementById('campDate').value) || '' : '');
+  if (id === 'campEnd') c.min = dmyToIso(document.getElementById('campDate').value) || ''; else c.removeAttribute('min');
+  try { c.showPicker(); } catch (e) { c.focus(); c.click(); }
+}
+function pickedDate(id) {
+  const c = document.getElementById(id + 'C'); if (!c.value) return;
+  const el = document.getElementById(id); el.value = isoToDmy(c.value); dmyInput(el);
+  if (id === 'campDate') { const e = document.getElementById('campEnd'), ei = dmyToIso(e.value); if (ei && ei < c.value) { e.value = ''; dmyInput(e); } }
 }
 function dmyInput(el) {
   let v = el.value.replace(/[^\d]/g, '').slice(0, 8);
