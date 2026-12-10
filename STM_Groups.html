@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STM · แบ่งกลุ่มก่อนเข้า Mission</title>
+<style>
+:root { --bg:#12131f; --card:#1d1f33; --card2:#262944; --line:#34375a; --text:#f3f4fb; --mut:#9a9dc0; --pink:#ff3d8b; --gold:#ffd23f; --sky:#4cc9f0; --red:#ff5a5f; --ok:#35d0a0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Sarabun','Segoe UI',Tahoma,sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.45; min-height: 100vh; }
+button, input, select { font: inherit; color: inherit; }
+h1 { font-size: 1.15rem; } h2 { font-size: 1.05rem; margin-bottom: 8px; }
+.top { background: linear-gradient(90deg,#2a1033,#3a1030); border-bottom: 2px solid var(--pink); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }
+.top .sub { color: var(--mut); font-size: .78rem; }
+.sync { font-size: .75rem; color: var(--mut); }
+nav.tabs { display: flex; gap: 4px; padding: 8px 12px 0; overflow-x: auto; border-bottom: 1px solid var(--line); background: #171829; }
+nav.tabs button { background: none; border: none; padding: 10px 16px; color: var(--mut); font-weight: 700; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+nav.tabs button.on { color: var(--gold); border-bottom-color: var(--pink); }
+main { max-width: 1100px; margin: 0 auto; padding: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.btn { background: var(--pink); color: #fff; border: none; border-radius: 10px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
+.btn:hover { filter: brightness(1.1); } .btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.alt { background: var(--card2); border: 1px solid var(--line); } .btn.gold { background: var(--gold); color: #2a2200; } .btn.sm { padding: 5px 11px; font-size: .82rem; } .btn.danger { background: #5a1f2b; }
+input, select { background: #12131f; border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; width: 100%; }
+input:focus, select:focus { outline: 2px solid var(--pink); }
+label { display: block; font-size: .78rem; color: var(--mut); margin: 8px 0 3px; font-weight: 700; }
+.chip { display: inline-block; padding: 2px 10px; border-radius: 100px; font-size: .75rem; font-weight: 700; background: var(--card2); border: 1px solid var(--line); }
+.chip.l1 { background: #3a2a10; color: #ffc46b; border-color: #6b4a14; } .chip.l4 { background: #10303a; color: #7fdcf5; border-color: #1a5668; }
+.mut { color: var(--mut); } .gold { color: var(--gold); }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #000; border: 1px solid var(--pink); padding: 10px 18px; border-radius: 10px; z-index: 99; max-width: 92vw; }
+.banner { background: #4a1020; border: 1px solid var(--red); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; }
+.code { font-family: 'Courier New',monospace; font-weight: 800; letter-spacing: 2px; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; z-index: 60; padding: 14px; }
+.modal.show { display: flex; } .mbox { background: var(--card); border: 1px solid var(--pink); border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; max-height: 90vh; overflow: auto; }
+
+/* ธีมจอโปรเจกเตอร์ (ส้ม-ขาว) — ให้เข้ากับกรอบเวทีโทนส้ม/ขาวของสถานที่จริง */
+:root { --bg:#fffaf4; --card:#ffffff; --card2:#fff1e2; --line:#f3cba3; --text:#2b1709; --mut:#8c6a4f; --pink:#f26a1b; --gold:#e0540c; --sky:#c2410c; --red:#c2410c; --ok:#b45309; }
+body { background: var(--bg); color: var(--text); }
+.top { background: linear-gradient(90deg,#f26a1b,#ff9440); border-bottom: 4px solid #fff; box-shadow: 0 2px 0 #f3cba3; color: #fff; }
+.top .sub, .top .sync { color: #fff0e0; }
+nav.tabs { background: #fff1e2; border-bottom: 1px solid var(--line); }
+nav.tabs button { color: #8c6a4f; } nav.tabs button.on { color: #c2410c; border-bottom-color: #f26a1b; }
+.card { background: #fff; border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(242,106,27,.08); }
+.btn { background: #f26a1b; color: #fff; } .btn.alt { background: #fff; color: #7c2d12; border: 1px solid #f3cba3; } .btn.gold { background: #ffb020; color: #3a2200; }
+.top .btn.alt { background: rgba(255,255,255,.95); }
+input, select { background: #fff; border-color: #f3cba3; color: var(--text); }
+.chip { background: #fff1e2; border: 1px solid #f3cba3; color: #7c2d12; }
+.chip.l1 { background: #ffe9b0; color: #8a4b00; border-color: #f0c050; } .chip.l4 { background: #f8d2c0; color: #7a2412; border-color: #e09a7c; }
+.mbox { background: #fff; border: 2px solid #f26a1b; } .toast { background: #2b1709; color: #fff; border-color: #f26a1b; }
+.modal { background: rgba(43,23,9,.55); }
+
+html, body { height: 100%; } body { display: flex; flex-direction: column; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 16px; background: #fff1e2; border-bottom: 3px solid #f26a1b; }
+.bar .mt { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.bar .mt button { background: #fff; border: 1px solid #f3cba3; color: #7c2d12; border-radius: 10px; padding: 7px 12px; cursor: pointer; font-weight: 700; }
+.bar .mt button.on { background: #f26a1b; border-color: #f26a1b; color: #fff; }
+#stage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 14px 6px; gap: 8px; }
+.title { display: flex; align-items: baseline; gap: 16px; justify-content: center; } .title h1 { font-size: 2.1rem; letter-spacing: 1px; } .title .tm { color: #e0540c; font-size: 1.3rem; font-weight: 800; }
+.pool { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.plabel { font-weight: 800; font-size: 1.05rem; } .plabel .chip { font-size: .95rem; padding: 2px 14px; }
+.cols { flex: 1; min-height: 0; display: grid; gap: 8px; }
+.gc { background: var(--card); border: 2px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+.gh { text-align: center; padding: 4px 4px 3px; font-weight: 800; color: #2b1709; line-height: 1.1; }
+.gh small { display: block; font-weight: 600; font-size: .62em; opacity: .75; }
+.gb { flex: 1; min-height: 0; display: flex; gap: 4px; padding: 6px 4px; justify-content: space-around; }
+.gb .sub { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; min-width: 0; }
+.gb .sub .sl { font-size: .62em; font-weight: 800; padding: 0 8px; border-radius: 99px; margin-bottom: 2px; }
+.sl.l1 { background: #ffe9b0; color: #8a4b00; } .sl.l4 { background: #f8d2c0; color: #7a2412; }
+.cc { font-family: 'Courier New',monospace; font-weight: 800; letter-spacing: 2px; line-height: 1.12; }
+.cc.l1 { color: #b45309; } .cc.l4 { color: #9a2a10; }
+.hint { text-align: center; color: var(--mut); font-size: 1.05rem; padding: 2px 0 4px; }
+.empty { margin: auto; text-align: center; color: var(--mut); font-size: 1.4rem; }
+</style>
+</head>
+<body>
+<div class="bar"><div class="mt" id="mt"></div>
+  <span class="sync" id="sync"></span>
+  <span id="cut" style="display:none;gap:6px;align-items:center;font-size:.8rem" class="mut">ม.1 มา <input id="p1" type="number" min="0" style="width:64px;padding:4px 6px" onchange="setCut()"> ม.4 มา <input id="p4" type="number" min="0" style="width:64px;padding:4px 6px" onchange="setCut()"></span>
+  <label class="btn alt sm" style="margin:0;cursor:pointer">📂 โหลดจากไฟล์ CSV<input type="file" accept=".csv,text/csv" style="display:none" onchange="loadCsv(this)"></label>
+  <button class="btn alt sm" id="fsBtn" onclick="fs()">⛶ เต็มจอ</button></div>
+<div id="stage"></div>
+<script>
+// ───────── ค่าย STEM มุกดาหาร · ระบบดาวรายบุคคล (ใช้ร่วมกัน: ScoreInput / ScoreBoard / StudentView / GroupBuilder) ─────────
+// หลัง Deploy Apps Script ให้ใส่ URL (…/exec) ระหว่างเครื่องหมายคำพูด
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyXoy5q3FdZp14ED11gkXmDiQ9CmNiFjmMQz3FMUVL0WG35DtoyEGS9vjTYq4C41jZ8/exec';
+const hasUrl = () => /^https?:\/\//.test(SCRIPT_URL);
+const CAMP_TITLE = 'ค่าย STEM มุกดาหาร';
+const CAMP_DATE = '20 ธันวาคม 2569';
+const LEVEL_LABEL = { '1': 'ม.1', '4': 'ม.4' };
+const DEFAULT_STARS = [3, 2, 1];
+// รายชื่อรหัส+กลุ่มที่ล็อกไว้แล้ว (ใช้เป็นข้อมูลสำรองเมื่อออฟไลน์) — ใส่ตอน build
+const DEFAULT_ROSTER = [{"code":"951","level":"1","seq":1,"groups":{"m1":"all-4","m2":"l1-2","m3":"l1-1","m4":"all-4","m5":"l1-1"}},{"code":"534","level":"1","seq":2,"groups":{"m1":"all-2","m2":"l1-3","m3":"l1-4","m4":"all-5","m5":"l1-3"}},{"code":"968","level":"1","seq":3,"groups":{"m1":"all-3","m2":"l1-6","m3":"l1-2","m4":"all-3","m5":"l1-5"}},{"code":"793","level":"1","seq":4,"groups":{"m1":"all-1","m2":"l1-4","m3":"l1-6","m4":"all-1","m5":"l1-2"}},{"code":"168","level":"1","seq":5,"groups":{"m1":"all-3","m2":"l1-1","m3":"l1-5","m4":"all-2","m5":"l1-4"}},{"code":"794","level":"1","seq":6,"groups":{"m1":"all-1","m2":"l1-5","m3":"l1-8","m4":"all-7","m5":"l1-1"}},{"code":"721","level":"1","seq":7,"groups":{"m1":"all-2","m2":"l1-5","m3":"l1-3","m4":"all-6","m5":"l1-5"}},{"code":"756","level":"1","seq":8,"groups":{"m1":"all-4","m2":"l1-2","m3":"l1-7","m4":"all-8","m5":"l1-4"}},{"code":"113","level":"1","seq":9,"groups":{"m1":"all-4","m2":"l1-6","m3":"l1-3","m4":"all-7","m5":"l1-3"}},{"code":"130","level":"1","seq":10,"groups":{"m1":"all-2","m2":"l1-1","m3":"l1-7","m4":"all-3","m5":"l1-2"}},{"code":"743","level":"1","seq":11,"groups":{"m1":"all-1","m2":"l1-3","m3":"l1-2","m4":"all-2","m5":"l1-3"}},{"code":"344","level":"1","seq":12,"groups":{"m1":"all-3","m2":"l1-4","m3":"l1-1","m4":"all-8","m5":"l1-2"}},{"code":"926","level":"1","seq":13,"groups":{"m1":"all-3","m2":"l1-5","m3":"l1-8","m4":"all-5","m5":"l1-4"}},{"code":"941","level":"1","seq":14,"groups":{"m1":"all-1","m2":"l1-1","m3":"l1-4","m4":"all-6","m5":"l1-5"}},{"code":"313","level":"1","seq":15,"groups":{"m1":"all-4","m2":"l1-3","m3":"l1-5","m4":"all-1","m5":"l1-1"}},{"code":"541","level":"1","seq":16,"groups":{"m1":"all-2","m2":"l1-4","m3":"l1-6","m4":"all-4","m5":"l1-5"}},{"code":"710","level":"1","seq":17,"groups":{"m1":"all-1","m2":"l1-2","m3":"l1-4","m4":"all-3","m5":"l1-1"}},{"code":"705","level":"1","seq":18,"groups":{"m1":"all-2","m2":"l1-6","m3":"l1-6","m4":"all-8","m5":"l1-4"}},{"code":"165","level":"1","seq":19,"groups":{"m1":"all-3","m2":"l1-1","m3":"l1-8","m4":"all-4","m5":"l1-3"}},{"code":"781","level":"1","seq":20,"groups":{"m1":"all-4","m2":"l1-6","m3":"l1-5","m4":"all-2","m5":"l1-2"}},{"code":"332","level":"1","seq":21,"groups":{"m1":"all-1","m2":"l1-2","m3":"l1-3","m4":"all-5","m5":"l1-2"}},{"code":"751","level":"1","seq":22,"groups":{"m1":"all-3","m2":"l1-3","m3":"l1-7","m4":"all-7","m5":"l1-5"}},{"code":"573","level":"1","seq":23,"groups":{"m1":"all-2","m2":"l1-4","m3":"l1-2","m4":"all-6","m5":"l1-1"}},{"code":"532","level":"1","seq":24,"groups":{"m1":"all-4","m2":"l1-5","m3":"l1-1","m4":"all-1","m5":"l1-4"}},{"code":"707","level":"1","seq":25,"groups":{"m1":"all-2","m2":"l1-2","m3":"l1-5","m4":"all-3","m5":"l1-3"}},{"code":"547","level":"1","seq":26,"groups":{"m1":"all-3","m2":"l1-5","m3":"l1-6","m4":"all-2","m5":"l1-1"}},{"code":"583","level":"1","seq":27,"groups":{"m1":"all-4","m2":"l1-1","m3":"l1-2","m4":"all-5","m5":"l1-5"}},{"code":"368","level":"1","seq":28,"groups":{"m1":"all-1","m2":"l1-4","m3":"l1-7","m4":"all-4","m5":"l1-4"}},{"code":"511","level":"1","seq":29,"groups":{"m1":"all-2","m2":"l1-3","m3":"l1-8","m4":"all-1","m5":"l1-2"}},{"code":"988","level":"1","seq":30,"groups":{"m1":"all-1","m2":"l1-6","m3":"l1-1","m4":"all-6","m5":"l1-3"}},{"code":"145","level":"1","seq":31,"groups":{"m1":"all-4","m2":"l1-1","m3":"l1-4","m4":"all-7","m5":"l1-2"}},{"code":"154","level":"1","seq":32,"groups":{"m1":"all-3","m2":"l1-3","m3":"l1-3","m4":"all-8","m5":"l1-1"}},{"code":"720","level":"1","seq":33,"groups":{"m1":"all-3","m2":"l1-2","m3":"l1-2","m4":"all-1","m5":"l1-3"}},{"code":"969","level":"1","seq":34,"groups":{"m1":"all-4","m2":"l1-4","m3":"l1-3","m4":"all-3","m5":"l1-4"}},{"code":"392","level":"1","seq":35,"groups":{"m1":"all-1","m2":"l1-5","m3":"l1-5","m4":"all-8","m5":"l1-5"}},{"code":"175","level":"1","seq":36,"groups":{"m1":"all-2","m2":"l1-6","m3":"l1-7","m4":"all-5","m5":"l1-1"}},{"code":"312","level":"1","seq":37,"groups":{"m1":"all-2","m2":"l1-2","m3":"l1-1","m4":"all-2","m5":"l1-5"}},{"code":"909","level":"1","seq":38,"groups":{"m1":"all-3","m2":"l1-6","m3":"l1-4","m4":"all-4","m5":"l1-2"}},{"code":"336","level":"1","seq":39,"groups":{"m1":"all-1","m2":"l1-3","m3":"l1-6","m4":"all-7","m5":"l1-4"}},{"code":"946","level":"1","seq":40,"groups":{"m1":"all-4","m2":"l1-4","m3":"l1-8","m4":"all-6","m5":"l1-3"}},{"code":"215","level":"4","seq":1,"groups":{"m1":"all-3","m2":"l4-5","m3":"l4-5","m4":"all-1","m5":"l4-2"}},{"code":"214","level":"4","seq":2,"groups":{"m1":"all-4","m2":"l4-4","m3":"l4-8","m4":"all-4","m5":"l4-3"}},{"code":"674","level":"4","seq":3,"groups":{"m1":"all-1","m2":"l4-3","m3":"l4-3","m4":"all-6","m5":"l4-4"}},{"code":"836","level":"4","seq":4,"groups":{"m1":"all-2","m2":"l4-1","m3":"l4-7","m4":"all-7","m5":"l4-5"}},{"code":"462","level":"4","seq":5,"groups":{"m1":"all-4","m2":"l4-6","m3":"l4-6","m4":"all-2","m5":"l4-1"}},{"code":"266","level":"4","seq":6,"groups":{"m1":"all-1","m2":"l4-2","m3":"l4-2","m4":"all-3","m5":"l4-3"}},{"code":"803","level":"4","seq":7,"groups":{"m1":"all-2","m2":"l4-4","m3":"l4-1","m4":"all-5","m5":"l4-2"}},{"code":"653","level":"4","seq":8,"groups":{"m1":"all-3","m2":"l4-5","m3":"l4-4","m4":"all-8","m5":"l4-1"}},{"code":"425","level":"4","seq":9,"groups":{"m1":"all-1","m2":"l4-1","m3":"l4-6","m4":"all-8","m5":"l4-4"}},{"code":"495","level":"4","seq":10,"groups":{"m1":"all-4","m2":"l4-2","m3":"l4-5","m4":"all-1","m5":"l4-5"}},{"code":"275","level":"4","seq":11,"groups":{"m1":"all-2","m2":"l4-6","m3":"l4-1","m4":"all-7","m5":"l4-1"}},{"code":"202","level":"4","seq":12,"groups":{"m1":"all-3","m2":"l4-3","m3":"l4-2","m4":"all-5","m5":"l4-5"}},{"code":"861","level":"4","seq":13,"groups":{"m1":"all-3","m2":"l4-1","m3":"l4-3","m4":"all-3","m5":"l4-3"}},{"code":"883","level":"4","seq":14,"groups":{"m1":"all-2","m2":"l4-2","m3":"l4-8","m4":"all-2","m5":"l4-4"}},{"code":"899","level":"4","seq":15,"groups":{"m1":"all-1","m2":"l4-6","m3":"l4-4","m4":"all-4","m5":"l4-2"}},{"code":"243","level":"4","seq":16,"groups":{"m1":"all-4","m2":"l4-5","m3":"l4-7","m4":"all-6","m5":"l4-3"}},{"code":"421","level":"4","seq":17,"groups":{"m1":"all-4","m2":"l4-3","m3":"l4-4","m4":"all-7","m5":"l4-4"}},{"code":"651","level":"4","seq":18,"groups":{"m1":"all-1","m2":"l4-4","m3":"l4-5","m4":"all-5","m5":"l4-1"}},{"code":"238","level":"4","seq":19,"groups":{"m1":"all-2","m2":"l4-3","m3":"l4-2","m4":"all-2","m5":"l4-2"}},{"code":"812","level":"4","seq":20,"groups":{"m1":"all-3","m2":"l4-4","m3":"l4-8","m4":"all-6","m5":"l4-5"}},{"code":"417","level":"4","seq":21,"groups":{"m1":"all-4","m2":"l4-2","m3":"l4-7","m4":"all-4","m5":"l4-1"}},{"code":"246","level":"4","seq":22,"groups":{"m1":"all-3","m2":"l4-1","m3":"l4-1","m4":"all-1","m5":"l4-4"}},{"code":"270","level":"4","seq":23,"groups":{"m1":"all-2","m2":"l4-6","m3":"l4-3","m4":"all-8","m5":"l4-5"}},{"code":"611","level":"4","seq":24,"groups":{"m1":"all-1","m2":"l4-5","m3":"l4-6","m4":"all-3","m5":"l4-2"}},{"code":"435","level":"4","seq":25,"groups":{"m1":"all-2","m2":"l4-3","m3":"l4-6","m4":"all-1","m5":"l4-3"}},{"code":"694","level":"4","seq":26,"groups":{"m1":"all-1","m2":"l4-4","m3":"l4-4","m4":"all-2","m5":"l4-5"}},{"code":"647","level":"4","seq":27,"groups":{"m1":"all-3","m2":"l4-6","m3":"l4-2","m4":"all-6","m5":"l4-3"}},{"code":"400","level":"4","seq":28,"groups":{"m1":"all-4","m2":"l4-1","m3":"l4-8","m4":"all-8","m5":"l4-2"}},{"code":"262","level":"4","seq":29,"groups":{"m1":"all-4","m2":"l4-5","m3":"l4-1","m4":"all-3","m5":"l4-4"}},{"code":"464","level":"4","seq":30,"groups":{"m1":"all-1","m2":"l4-2","m3":"l4-3","m4":"all-7","m5":"l4-1"}},{"code":"224","level":"4","seq":31,"groups":{"m1":"all-3","m2":"l4-2","m3":"l4-7","m4":"all-5","m5":"l4-2"}},{"code":"431","level":"4","seq":32,"groups":{"m1":"all-2","m2":"l4-1","m3":"l4-5","m4":"all-4","m5":"l4-3"}},{"code":"871","level":"4","seq":33,"groups":{"m1":"all-2","m2":"l4-5","m3":"l4-2","m4":"all-4","m5":"l4-1"}},{"code":"407","level":"4","seq":34,"groups":{"m1":"all-1","m2":"l4-3","m3":"l4-1","m4":"all-8","m5":"l4-5"}},{"code":"682","level":"4","seq":35,"groups":{"m1":"all-4","m2":"l4-6","m3":"l4-5","m4":"all-5","m5":"l4-4"}},{"code":"466","level":"4","seq":36,"groups":{"m1":"all-3","m2":"l4-4","m3":"l4-6","m4":"all-7","m5":"l4-4"}},{"code":"404","level":"4","seq":37,"groups":{"m1":"all-2","m2":"l4-2","m3":"l4-4","m4":"all-6","m5":"l4-2"}},{"code":"247","level":"4","seq":38,"groups":{"m1":"all-4","m2":"l4-5","m3":"l4-3","m4":"all-2","m5":"l4-5"}},{"code":"209","level":"4","seq":39,"groups":{"m1":"all-3","m2":"l4-3","m3":"l4-8","m4":"all-3","m5":"l4-1"}},{"code":"699","level":"4","seq":40,"groups":{"m1":"all-1","m2":"l4-6","m3":"l4-7","m4":"all-1","m5":"l4-3"}}];
+
+// Mission ทั้งหมด · pools = กลุ่มที่ "จัดอันดับแยกกัน" (ม.1 / ม.4 แยกสนามกัน หรือรวมกัน) · groups = จำนวนกลุ่มเริ่มต้น (ปรับได้ตอนจัดกลุ่ม)
+const MISSIONS = [
+  { id: 'm1', name: 'Mission 1 · จิ๊กซอบอส',       short: 'จิ๊กซอบอส',   time: '09:15–09:45', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
+  { id: 'm2', name: 'Mission 2 · เรียงแก้ว',        short: 'เรียงแก้ว',    time: '10:00–10:30', pools: [{ id: 'l1', levels: ['1'], groups: 6 }, { id: 'l4', levels: ['4'], groups: 6 }] },
+  { id: 'm3', name: 'Mission 3 · Moto M.D.',       short: 'Moto M.D.',   time: '10:30–11:00', pools: [{ id: 'l1', levels: ['1'], groups: 8 }, { id: 'l4', levels: ['4'], groups: 8 }] },
+  { id: 'm4', name: 'Mission 4 · GenWit',          short: 'GenWit',      time: '11:00–12:00', pools: [{ id: 'all', levels: ['1', '4'], groups: 8 }] },
+  { id: 'm5', name: 'STEM ใหญ่ · แคทเทอรีนยิง',     short: 'แคทเทอรีนยิง', time: '13:30–14:30', pools: [{ id: 'l1', levels: ['1'], groups: 5 }, { id: 'l4', levels: ['4'], groups: 5 }] },
+  { id: 'm6', name: 'กีฬาสี (ยังไม่กำหนดรายละเอียด)', short: 'กีฬาสี',      time: '14:45–15:30', pools: [{ id: 'all', levels: ['1', '4'], groups: 0 }] },
+];
+const MISSION_BY_ID = {}; MISSIONS.forEach(m => MISSION_BY_ID[m.id] = m);
+const SCHEDULE = [
+  ['08:00–08:30', 'ลงทะเบียน / พิธีเปิด'], ['08:30–09:15', 'นันทนาการ · อธิบายกติกา'], ['09:15–09:45', 'Mission 1 · จิ๊กซอบอส'], ['09:45–10:00', 'พักเบรก'],
+  ['10:00–10:30', 'Mission 2 · เรียงแก้ว'], ['10:30–11:00', 'Mission 3 · Moto M.D.'], ['11:00–12:00', 'Mission 4 · GenWit'], ['12:00–13:00', 'พักรับประทานอาหารกลางวัน'],
+  ['13:00–13:30', 'นันทนาการ ยืดเส้นยืดสาย'], ['13:30–14:30', 'STEM ใหญ่ · แคทเทอรีนยิง'], ['14:30–14:45', 'เบรกบ่าย'], ['14:45–15:30', 'กีฬาสี'], ['15:30–16:00', 'สรุปกิจกรรม / พิธีปิด'],
+];
+
+// ───────── helpers ─────────
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function starsText(n) { return n > 0 ? '⭐'.repeat(Math.min(n, 12)) + (n > 12 ? '+' : '') : '–'; }
+function fmtTime(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); }
+function poolDef(mid, pid) { const m = MISSION_BY_ID[mid]; return m ? m.pools.find(p => p.id === pid) : null; }
+function poolLabel(p) { return p.id === 'all' ? 'ม.1 + ม.4' : 'ม.' + p.levels[0]; }
+function groupLabel(gid) {
+  const m = /^(all|l1|l4)-(\d+)$/.exec(gid || ''); if (!m) return gid || '–';
+  return (m[1] === 'all' ? '' : 'ม.' + m[1].slice(1) + ' · ') + 'กลุ่ม ' + m[2];
+}
+const starsOf = settings => (settings && Array.isArray(settings.stars) && settings.stars.length ? settings.stars : DEFAULT_STARS).map(Number);
+function presentOf(settings) { const p = (settings && settings.present) || {}; return { '1': p['1'] == null ? 999 : +p['1'], '4': p['4'] == null ? 999 : +p['4'] }; }
+
+// ───────── data model ─────────
+// data = { students:[{code,level,seq,groups:{m1:'all-2',…}}], results:[{mission,pool,top:[gid…],time,by}], settings:{stars,present} }
+function absentSet(settings) { return new Set(((settings && settings.absent) || []).map(String)); }
+// นักเรียนที่เล่นจริง = อยู่ในลำดับที่ "มา" (ตัดท้ายลำดับ) และไม่ได้อยู่ในรายชื่อ "ไม่มา" รายคน
+function activeStudents(data) { const pr = presentOf(data.settings), ab = absentSet(data.settings); return (data.students || []).filter(s => +s.seq <= pr[s.level] && !ab.has(s.code)); }
+function groupIds(data, mid, pool) {
+  const set = new Set(); (data.students || []).forEach(s => { const g = s.groups && s.groups[mid]; if (g && g.indexOf(pool.id + '-') === 0) set.add(g); });
+  const arr = [...set].sort((a, b) => parseInt(a.split('-')[1]) - parseInt(b.split('-')[1]));
+  if (arr.length) return arr;
+  const n = pool.groups; return Array.from({ length: n }, (_, i) => pool.id + '-' + (i + 1));
+}
+function membersOf(data, mid, gid) { return activeStudents(data).filter(s => s.groups && s.groups[mid] === gid).sort((a, b) => a.code.localeCompare(b.code)); }
+function resultOf(data, mid, pid) { return (data.results || []).find(r => r.mission === mid && r.pool === pid) || null; }
+
+function computeScores(data) {
+  const stars = starsOf(data.settings), act = activeStudents(data), by = {};
+  act.forEach(s => by[s.code] = { code: s.code, level: s.level, seq: s.seq, total: 0, firsts: 0, detail: [] });
+  (data.results || []).forEach(r => {
+    (r.top || []).forEach((gid, i) => {
+      const st = stars[i] || 0;
+      act.forEach(s => {
+        if (s.groups && s.groups[r.mission] === gid) { const o = by[s.code]; o.total += st; if (i === 0) o.firsts++; o.detail.push({ mission: r.mission, pool: r.pool, gid, rank: i + 1, stars: st }); }
+      });
+    });
+  });
+  const list = Object.values(by).sort((a, b) => b.total - a.total || b.firsts - a.firsts || a.code.localeCompare(b.code));
+  // อันดับแบบเสมอ: ดาวเท่ากัน = อันดับเดียวกัน (ไม่ใช้ firsts ตัดสิน เพื่อไม่ให้ "ถูกตัดสินเอง" โดยไม่ได้ตกลงกฎ)
+  let r = 0, prev = null, cnt = 0;
+  list.forEach(o => { cnt++; if (o.total !== prev) { r = cnt; prev = o.total; } o.rank = r; });
+  [['1'], ['4']].forEach(([lv]) => { let rr = 0, pv = null, c = 0; list.filter(o => o.level === lv).forEach(o => { c++; if (o.total !== pv) { rr = c; pv = o.total; } o.levelRank = rr; }); });
+  return { list, by };
+}
+
+// ───────── API ─────────
+async function apiGet(action, params) {
+  if (!hasUrl()) return { error: 'ยังไม่ได้ตั้ง SCRIPT_URL' };
+  try { const u = new URL(SCRIPT_URL); u.searchParams.set('action', action); Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v)); const r = await fetch(u.toString()); return await r.json(); }
+  catch (e) { return { error: 'เชื่อมต่อไม่ได้', network: true }; }
+}
+async function apiPost(action, body) {
+  if (!hasUrl()) return { error: 'ยังไม่ได้ตั้ง SCRIPT_URL' };
+  try { const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, body || {})) }); return await r.json(); }
+  catch (e) { return { error: 'เชื่อมต่อไม่ได้', network: true }; }
+}
+const lsGet = k => { try { return localStorage.getItem('stm_' + k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem('stm_' + k, v); } catch (e) {} };
+
+// ───────── CSV ─────────
+const CSV_HEAD = ['code', 'level', 'seq'].concat(MISSIONS.map(m => m.id));
+function studentsToCsv(students) {
+  const q = v => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  return '﻿' + [CSV_HEAD.join(',')].concat(students.map(s => [s.code, s.level, s.seq].concat(MISSIONS.map(m => (s.groups && s.groups[m.id]) || '')).map(q).join(','))).join('\n');
+}
+function parseCsv(t) {
+  const rows = []; let r = [], f = '', q = false; t = t.replace(/^﻿/, '');
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { r.push(f); f = ''; } else if (c === '\n') { r.push(f); rows.push(r); r = []; f = ''; } else if (c !== '\r') f += c; }
+  if (f || r.length) { r.push(f); rows.push(r); }
+  return rows;
+}
+function csvToStudents(text) {
+  const rows = parseCsv(text).filter(r => r.some(x => x.trim())); if (rows.length < 2) throw new Error('ไฟล์ว่าง');
+  const hd = rows[0].map(x => x.trim()), ix = n => hd.indexOf(n);
+  if (ix('code') < 0 || ix('level') < 0) throw new Error('หัวคอลัมน์ต้องมี code, level (และ seq, m1…m6)');
+  const seen = new Set();
+  return rows.slice(1).map((r, i) => {
+    const s = { code: (r[ix('code')] || '').trim(), level: (r[ix('level')] || '').trim().replace(/^ม\./, ''), seq: parseInt(r[ix('seq')]) || i + 1, groups: {} };
+    if (!/^\d{3}$/.test(s.code)) throw new Error('รหัสต้องเป็นเลข 3 หลัก: ' + s.code);
+    if (s.level !== '1' && s.level !== '4') throw new Error('level ต้องเป็น 1 หรือ 4: ' + s.code);
+    if (seen.has(s.code)) throw new Error('รหัสซ้ำ: ' + s.code); seen.add(s.code);
+    MISSIONS.forEach(m => { const v = ix(m.id) >= 0 ? (r[ix(m.id)] || '').trim() : ''; if (v) s.groups[m.id] = v; });
+    return s;
+  });
+}
+
+// ───────── Group builder (จัดกลุ่มล่วงหน้า) ─────────
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, rnd) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+// รหัส 3 หลัก: ม.1 ขึ้นต้นเลขคี่ (1,3,5,7,9) · ม.4 ขึ้นต้นเลขคู่ (2,4,6,8)
+function genCodes(n1, n4, rnd) {
+  const used = new Set(), out = { '1': [], '4': [] };
+  const first = { '1': [1, 3, 5, 7, 9], '4': [2, 4, 6, 8] };
+  ['1', '4'].forEach(lv => { const n = lv === '1' ? n1 : n4; while (out[lv].length < n) {
+    const c = '' + first[lv][Math.floor(rnd() * first[lv].length)] + Math.floor(rnd() * 10) + Math.floor(rnd() * 10);
+    if (c[0] === c[1] && c[1] === c[2]) continue; if (!used.has(c)) { used.add(c); out[lv].push(c); } } });
+  return out;
+}
+// counts = { 'm2.l1': 6, … } · n = {'1':40,'4':40}
+// หลักการ: ในแต่ละ pool แจกกลุ่มเป็น "บล็อกละ G คนตามลำดับเลขลำดับ (seq)" สลับกลุ่มสุ่มในบล็อก → ถ้าตัดเลขลำดับท้ายออก ขนาดกลุ่มต่างกันไม่เกิน 1 คน และ ม.1/ม.4 สมดุล
+function oneAssignment(rnd, counts, n) {
+  const asg = {}; ['1', '4'].forEach(lv => { for (let s = 1; s <= n[lv]; s++) asg[lv + '-' + s] = {}; });
+  MISSIONS.forEach(m => m.pools.forEach(p => { const G = counts[m.id + '.' + p.id]; if (!G) return;
+    p.levels.forEach(lv => { for (let s = 1; s <= n[lv]; s += G) { const perm = shuffle([...Array(G).keys()], rnd); for (let k = 0; k < G && s + k <= n[lv]; k++) asg[lv + '-' + (s + k)][m.id] = p.id + '-' + (perm[k] + 1); } });
+  }));
+  return asg;
+}
+function pairCost(asg, keys, counts) {
+  const N = keys.length, idx = {}; keys.forEach((k, i) => idx[k] = i);
+  const mat = new Uint8Array(N * N), groups = {};
+  keys.forEach(k => Object.entries(asg[k]).forEach(([mid, g]) => { (groups[mid + '|' + g] = groups[mid + '|' + g] || []).push(idx[k]); }));
+  Object.values(groups).forEach(mem => { for (let a = 0; a < mem.length; a++) for (let b = a + 1; b < mem.length; b++) { const i = Math.min(mem[a], mem[b]), j = Math.max(mem[a], mem[b]); mat[i * N + j]++; } });
+  let cost = 0, max = 0, rep = 0; for (let i = 0; i < mat.length; i++) { const c = mat[i]; if (c > 1) { cost += c * c * c; rep++; } if (c > max) max = c; }
+  return { cost, max, rep };
+}
+// สร้างรหัส + จัดกลุ่ม · สุ่มหลายร้อยรอบ แล้วไล่สลับคนในบล็อกเดียวกันเพื่อลดการที่คนเดิมถูกจับกลุ่มเดียวกันซ้ำ
+function buildRoster(n1, n4, counts, seed, tries, climb) {
+  const rnd0 = mulberry32(seed), codes = genCodes(n1, n4, rnd0), n = { '1': n1, '4': n4 };
+  const keys = []; ['1', '4'].forEach(lv => { for (let s = 1; s <= n[lv]; s++) keys.push(lv + '-' + s); });
+  let best = null;
+  for (let t = 0; t < (tries || 300); t++) { const asg = oneAssignment(mulberry32(seed * 7919 + t + 1), counts, n), c = pairCost(asg, keys, counts); if (!best || c.cost < best.c.cost) best = { asg, c }; if (c.cost === 0) break; }
+  // hill-climb: สลับกลุ่มของ 2 คนที่อยู่บล็อกเดียวกัน (ระดับชั้น+Mission เดียวกัน, ช่วง seq เดียวกัน) — คงสมดุลขนาดกลุ่มและสมบัติตัดท้ายลำดับ
+  const rnd = mulberry32(seed + 99), it = climb == null ? 3000 : climb, act = [];
+  MISSIONS.forEach(m => m.pools.forEach(p => { const G = counts[m.id + '.' + p.id]; if (G > 1) p.levels.forEach(lv => act.push({ m: m.id, lv, G })); }));
+  for (let t = 0; t < it && best.c.cost > 0 && act.length; t++) {
+    const a = act[Math.floor(rnd() * act.length)], blocks = Math.ceil(n[a.lv] / a.G), b0 = Math.floor(rnd() * blocks) * a.G + 1;
+    const k1 = a.lv + '-' + (b0 + Math.floor(rnd() * a.G)), k2 = a.lv + '-' + (b0 + Math.floor(rnd() * a.G));
+    if (k1 === k2 || !best.asg[k1] || !best.asg[k2] || !best.asg[k1][a.m] || !best.asg[k2][a.m]) continue;
+    const g1 = best.asg[k1][a.m], g2 = best.asg[k2][a.m]; best.asg[k1][a.m] = g2; best.asg[k2][a.m] = g1;
+    const c = pairCost(best.asg, keys, counts);
+    if (c.cost < best.c.cost) best.c = c; else { best.asg[k1][a.m] = g1; best.asg[k2][a.m] = g2; }
+  }
+  const students = keys.map(k => { const [lv, s] = k.split('-'); return { code: codes[lv][+s - 1], level: lv, seq: +s, groups: best.asg[k] }; });
+  return { students, stats: best.c };
+}
+function defaultCounts() { const c = {}; MISSIONS.forEach(m => m.pools.forEach(p => c[m.id + '.' + p.id] = p.groups)); return c; }
+
+const PAL = ['#ffc247', '#ff9a5c', '#ffd98a', '#f4845f', '#ffb877', '#f7a35c', '#ffcf6e', '#ee8a4a'];
+let D = { students: [], results: [], settings: {} }, UI = { mission: lsGet('gm') || 'm1', loaded: false, online: false, local: false, fallback: false };
+function pickMission(id) { UI.mission = id; lsSet('gm', id); render(); }
+async function refresh() {
+  if (UI.local) return;
+  const r = await apiGet('getAll');
+  if (r && !r.error && (r.students || []).length) { D = { students: r.students, results: r.results || [], settings: r.settings || {} }; UI.loaded = true; UI.online = true; UI.fallback = false; }
+  else { UI.online = false; if (!UI.loaded || UI.fallback) { D = { students: DEFAULT_ROSTER, results: [], settings: { present: { '1': +lsGet('p1') || 999, '4': +lsGet('p4') || 999 } } }; UI.fallback = true; UI.loaded = true; } }
+  document.getElementById('sync').textContent = UI.online ? '● ' + new Date().toLocaleTimeString('th-TH') : '○ ออฟไลน์ — ใช้รายชื่อสำรองในไฟล์';
+  document.getElementById('cut').style.display = UI.fallback || UI.local ? 'flex' : 'none';
+  render();
+}
+function setCut() { const a = document.getElementById('p1').value, b = document.getElementById('p4').value; if (a !== '') lsSet('p1', a); if (b !== '') lsSet('p4', b); D.settings = { present: { '1': a === '' ? 999 : +a, '4': b === '' ? 999 : +b } }; render(); }
+function loadCsv(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  f.text().then(t => { try { D = { students: csvToStudents(t), results: [], settings: {} }; UI.local = true; UI.loaded = true; document.getElementById('sync').textContent = '📂 ใช้ข้อมูลจากไฟล์ (ออฟไลน์)'; render(); } catch (e) { alert(e.message); } inp.value = ''; });
+}
+function render() {
+  document.getElementById('mt').innerHTML = MISSIONS.map(m => `<button class="${UI.mission === m.id ? 'on' : ''}" onclick="pickMission('${m.id}')">${esc(m.short)}</button>`).join('');
+  const st = document.getElementById('stage');
+  if (!UI.loaded) { st.innerHTML = `<div class="empty">${hasUrl() ? 'กำลังโหลด…' : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL — กด "โหลดจากไฟล์ CSV" ด้านบน'}</div>`; return; }
+  const M = MISSION_BY_ID[UI.mission], pools = M.pools.filter(p => groupIds(D, M.id, p).length && (D.students.some(s => s.groups && s.groups[M.id] && s.groups[M.id].indexOf(p.id + '-') === 0)));
+  let h = `<div class="title"><h1>${esc(M.name)}</h1><span class="tm">${M.time}</span></div>`;
+  if (!pools.length) { st.innerHTML = h + '<div class="empty">ยังไม่ได้จัดกลุ่มสำหรับ Mission นี้</div>'; return; }
+  pools.forEach(p => {
+    const ids = groupIds(D, M.id, p), mixed = p.levels.length > 1;
+    h += `<div class="pool" data-pool="${p.id}">` + (mixed ? '' : `<div class="plabel"><span class="chip l${p.levels[0]}">นักเรียน ${poolLabel(p)}</span> · ${ids.length} กลุ่ม</div>`) +
+      `<div class="cols" style="grid-template-columns:repeat(${ids.length},1fr)">` + ids.map((g, i) => {
+        const mem = membersOf(D, M.id, g), col = PAL[i % PAL.length];
+        const subs = p.levels.map(lv => ({ lv, list: mem.filter(s => s.level === lv) }));
+        return `<div class="gc" style="border-color:${col}"><div class="gh" style="background:${col}"><span class="gn">${esc(groupLabel(g).replace(/^ม\.\d · /, ''))}</span><small>${mem.length} คน</small></div><div class="gb">` +
+          subs.map(s => `<div class="sub">${mixed ? `<span class="sl l${s.lv}">${LEVEL_LABEL[s.lv]}</span>` : ''}${s.list.map(x => `<span class="cc l${s.lv}">${x.code}</span>`).join('')}</div>`).join('') + '</div></div>';
+      }).join('') + '</div></div>';
+  });
+  h += '<div class="hint">เข้าแถวตอนตามกลุ่มของตัวเอง — หารหัสของคุณ แล้วไปยืนหน้ากลุ่มนั้น</div>';
+  st.innerHTML = h; fit();
+}
+// ปรับขนาดตัวอักษรให้ "พอดีจอ" (ทั้งความสูงและความกว้าง) โดยอัตโนมัติ
+function fit() {
+  document.querySelectorAll('.pool').forEach(pool => {
+    const cols = pool.querySelector('.cols'); if (!cols) return;
+    const H = cols.clientHeight, W = cols.clientWidth; if (!H || !W) return;
+    const gcs = [...cols.querySelectorAll('.gc')], n = gcs.length;
+    let maxRows = 1, subN = 1; gcs.forEach(g => { subN = Math.max(subN, g.querySelectorAll('.sub').length); g.querySelectorAll('.sub').forEach(s => { maxRows = Math.max(maxRows, s.querySelectorAll('.cc').length); }); });
+    const colW = (W - (n - 1) * 8) / n;
+    // 1) หัวกลุ่ม: ตั้งขนาดจากความกว้าง/ความสูงก่อน แล้ววัดความสูงจริง
+    const hf = Math.max(14, Math.min(36, colW / 5, H * 0.12));
+    pool.querySelectorAll('.gh').forEach(e => e.style.fontSize = hf + 'px');
+    const headH = (pool.querySelector('.gh') || { offsetHeight: 40 }).offsetHeight;
+    // 2) รหัส: พอดีทั้งความสูงที่เหลือและความกว้างคอลัมน์
+    const avail = H - headH - 14 - (subN > 1 ? 26 : 0);
+    const byH = (avail - (maxRows - 1) * 2) / (maxRows * 1.12), byW = (colW - 16) / (subN * 3 * 0.72 + 0.8);
+    const fsz = Math.max(12, Math.min(64, byH, byW));
+    pool.querySelectorAll('.cc').forEach(e => e.style.fontSize = fsz + 'px');
+  });
+}
+function fs() { if (!document.fullscreenElement) { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } else document.exitFullscreen(); }
+document.addEventListener('fullscreenchange', () => { const b = document.getElementById('fsBtn'); if (b) b.textContent = document.fullscreenElement ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ'; setTimeout(fit, 150); });
+window.addEventListener('resize', () => setTimeout(fit, 80));
+document.addEventListener('keydown', e => { const i = MISSIONS.findIndex(m => m.id === UI.mission); if (e.key === 'ArrowRight' || e.key === ' ') pickMission(MISSIONS[(i + 1) % MISSIONS.length].id); else if (e.key === 'ArrowLeft') pickMission(MISSIONS[(i + MISSIONS.length - 1) % MISSIONS.length].id); else if (e.key === 'f' || e.key === 'F') fs(); });
+render(); refresh(); setInterval(refresh, 15000);
+</script>
+</body>
+</html>
