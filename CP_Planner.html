@@ -154,6 +154,8 @@
   <label>ชื่อค่าย</label><input id="campName" maxlength="120" placeholder="เช่น ค่ายคณิตศาสตร์ ...">
   <label>วันที่เริ่มค่าย</label><div class="dmyrow"><input id="campDate" class="dmy" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป เช่น 18/12/2569" oninput="dmyInput(this)"><button type="button" class="btn alt dmybtn" onclick="pickDate('campDate')" title="เลือกจากปฏิทิน">📅</button><input type="date" id="campDateC" class="dmyhid" tabindex="-1" aria-hidden="true" onchange="pickedDate('campDate')"></div><div class="dmyp" id="campDateP"></div>
   <label>ถึงวันที่ <span style="font-weight:400">(ถ้าจัดหลายวัน · เว้นว่างได้)</span></label><div class="dmyrow"><input id="campEnd" class="dmy" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป" oninput="dmyInput(this)"><button type="button" class="btn alt dmybtn" onclick="pickDate('campEnd')" title="เลือกจากปฏิทิน">📅</button><input type="date" id="campEndC" class="dmyhid" tabindex="-1" aria-hidden="true" onchange="pickedDate('campEnd')"></div><div class="dmyp" id="campEndP"></div>
+  <label>โรงเรียนที่จัดค่าย</label><input id="campSchool" maxlength="120" placeholder="เช่น โรงเรียนมุกดาหาร">
+  <label>สถานที่จัดค่าย <span style="font-weight:400">(เว้นว่าง = จัดที่โรงเรียน · ถ้าไปจัดนอกสถานที่ ระบุที่นี่)</span></label><input id="campVenue" maxlength="160" placeholder="เช่น อุทยานแห่งชาติภูผาเทิบ / ศูนย์การเรียนรู้ ...">
   <label id="campCopyRow" style="display:flex;gap:8px;align-items:center;font-weight:400;color:#1f2937"><input id="campCopy" type="checkbox" style="width:auto" checked> คัดลอกกำหนดการและแผนจากค่ายที่เปิดอยู่เป็นแม่แบบ</label>
   <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('campModal')">ยกเลิก</button><button class="btn" id="campOk" onclick="createCamp()">สร้าง</button></div>
 </div></div>
@@ -262,7 +264,7 @@ function renderHeader() {
   try { updHistBtn(); } catch (e) {}
   const cur = S.camps.find(c => c.id === S.camp);
   document.getElementById('tab-people').style.display = UI.admin ? '' : 'none';
-  { const sb = document.querySelector('header .sub'); if (sb) sb.textContent = 'พื้นที่วางแผนค่ายร่วมกัน · ' + (cur && cur.date ? rangeTh(cur) + (nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : '') : 'กำหนดการ'); }
+  { const sb = document.querySelector('header .sub'); if (sb) sb.textContent = 'พื้นที่วางแผนค่ายร่วมกัน · ' + (cur && cur.date ? rangeTh(cur) + (nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : '') : 'กำหนดการ') + (campPlace(cur) ? ' · ' + campPlace(cur) : ''); }
   document.getElementById('admBtn').textContent = UI.admin ? '🔑 แอดมิน ✓' : '🔑 แอดมิน';
   document.title = (cur ? cur.name + ' · ' : '') + 'ED-OK Camp Planner';
   const sel = document.getElementById('campSel');
@@ -307,6 +309,7 @@ function cmtPanel(target) {
 }
 
 // ───────── วัน / เวลา ─────────
+function campPlace(c) { c = c || {}; const a = []; if (c.school) a.push(c.school); if (c.venue) a.push('สถานที่: ' + c.venue); return a.join(' · '); }
 function curCamp() { return S.camps.find(c => c.id === S.camp) || {}; }
 function dayCount() { return nDays(curCamp()); }
 function dayOf(r) { const n = dayCount(); let d = parseInt(r.day, 10); if (!(d >= 1)) d = 1; return Math.min(d, n); }
@@ -388,7 +391,7 @@ function teamHtml() { const m = S.members || []; return m.length ? `<h3>ที�
 function vDoc() {
   const { cur, sch, pl } = docParts();
   return `<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button><button class="btn alt" onclick="dlWord()">⬇️ ดาวน์โหลด Word (.doc)</button><button class="btn alt" onclick="copyText()">📋 คัดลอกเป็นข้อความ</button></div>
-  <div class="docp"><h1>${esc(cur.name || '')}</h1><div style="color:#6b7280">${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</div><h3>กำหนดการ</h3>${sch}${pl}</div>`;
+  <div class="docp"><h1>${esc(cur.name || '')}</h1><div style="color:#6b7280">${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</div>${campPlace(cur) ? `<div style="color:#6b7280">${esc(campPlace(cur))}</div>` : ''}<h3>กำหนดการ</h3>${sch}${pl}</div>`;
 }
 function dlWord() {
   const { cur, sch, pl } = docParts();
@@ -398,7 +401,7 @@ function dlWord() {
 }
 function copyText() {
   const cur = S.camps.find(c => c.id === S.camp) || {};
-  let t = (cur.name || '') + ' ' + rangeTh(cur) + '\n\nกำหนดการ\n' + (sortSch(), S.schedule).map(r => (dayCount() > 1 ? ['วันที่ ' + dayOf(r)] : []).concat(COLS.map(c => r[c])).filter(Boolean).join(' | ')).join('\n');
+  let t = (cur.name || '') + ' ' + rangeTh(cur) + (campPlace(cur) ? '\n' + campPlace(cur) : '') + '\n\nกำหนดการ\n' + (sortSch(), S.schedule).map(r => (dayCount() > 1 ? ['วันที่ ' + dayOf(r)] : []).concat(COLS.map(c => r[c])).filter(Boolean).join(' | ')).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ ลองเลือกข้อความเอง'));
 }
 
@@ -550,24 +553,25 @@ function dmyInput(el) {
 function openNewCamp() {
   if (needName()) return; UI.editCamp = '';
   document.getElementById('campTitle').textContent = 'สร้างค่ายใหม่'; document.getElementById('campOk').textContent = 'สร้าง'; document.getElementById('campCopyRow').style.display = '';
-  ['campName', 'campDate', 'campEnd'].forEach(i => document.getElementById(i).value = ''); ['campDateP', 'campEndP'].forEach(i => document.getElementById(i).textContent = ''); openModal('campModal');
+  ['campName', 'campDate', 'campEnd', 'campVenue'].forEach(i => document.getElementById(i).value = ''); document.getElementById('campSchool').value = (curCamp().school || ''); ['campDateP', 'campEndP'].forEach(i => document.getElementById(i).textContent = ''); openModal('campModal');
 }
 function openEditCamp() {
   if (needName()) return; const c = S.camps.find(x => x.id === S.camp); if (!c) return; UI.editCamp = c.id;
-  document.getElementById('campTitle').textContent = 'แก้ชื่อ / วันที่ของค่าย'; document.getElementById('campOk').textContent = 'บันทึก'; document.getElementById('campCopyRow').style.display = 'none';
-  document.getElementById('campName').value = c.name || ''; document.getElementById('campDate').value = isoToDmy(c.date); document.getElementById('campEnd').value = isoToDmy(c.endDate); dmyInput(document.getElementById('campDate')); dmyInput(document.getElementById('campEnd')); openModal('campModal');
+  document.getElementById('campTitle').textContent = 'แก้ข้อมูลค่าย (ชื่อ / วันที่ / โรงเรียน / สถานที่)'; document.getElementById('campOk').textContent = 'บันทึก'; document.getElementById('campCopyRow').style.display = 'none';
+  document.getElementById('campName').value = c.name || ''; document.getElementById('campSchool').value = c.school || ''; document.getElementById('campVenue').value = c.venue || ''; document.getElementById('campDate').value = isoToDmy(c.date); document.getElementById('campEnd').value = isoToDmy(c.endDate); dmyInput(document.getElementById('campDate')); dmyInput(document.getElementById('campEnd')); openModal('campModal');
 }
 async function createCamp() {
   const name = document.getElementById('campName').value.trim(); if (!name) return toast('ใส่ชื่อค่ายก่อนนะครับ');
   const date = dmyToIso(document.getElementById('campDate').value), endDate = dmyToIso(document.getElementById('campEnd').value);
   if (date === null || endDate === null) return toast('รูปแบบวันที่ต้องเป็น วว/ดด/ปปปป เช่น 18/12/2569');
   if (endDate && date && endDate < date) return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
+  const school = document.getElementById('campSchool').value.trim(), venue = document.getElementById('campVenue').value.trim();
   if (UI.editCamp) {
-    const r = await api('updateCamp', { id: UI.editCamp, name, date, endDate });
+    const r = await api('updateCamp', { id: UI.editCamp, name, date, endDate, school, venue });
     if (r && r.success) { const i = S.camps.findIndex(x => x.id === UI.editCamp); if (i >= 0) S.camps[i] = r.camp; closeModal('campModal'); renderHeader(); render(); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'บันทึกไม่สำเร็จ (ต้อง Deploy Apps Script เวอร์ชันใหม่)'));
     return;
   }
-  const res = await api('addCamp', { name, date, endDate, copyFrom: document.getElementById('campCopy').checked ? S.camp : '' });
+  const res = await api('addCamp', { name, date, endDate, school, venue, copyFrom: document.getElementById('campCopy').checked ? S.camp : '' });
   if (res && res.success) { closeModal('campModal'); switchCamp(res.id); } else toast('⚠️ ' + ((res && res.error) || 'สร้างไม่สำเร็จ'));
 }
 
