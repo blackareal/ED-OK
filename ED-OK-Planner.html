@@ -58,6 +58,7 @@
   .mbox h3 { margin-bottom: 10px; color: #7a1f12; }
   .mbox label { display: block; font-size: .8rem; font-weight: 700; color: #6b7280; margin: 10px 0 4px; }
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #7a1f12; color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 99; max-width: 92vw; }
+  body.viewer .needEdit { display: none !important; }
   .ins { position: relative; height: 22px; margin: -5px 0 -3px; display: flex; align-items: center; justify-content: center; }
   .ins::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed #f0c9a6; opacity: .55; }
   .insb { position: relative; background: #fff; border: 1px dashed #d9640f; color: #b4500a; border-radius: 100px; padding: 1px 14px; font-size: .78rem; font-weight: 700; cursor: pointer; opacity: .6; }
@@ -86,27 +87,26 @@
   }
 </style>
 </head>
-<body>
+<body class="viewer">
 
 <header>
   <div><h1 id="title">ED-OK Camp Planner</h1><div class="sub">พื้นที่วางแผนค่ายร่วมกัน</div></div>
   <div class="hr">
     <select id="campSel" onchange="switchCamp(this.value)" aria-label="เลือกค่าย"></select>
-    <button class="chip" onclick="openNewCamp()">+ ค่ายใหม่</button>
-    <button class="chip" onclick="openEditCamp()" title="แก้ชื่อ / วันที่ของค่ายนี้">✏️ วันที่/ชื่อค่าย</button>
+    <button class="chip needEdit" onclick="openNewCamp()">+ ค่ายใหม่</button>
+    <button class="chip needEdit" onclick="openEditCamp()" title="แก้ชื่อ / วันที่ของค่ายนี้">✏️ วันที่/ชื่อค่าย</button>
     <button class="chip" id="histBtn" onclick="importHistory()" style="display:none">📚 นำเข้าประวัติค่ายเก่า</button>
-    <button class="chip" id="admBtn" onclick="adminClick()">🔑 แอดมิน</button>
-    <button class="chip" id="meBtn" onclick="askName()">👤 ตั้งชื่อ</button>
+    <button class="chip" id="admBtn" onclick="loginClick()">🔑 เข้าสู่ระบบ</button>
     <span class="sync" id="sync">กำลังโหลด…</span>
   </div>
 </header>
 <div class="banner" id="banner"><span>มีการอัปเดตใหม่จากเพื่อนร่วมทีม</span><button class="btn sm" onclick="applyStale()">โหลดตอนนี้</button></div>
 <nav>
   <button id="tab-schedule" onclick="showTab('schedule')">🗓️ กำหนดการ</button>
-  <button id="tab-team" onclick="showTab('team')">👥 ทีมงาน</button>
+  <button id="tab-team" class="needEdit" onclick="showTab('team')">👥 ทีมงาน</button>
   <button id="tab-people" onclick="showTab('people')" style="display:none">📇 แฟ้มทีมงาน ED-OK</button>
-  <button id="tab-feed" onclick="showTab('feed')">🔔 ความเคลื่อนไหว<span class="badge" id="feedBadge" style="display:none"></span></button>
-  <button id="tab-doc" onclick="showTab('doc')">🖨️ พิมพ์ / ส่งออก</button>
+  <button id="tab-feed" class="needEdit" onclick="showTab('feed')">🔔 ความเคลื่อนไหว<span class="badge" id="feedBadge" style="display:none"></span></button>
+  <button id="tab-doc" class="needEdit" onclick="showTab('doc')">🖨️ พิมพ์ / ส่งออก</button>
 </nav>
 <main id="main"></main>
 
@@ -141,13 +141,9 @@
   <label>โรงเรียน (พร้อมจังหวัด)</label><input id="pmSchool" placeholder="เช่น โรงเรียนวังกระแสวิทยาคม จ.นครพนม">
   <label>เบอร์โทร</label><input id="pmPhone">
   <label>หมายเหตุ</label><textarea id="pmNote" rows="2"></textarea>
+  <div id="pmAdminOnly"><label>อีเมล Google</label><input id="pmEmail" type="email" autocomplete="off">
+  <label style="display:flex;gap:8px;align-items:center;font-weight:400;color:#1f2937;margin-top:10px"><input id="pmCan" type="checkbox" style="width:auto"> ให้สิทธิ์แก้ไขกำหนดการ (ล็อกอินด้วยอีเมลนี้)</label></div>
   <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('personModal')">ยกเลิก</button><button class="btn" onclick="savePersonUI()">บันทึก</button></div>
-</div></div>
-<div class="modal" id="passModal"><div class="mbox">
-  <h3>ใส่รหัสผ่านทีม</h3>
-  <label>รหัสผ่าน</label><input id="passIn" type="password" autocomplete="off">
-  <div id="passErr" style="color:#b91c1c;font-size:.85rem;margin-top:6px"></div>
-  <div style="margin-top:14px;display:flex;justify-content:space-between;gap:8px;align-items:center"><button class="link" onclick="setupTeam()" title="เฉพาะแอดมิน (ล็อกอิน Google) — ใช้ครั้งแรกหรือเมื่อต้องการเปลี่ยนรหัสทีม">ตั้งรหัสทีมใหม่ (แอดมิน)</button><button class="btn" onclick="savePass()">เข้าสู่ระบบ</button></div>
 </div></div>
 <div class="modal" id="campModal"><div class="mbox">
   <h3 id="campTitle">สร้างค่ายใหม่</h3>
@@ -172,7 +168,7 @@ const FB_CONFIG = {
   appId: "1:771315288760:web:d4bcb388b960e22e4c424d"
 };
 const FB_VER = '10.14.1';
-let FB = null, TID = '', unsubs = [], campUnsub = null;
+let FB = null, unsubs = [];
 
 const LS = 'cp_';
 const ls = { get(k) { try { return localStorage.getItem(LS + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(LS + k, v); } catch (e) {} } };
@@ -208,23 +204,29 @@ async function fbInit() {
   let db; try { db = fs.initializeFirestore(a, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); } catch (e) { db = fs.getFirestore(a); }
   const auth = au.getAuth(a);
   FB = { app, fs, au, db, auth };
-  await new Promise(r => { const u = au.onAuthStateChanged(auth, () => { u(); r(); }); });
-  if (!auth.currentUser) await au.signInAnonymously(auth);
+  au.onAuthStateChanged(auth, u => { handleAuth(u); });
   return FB;
 }
-const T = () => { const { fs, db } = FB; return { fs, db, doc: (...p) => fs.doc(db, 'teams', TID, ...p), col: (...p) => fs.collection(db, 'teams', TID, ...p) }; };
+const T = () => { const { fs, db } = FB; return { fs, db, doc: (...p) => fs.doc(db, ...p), col: (...p) => fs.collection(db, ...p) }; };
 const campDoc = (t, ...p) => t.doc('camps', campId, ...p), campCol = (t, name) => t.col('camps', campId, name);
 function logAdd(t, camp, action, target, summary) { return t.fs.setDoc(t.doc('camps', camp || campId, 'log', uid('l')), { id: uid('l'), camp: camp || campId, time: nowIso(), author: me, action, target: target || '', summary: clip(summary, 300) }).catch(() => {}); }
 const clean = o => { const r = {}; Object.keys(o).forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
 const SCH_F = ['time', 'activity', 'owner', 'equipment', 'notes', 'day'], PLAN_F = ['title', 'body'];
 const nextOrder = table => (S[table] || []).reduce((m, r) => Math.max(m, parseFloat(r.order) || 0), 0) + 1;
 function shortName(p) { if (p.nickname) return p.nickname; return String(p.name).replace(/^(นางสาว|นาย|นาง|ว่าที่ร้อยตรี|ครู|ดร\.)\s*/, '').split(/\s+/)[0] || p.name; }
-const personObj = (p, id) => ({ id, name: clip(p.name, 80).trim(), nickname: clip(p.nickname, 40).trim(), position: clip(p.position, 80), rank: clip(p.rank, 80), school: clip(p.school, 160), phone: clip(p.phone, 30), note: clip(p.note, 300), deleted: 0 });
+const personObj = (p, id) => ({ id, name: clip(p.name, 80).trim(), nickname: clip(p.nickname, 40).trim(), position: clip(p.position, 80), rank: clip(p.rank, 80), school: clip(p.school, 160), phone: clip(p.phone, 30), note: clip(p.note, 300), email: clip(p.email, 120).trim().toLowerCase(), canEdit: p.canEdit ? 1 : 0, deleted: 0 });
+const okMail = e => !e || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+async function syncEditor(t, oldP, p) {   // ให้ editors/{อีเมล} ตรงกับแฟ้มทีมงาน (ทำโดยแอดมินเท่านั้น)
+  const { fs } = t, oldE = oldP && oldP.canEdit && String(oldP.deleted) !== '1' ? oldP.email : '', newE = p && p.canEdit && String(p.deleted) !== '1' ? p.email : '';
+  if (oldE && oldE !== newE) await fs.deleteDoc(fs.doc(t.db, 'editors', oldE)).catch(() => {});
+  if (newE) await fs.setDoc(fs.doc(t.db, 'editors', newE), { personId: p.id, name: p.name, updatedAt: nowIso() });
+}
 
 async function api(action, body) {
   body = body || {};
   try {
     await fbInit(); const t = T(), { fs } = t;
+    if (!['getPeople'].includes(action) && !canEdit()) return { error: 'ต้องเข้าสู่ระบบด้วยสิทธิ์แก้ไขก่อน' };
     switch (action) {
       case 'saveRow': {
         const table = body.table, F = table === 'schedule' ? SCH_F : PLAN_F, row = body.row || {};
@@ -298,12 +300,23 @@ async function api(action, body) {
         for (const id of ids) await fs.updateDoc(campDoc(t, 'members', id), { deleted: 1 });
         return { success: true };
       }
-      case 'getPeople': { const snap = await fs.getDocs(fs.collection(t.db, 'people')); const people = []; snap.forEach(d => { const p = d.data(); if (String(p.deleted) !== '1') people.push(p); }); return { success: true, people }; }
+      case 'getPeople': {
+        const q = UI.admin ? fs.collection(t.db, 'people') : fs.query(fs.collection(t.db, 'people'), fs.where('email', '==', UI.email));
+        const snap = await fs.getDocs(q); const people = []; snap.forEach(d => { const p = d.data(); if (String(p.deleted) !== '1') people.push(p); }); return { success: true, people };
+      }
       case 'savePerson': {
         const p = body.person || {}; if (!clip(p.name).trim()) return { error: 'ต้องใส่ชื่อ-สกุล' };
-        const o = personObj(p, String(p.id || uid('u'))); await fs.setDoc(fs.doc(t.db, 'people', o.id), o); return { success: true, person: o };
+        if (!UI.admin) {   // ผู้แก้ไขทั่วไป: แก้ได้เฉพาะข้อมูลของตัวเอง (ไม่แตะอีเมล/สิทธิ์)
+          const o = personObj(p, p.id); await fs.updateDoc(fs.doc(t.db, 'people', p.id), { name: o.name, nickname: o.nickname, position: o.position, rank: o.rank, school: o.school, phone: o.phone, note: o.note });
+          return { success: true, person: o };
+        }
+        const o = personObj(p, String(p.id || uid('u')));
+        if (!okMail(o.email)) return { error: 'รูปแบบอีเมลไม่ถูกต้อง' };
+        if (o.canEdit && !o.email) return { error: 'ต้องใส่อีเมล Google ก่อนให้สิทธิ์แก้ไข' };
+        const old = p.id ? (await fs.getDoc(fs.doc(t.db, 'people', p.id))).data() : null;
+        await fs.setDoc(fs.doc(t.db, 'people', o.id), o); await syncEditor(t, old, o); return { success: true, person: o };
       }
-      case 'deletePerson': await fs.updateDoc(fs.doc(t.db, 'people', body.id), { deleted: 1 }); return { success: true };
+      case 'deletePerson': { const ref = fs.doc(t.db, 'people', body.id), old = (await fs.getDoc(ref)).data(); await fs.updateDoc(ref, { deleted: 1 }); await syncEditor(t, old, Object.assign({}, old, { deleted: 1 })); return { success: true }; }
       case 'importPeople': {
         const list = (body.rows || []).slice(0, 300), snap = await fs.getDocs(fs.collection(t.db, 'people')), byName = {};
         snap.forEach(d => { const p = d.data(); if (String(p.deleted) !== '1') byName[p.name] = p; });
@@ -337,47 +350,40 @@ async function api(action, body) {
   } catch (e) { console.error(action, e); return { error: errMsg(e), network: /unavailable|network/.test(e && e.code || '') }; }
 }
 
-// ───────── รหัสผ่านทีม (ใช้เป็นพาธข้อมูล) ─────────
-async function teamExists(p) {
-  await fbInit(); const tid = await sha256(p);
-  try { const s = await FB.fs.getDoc(FB.fs.doc(FB.db, 'teams', tid, 'meta', 'info')); return s.exists() ? tid : ''; } catch (e) { return ''; }
+// ───────── สิทธิ์ผู้ใช้ ─────────
+// viewer = ดูกำหนดการได้โดยไม่ต้องล็อกอิน · editor = อีเมลอยู่ใน editors (สร้างอัตโนมัติจากแฟ้มทีมงาน) · admin = อยู่ใน admins
+UI.role = 'viewer'; UI.email = '';
+const canEdit = () => UI.role === 'editor' || UI.role === 'admin';
+let authSeq = 0;
+async function handleAuth(u) {
+  const my = ++authSeq; let role = 'viewer', email = '';
+  if (u && u.email) {
+    email = String(u.email).toLowerCase();
+    try {
+      const { fs, db } = FB;
+      if ((await fs.getDoc(fs.doc(db, 'admins', email))).exists()) role = 'admin';
+      else if ((await fs.getDoc(fs.doc(db, 'editors', email))).exists()) role = 'editor';
+    } catch (e) { console.error(e); }
+    if (my !== authSeq) return;
+    if (role === 'viewer') {
+      toast('อีเมล ' + email + ' ยังไม่ได้รับสิทธิ์แก้ไข — ให้แอดมินเพิ่มอีเมลนี้ในแฟ้มทีมงานก่อน');
+      try { await FB.au.signOut(FB.auth); } catch (e) {} email = '';
+    }
+  }
+  if (my !== authSeq) return;
+  UI.role = role; UI.admin = role === 'admin'; UI.email = email; UI.people = [];
+  me = role === 'viewer' ? '' : ((u && u.displayName) || email);
+  document.body.classList.toggle('viewer', role === 'viewer');
+  if (role !== 'viewer') { await loadPeople(); const mine = (UI.people || []).find(p => String(p.email || '').toLowerCase() === email); if (mine && (mine.nickname || mine.name)) me = mine.nickname || me; }
+  if (!canEdit() && ['team', 'people', 'feed', 'doc'].includes(UI.tab)) UI.tab = 'schedule';
+  restartData(); renderHeader();
 }
-function askPass(wrong) {
-  return new Promise(resolve => {
-    document.getElementById('passErr').textContent = wrong ? 'รหัสไม่ถูกต้อง' : '';
-    openModal('passModal'); window._passResolve = resolve;
-  });
+async function loginClick() {
+  await fbInit();
+  if (canEdit()) { if (confirm('ออกจากระบบ?')) { await FB.au.signOut(FB.auth); } return; }
+  try { await FB.au.signInWithPopup(FB.auth, new FB.au.GoogleAuthProvider()); } catch (e) { if (!/popup-closed|cancelled/.test(e && e.code || '')) toast('⚠️ ล็อกอินไม่สำเร็จ: ' + errMsg(e)); }
 }
-async function savePass() {
-  const v = document.getElementById('passIn').value; if (!v) return;
-  const tid = await teamExists(v);
-  if (!tid) { document.getElementById('passErr').textContent = 'รหัสไม่ถูกต้อง'; return; }
-  pass = v; TID = tid; ls.set('pass', v); closeModal('passModal');
-  if (window._passResolve) { window._passResolve(true); window._passResolve = null; }
-}
-// แอดมินสร้างทีมใหม่ (ตั้งรหัสทีม) — ต้องล็อกอิน Google ที่อยู่ใน admins
-async function setupTeam() {
-  const v = document.getElementById('passIn').value;
-  if (v.length < 8) { document.getElementById('passErr').textContent = 'รหัสทีมใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร'; return; }
-  if (!(await googleAdmin())) { document.getElementById('passErr').textContent = 'ต้องล็อกอิน Google ที่เป็นแอดมินก่อน'; return; }
-  if (!confirm('สร้างทีมใหม่ด้วยรหัสที่พิมพ์ไว้?\n(ข้อมูลค่ายจะเริ่มว่าง — รหัสนี้คือกุญแจเข้าข้อมูลทั้งหมด จดไว้ให้ดี)')) return;
-  try {
-    const tid = await sha256(v);
-    await FB.fs.setDoc(FB.fs.doc(FB.db, 'teams', tid, 'meta', 'info'), { createdAt: nowIso(), by: me || '' });
-    document.getElementById('passErr').textContent = ''; await savePass();
-  } catch (e) { document.getElementById('passErr').textContent = errMsg(e); }
-}
-// ───────── แอดมิน (Google) ─────────
-async function googleAdmin() {
-  await fbInit(); const { au, auth, fs, db } = FB;
-  try {
-    let u = auth.currentUser;
-    if (!u || u.isAnonymous) { await au.signInWithPopup(auth, new au.GoogleAuthProvider()); u = auth.currentUser; }
-    const s = await fs.getDoc(fs.doc(db, 'admins', u.email));
-    if (s.exists()) return true;
-    toast('อีเมล ' + u.email + ' ไม่ได้อยู่ในรายชื่อแอดมิน'); await au.signOut(auth); await au.signInAnonymously(auth); return false;
-  } catch (e) { toast('⚠️ ล็อกอินไม่สำเร็จ: ' + errMsg(e)); return false; }
-}
+function needName() { if (!canEdit()) { toast('ต้องเข้าสู่ระบบด้วย Google ที่ได้รับสิทธิ์แก้ไขก่อน'); return true; } return false; }
 
 // ───────── name ─────────
 function askName() {
@@ -393,7 +399,6 @@ function saveName() {
   if (!v) return toast('ใส่ชื่อก่อนนะครับ');
   me = v; ls.set('name', me); closeModal('nameModal'); renderHeader(); render();
 }
-function needName() { if (!me) { askName(); return true; } return false; }
 
 // ───────── load / poll ─────────
 function busy() {
@@ -414,29 +419,36 @@ const live = r => String(r.deleted) !== '1';
 const dedupeMembers = a => { const seen = new Set(); return a.filter(m => { const k = m.personId ? 'p' + m.personId : 'i' + m.id; if (seen.has(k)) return false; seen.add(k); return true; }); };
 const byOrd = (a, b) => (parseFloat(a.order) || 0) - (parseFloat(b.order) || 0);
 function startCamp(id) {
-  unsubs.forEach(u => u()); unsubs = [];
+  unsubs = unsubs.filter(u => { if (u._camp) { u(); return false; } return true; });
   campId = id; S.camp = id; ls.set('camp', id);
   S.schedule = []; S.plan = []; S.members = []; S.comments = []; S.log = [];
   if (!id) { UI.loaded = true; render(); renderHeader(); return; }
   if (seenMap[id] === undefined) { seenMap[id] = Date.now(); ls.set('seen', JSON.stringify(seenMap)); }
   lastSeen = seenMap[id]; UI._seenCamp = id;
   const t = T(), { fs } = t; let firsts = 0;
-  const sub = (name, apply, q) => unsubs.push(fs.onSnapshot(q || campCol(t, name), snap => { apply(snap.docs.map(d => d.data())); dataChanged(firsts++ < 5); }, e => { UI.online = false; toast('⚠️ ' + errMsg(e)); renderHeader(); }));
+  const sub = (name, apply, q) => { const u = fs.onSnapshot(q || campCol(t, name), snap => { apply(snap.docs.map(d => d.data())); dataChanged(firsts++ < 5); }, e => { UI.online = false; console.error(name, e); renderHeader(); }); u._camp = 1; unsubs.push(u); };
   sub('schedule', a => { S.schedule = a.filter(live).sort(byOrd); });
-  sub('plan', a => { S.plan = a.filter(live).sort(byOrd); });
-  sub('members', a => { S.members = dedupeMembers(a.filter(live)); });
-  sub('comments', a => { S.comments = a.filter(live); });
-  sub('log', a => { S.log = a; }, fs.query(campCol(t, 'log'), fs.orderBy('time', 'desc'), fs.limit(200)));
+  if (canEdit()) {
+    sub('plan', a => { S.plan = a.filter(live).sort(byOrd); });
+    sub('members', a => { S.members = dedupeMembers(a.filter(live)); });
+    sub('comments', a => { S.comments = a.filter(live); });
+    sub('log', a => { S.log = a; }, fs.query(campCol(t, 'log'), fs.orderBy('time', 'desc'), fs.limit(200)));
+  }
 }
 function startTeam() {
   const t = T(), { fs } = t;
-  fs.onSnapshot(t.col('camps'), snap => {
+  unsubs.push(fs.onSnapshot(t.col('camps'), snap => {
     S.camps = snap.docs.map(d => d.data()).filter(live).sort((a, b) => String(a.created).localeCompare(String(b.created)));
     const ok = S.camps.some(c => c.id === campId);
     if (!ok) campId = S.camps.length ? S.camps[S.camps.length - 1].id : '';
     if (S.camp !== campId || !UI._started) { UI._started = true; startCamp(campId); } else { renderHeader(); render(); }
     updHistBtn();
-  }, e => { toast('⚠️ ' + errMsg(e)); });
+  }, e => { UI.online = false; toast('⚠️ ' + errMsg(e)); renderHeader(); }));
+}
+function restartData() {
+  unsubs.forEach(u => u()); unsubs = []; UI._started = false; S.camp = '';
+  S.schedule = []; S.plan = []; S.members = []; S.comments = []; S.log = [];
+  startTeam();
 }
 function refresh(manual) { if (manual) { UI.stale = false; document.getElementById('banner').classList.remove('show'); render(); renderHeader(); } return Promise.resolve(); }
 function applyStale() { UI.stale = false; document.getElementById('banner').classList.remove('show'); render(); }
@@ -446,13 +458,13 @@ function switchCamp(id) { UI.edit = {}; UI.drafts = {}; UI.openC = {}; S.schedul
 function renderHeader() {
   try { updHistBtn(); } catch (e) {}
   const cur = S.camps.find(c => c.id === S.camp);
-  document.getElementById('tab-people').style.display = UI.admin ? '' : 'none';
+  document.getElementById('tab-people').style.display = canEdit() ? '' : 'none';
+  document.getElementById('tab-people').textContent = UI.admin ? '📇 แฟ้มทีมงาน ED-OK' : '📇 ข้อมูลของฉัน';
   { const sb = document.querySelector('header .sub'); if (sb) sb.textContent = 'พื้นที่วางแผนค่ายร่วมกัน · ' + (cur && cur.date ? rangeTh(cur) + (nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : '') : 'กำหนดการ') + (campPlace(cur) ? ' · ' + campPlace(cur) : ''); }
-  document.getElementById('admBtn').textContent = UI.admin ? '🔑 แอดมิน ✓' : '🔑 แอดมิน';
+  document.getElementById('admBtn').textContent = canEdit() ? '👤 ' + me + (UI.admin ? ' · แอดมิน' : '') + ' (ออก)' : '🔑 เข้าสู่ระบบเพื่อแก้ไข';
   document.title = (cur ? cur.name + ' · ' : '') + 'ED-OK Camp Planner';
   const sel = document.getElementById('campSel');
   sel.innerHTML = S.camps.map(c => `<option value="${esc(c.id)}" ${c.id === S.camp ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
-  document.getElementById('meBtn').textContent = '👤 ' + (me || 'ตั้งชื่อ');
   document.getElementById('sync').textContent = UI.online ? '● ซิงค์ล่าสุด ' + lastOk.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '○ ออฟไลน์ (แสดงข้อมูลที่เคยโหลด)';
   const n = unseenLog().length; const b = document.getElementById('feedBadge'); b.style.display = n ? 'inline' : 'none'; b.textContent = n;
 }
@@ -526,9 +538,9 @@ function newSchDraft(r, day, pos, startHint) {
 }
 
 function vSchedule() {
-  if (!S.camp) return '<h2>กำหนดการ</h2><div class="tip">ยังไม่มีค่ายในระบบ — กดปุ่ม <b>+ ค่ายใหม่</b> ด้านบนเพื่อเริ่มสร้างค่ายแรก</div>';
+  if (!S.camp) return canEdit() ? '<h2>กำหนดการ</h2><div class="tip">ยังไม่มีค่ายในระบบ — กดปุ่ม <b>+ ค่ายใหม่</b> ด้านบนเพื่อเริ่มสร้างค่ายแรก</div>' : '<h2>กำหนดการ</h2><div style="color:#6b7280">ยังไม่มีค่ายในระบบ</div>';
   sortSch();
-  const rows = S.schedule, N = dayCount();
+  const rows = S.schedule, N = dayCount(), can = canEdit();
   let h = `<h2>กำหนดการ</h2><div class="grid gh">${COLS.map(c => `<div>${COLNAME[c]}</div>`).join('')}<div></div></div>`;
   const rowHtml = (r, i, dayRows, di) => {
     const key = 'schedule' + r.id, ed = UI.edit[key], d = UI.drafts[key];
@@ -539,18 +551,19 @@ function vSchedule() {
       return `<div class="card ${r._new ? 'new' : ''}"><div class="grid">${COLS.map(c => c === 'time' ? `<div><div class="lbl">${COLNAME[c]}</div>${dayPick}${timeSelects(key, d.t)}${note}</div>` : `<div><div class="lbl">${COLNAME[c]}</div>${c === 'notes' || c === 'equipment' || c === 'activity' ? `<textarea id="f-${key}-${c}" rows="2">${esc(d.vals[c])}</textarea>` : `<input id="f-${key}-${c}" value="${esc(d.vals[c])}" placeholder="${c === 'owner' ? 'กดเลือกชื่อด้านล่าง หรือพิมพ์เอง' : ''}">${c === 'owner' ? ownerChips(key) : ''}`}</div>`).join('')}
         <div class="acts"><button class="btn sm" onclick="saveRow('schedule','${esc(r.id)}')">💾 บันทึก</button><button class="btn alt sm" onclick="cancelEdit('schedule','${esc(r.id)}')">ยกเลิก</button></div></div></div>`;
     }
+    if (!can) return `<div class="card"><div class="grid">${COLS.map(c => `<div><div class="lbl">${COLNAME[c]}</div><div class="cell" ${c === 'activity' ? 'style="font-weight:700"' : ''}>${esc(r[c]) || '<span style="color:#9ca3af">–</span>'}</div></div>`).join('')}<div></div></div></div>`;
     return `<div class="card ${isFresh(r) ? 'new' : ''}"><div class="grid">${COLS.map(c => `<div><div class="lbl">${COLNAME[c]}</div><div class="cell" ${c === 'activity' ? 'style="font-weight:700"' : ''}>${esc(r[c]) || '<span style="color:#9ca3af">–</span>'}</div></div>`).join('')}
         <div class="acts"><button class="btn alt sm" onclick="startEdit('schedule','${esc(r.id)}')">✏️ แก้ไข</button>${cmtBtn(tgt)}<button class="btn alt sm" onclick="move('schedule','${esc(r.id)}',-1)" ${i === 0 ? 'disabled' : ''} aria-label="เลื่อนขึ้น">↑</button><button class="btn alt sm" onclick="move('schedule','${esc(r.id)}',1)" ${i === dayRows.length - 1 ? 'disabled' : ''} aria-label="เลื่อนลง">↓</button><button class="btn danger sm" onclick="delRow('schedule','${esc(r.id)}')" aria-label="ลบ">🗑️</button></div></div>
         <div class="meta">${isFresh(r) ? '<span class="tag">ใหม่</span>' : ''}แก้ล่าสุดโดย ${esc(r.updatedBy)} · ${fmt(r.updatedAt)}</div>${cmtPanel(tgt)}</div>`;
   };
-  const slot = (afterId, day) => `<div class="ins"><button class="insb" onclick="insertAt(${afterId ? "'" + esc(afterId) + "'" : 'null'},${day})">＋ แทรกตรงนี้</button></div>`;
+  const slot = (afterId, day) => !can ? '' : `<div class="ins"><button class="insb" onclick="insertAt(${afterId ? "'" + esc(afterId) + "'" : 'null'},${day})">＋ แทรกตรงนี้</button></div>`;
   for (let day = 1; day <= N; day++) {
     const dr = rows.filter(r => dayOf(r) === day);
-    if (N > 1) h += `<div class="dayh">📅 ${esc(dayLabel(day))}${dr.length ? '' : ' <span style="font-weight:400;opacity:.8">· ยังไม่มีรายการ</span>'}${dr.length ? '' : `<button class="link" onclick="insertAt(null,${day})">＋ เพิ่มรายการวันนี้</button>`}</div>`;
+    if (N > 1) h += `<div class="dayh">📅 ${esc(dayLabel(day))}${dr.length ? '' : ' <span style="font-weight:400;opacity:.8">· ยังไม่มีรายการ</span>'}${dr.length || !can ? '' : `<button class="link" onclick="insertAt(null,${day})">＋ เพิ่มรายการวันนี้</button>`}</div>`;
     if (dr.length) h += slot(null, day);
     dr.forEach((r, i) => { h += rowHtml(r, i, dr, day); if (i < dr.length - 1) h += slot(r.id, day); });
   }
-  h += `<button class="btn" style="margin-top:10px" onclick="addRow('schedule')">+ เพิ่มรายการท้ายตาราง</button>`;
+  if (can) h += `<button class="btn" style="margin-top:10px" onclick="addRow('schedule')">+ เพิ่มรายการท้ายตาราง</button>`;
   return h;
 }
 
@@ -761,21 +774,7 @@ async function createCamp() {
 }
 
 // ───────── แอดมิน + ทีมงาน ─────────
-async function checkAdminNow() {
-  try {
-    await fbInit(); const u = FB.auth.currentUser;
-    if (u && !u.isAnonymous) { const sn = await FB.fs.getDoc(FB.fs.doc(FB.db, 'admins', u.email)); UI.admin = sn.exists(); } else UI.admin = false;
-  } catch (e) { UI.admin = false; }
-  if (UI.admin) await loadPeople();
-  renderHeader(); render();
-}
-async function adminClick() {
-  if (UI.admin) {
-    if (confirm('ออกจากโหมดแอดมินบนเครื่องนี้?')) { await fbInit(); await FB.au.signOut(FB.auth); await FB.au.signInAnonymously(FB.auth); UI.admin = false; UI.people = []; renderHeader(); render(); }
-    return;
-  }
-  if (await googleAdmin()) { await checkAdminNow(); if (UI.admin) toast('เข้าโหมดแอดมินแล้ว'); }
-}
+async function checkAdminNow() { /* สิทธิ์ตรวจใน handleAuth() */ renderHeader(); render(); }
 function chipStyle(on) { return on ? 'background:#d9640f;color:#fff;border-color:#d9640f' : 'background:#fff;color:#7a1f12;border-color:#d9640f'; }
 function ownerChips(key) {
   const ms_ = S.members || []; if (!ms_.length) return '';
@@ -834,21 +833,25 @@ UI.people = []; UI.q = ''; UI.crewSel = {};
 async function loadPeople() { const r = await api('getPeople', {}); if (r && r.success) { UI.people = r.people; } }
 const personOf = id => (UI.people || []).find(p => p.id === id);
 function vPeople() {
-  if (!UI.admin) return '<p>เฉพาะแอดมิน</p>';
+  if (!canEdit()) return '<p>ต้องเข้าสู่ระบบก่อน</p>';
+  if (!UI.admin) {   // ผู้แก้ไขทั่วไป: กรอก/แก้ข้อมูลของตัวเองเท่านั้น
+    const mine = (UI.people || [])[0];
+    return `<h2>ข้อมูลของฉัน</h2>` + (mine ? peopleCards([mine], true) : '<div style="color:#6b7280">ยังไม่พบข้อมูลของคุณในแฟ้มทีมงาน — ให้แอดมินเพิ่มอีเมลของคุณก่อน</div>');
+  }
   const q = (UI.q || '').toLowerCase();
   const list = UI.people.filter(p => !q || [p.name, p.nickname, p.school, p.position, p.rank].join(' ').toLowerCase().includes(q));
   let h = `<h2>แฟ้มทีมงาน ED-OK <span style="font-size:.85rem;color:#6b7280;font-weight:400">(${UI.people.length} คน · เห็นเฉพาะแอดมิน)</span></h2>
   <div class="tip">เก็บข้อมูลบุคคลไว้ครั้งเดียว แล้วไปแท็บ "ทีมงาน" ของแต่ละค่าย กด "เลือกจากแฟ้ม" ได้เลย · ข้อมูลสำหรับทำหนังสือเชิญ (ตำแหน่ง/วิทยฐานะ/โรงเรียน) ดึงจากที่นี่ · ข้อมูลส่วนตัวไม่ถูกส่งให้คนที่ไม่ใช่แอดมิน</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input id="pq" value="${esc(UI.q || '')}" placeholder="🔍 ค้นหา ชื่อ / โรงเรียน / ตำแหน่ง" style="max-width:320px" oninput="UI.q=this.value;renderPeopleList()"><button class="btn" onclick="openPerson()">+ เพิ่มบุคคล</button><button class="btn alt" onclick="document.getElementById('csvIn').click()">⬆️ นำเข้า CSV</button><input type="file" id="csvIn" accept=".csv,text/csv" style="display:none" onchange="importCsv(this)"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input id="pq" value="${esc(UI.q || '')}" placeholder="🔍 ค้นหา ชื่อ / โรงเรียน / ตำแหน่ง" style="max-width:320px" oninput="UI.q=this.value;renderPeopleList()"><button class="btn" onclick="openPerson()">+ เพิ่มบุคคล</button><button class="btn alt" onclick="migrateOld()" title="ย้ายข้อมูลค่ายจากระบบรหัสทีมเดิม">⬇️ ย้ายข้อมูลจากระบบเดิม</button><button class="btn alt" onclick="document.getElementById('csvIn').click()">⬆️ นำเข้า CSV</button><input type="file" id="csvIn" accept=".csv,text/csv" style="display:none" onchange="importCsv(this)"></div>
   <div id="plist">${peopleCards(list)}</div>`;
   return h;
 }
-function peopleCards(list) {
+function peopleCards(list, self) {
   if (!list.length) return '<div style="color:#6b7280">ไม่พบรายชื่อ</div>';
   const inCamp = new Set((S.members || []).map(m => m.personId).filter(Boolean));
   return list.map(p => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(p.name)}</b>${p.nickname ? ` (${esc(p.nickname)})` : ''}${inCamp.has(p.id) ? ' <span class="tag">อยู่ในค่ายนี้</span>' : ''}
-    <div class="meta"><span>${esc(p.position) || '<i>ไม่ระบุตำแหน่ง</i>'}</span><span>วิทยฐานะ: ${esc(p.rank) || '<i style="color:#b45309">ยังไม่ระบุ</i>'}</span><span>${esc(p.school) || '<i>ไม่ระบุโรงเรียน</i>'}</span>${p.phone ? `<span>☎ ${esc(p.phone)}</span>` : ''}</div>${p.note ? `<div class="meta">${esc(p.note)}</div>` : ''}</div>
-    <div class="acts"><button class="btn alt sm" onclick="openPerson('${esc(p.id)}')">✏️ แก้ไข</button><button class="btn danger sm" onclick="delPerson('${esc(p.id)}')">🗑️</button></div></div></div>`).join('');
+    <div class="meta"><span>${esc(p.position) || '<i>ไม่ระบุตำแหน่ง</i>'}</span><span>วิทยฐานะ: ${esc(p.rank) || '<i style="color:#b45309">ยังไม่ระบุ</i>'}</span><span>${esc(p.school) || '<i>ไม่ระบุโรงเรียน</i>'}</span>${p.phone ? `<span>☎ ${esc(p.phone)}</span>` : ''}${p.email ? `<span>✉ ${esc(p.email)}</span>` : (self ? '' : '<span style="color:#b45309">ยังไม่มีอีเมล</span>')}${String(p.canEdit) === '1' ? '<span class="tag">✏️ แก้ไขกำหนดการได้</span>' : ''}</div>${p.note ? `<div class="meta">${esc(p.note)}</div>` : ''}</div>
+    <div class="acts"><button class="btn alt sm" onclick="openPerson('${esc(p.id)}')">✏️ แก้ไข</button>${self ? '' : `<button class="btn danger sm" onclick="delPerson('${esc(p.id)}')">🗑️</button>`}</div></div></div>`).join('');
 }
 function renderPeopleList() {
   const q = (UI.q || '').toLowerCase();
@@ -857,13 +860,15 @@ function renderPeopleList() {
 function openPerson(id) {
   const p = id ? personOf(id) : {};
   document.getElementById('pmTitle').textContent = id ? 'แก้ไขข้อมูลบุคคล' : 'เพิ่มบุคคล';
-  [['pmId', 'id'], ['pmName', 'name'], ['pmNick', 'nickname'], ['pmPos', 'position'], ['pmRank', 'rank'], ['pmSchool', 'school'], ['pmPhone', 'phone'], ['pmNote', 'note']].forEach(([e, k]) => document.getElementById(e).value = p[k] || (k === 'position' && !id ? 'ครู' : ''));
+  [['pmId', 'id'], ['pmName', 'name'], ['pmNick', 'nickname'], ['pmPos', 'position'], ['pmRank', 'rank'], ['pmSchool', 'school'], ['pmPhone', 'phone'], ['pmNote', 'note'], ['pmEmail', 'email']].forEach(([e, k]) => document.getElementById(e).value = p[k] || (k === 'position' && !id ? 'ครู' : ''));
+  document.getElementById('pmCan').checked = String(p.canEdit) === '1';
+  document.getElementById('pmAdminOnly').style.display = UI.admin ? '' : 'none';
   openModal('personModal');
 }
 async function savePersonUI() {
   const g = i => document.getElementById(i).value.trim();
   if (!g('pmName')) return toast('ใส่ชื่อ-สกุลก่อนนะครับ');
-  const res = await api('savePerson', { person: { id: g('pmId'), name: g('pmName'), nickname: g('pmNick'), position: g('pmPos'), rank: g('pmRank'), school: g('pmSchool'), phone: g('pmPhone'), note: g('pmNote') } });
+  const res = await api('savePerson', { person: { id: g('pmId'), name: g('pmName'), nickname: g('pmNick'), position: g('pmPos'), rank: g('pmRank'), school: g('pmSchool'), phone: g('pmPhone'), note: g('pmNote'), email: g('pmEmail'), canEdit: document.getElementById('pmCan').checked } });
   if (res && res.success) { closeModal('personModal'); await loadPeople(); render(); } else toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ'));
 }
 async function delPerson(id) {
@@ -889,12 +894,33 @@ async function importCsv(inp) {
   const rows = parseCsv(await file.text()).filter(r => r.some(x => x.trim()));
   inp.value = '';
   const [hd, ...body] = rows; const col = n => hd.findIndex(x => x.trim() === n);
-  const ix = { name: col('ชื่อ-สกุล'), nickname: col('ชื่อเล่น'), position: col('ตำแหน่ง'), rank: col('วิทยฐานะ'), school: col('โรงเรียน'), phone: col('เบอร์โทร'), note: col('หมายเหตุ'), camps: col('ค่ายที่เคยร่วม') };
+  const ix = { name: col('ชื่อ-สกุล'), nickname: col('ชื่อเล่น'), position: col('ตำแหน่ง'), rank: col('วิทยฐานะ'), school: col('โรงเรียน'), phone: col('เบอร์โทร'), note: col('หมายเหตุ'), email: col('อีเมล'), camps: col('ค่ายที่เคยร่วม') };
   if (ix.name < 0) return toast('ไฟล์ต้องมีหัวคอลัมน์ "ชื่อ-สกุล"');
   const list = body.map(r => Object.fromEntries(Object.entries(ix).map(([k, i]) => [k, i >= 0 ? (r[i] || '').trim() : ''])));
   if (!confirm('นำเข้า ' + list.length + ' รายการ? (ชื่อที่มีอยู่แล้วจะข้าม ไม่ซ้ำ)')) return;
   const res = await api('importPeople', { rows: list });
   if (res && res.success) { toast(`เพิ่มใหม่ ${res.added} · ข้ามซ้ำ ${res.skipped} · ผูกกับค่าย ${res.linked}`); await loadPeople(); refresh(); render(); } else toast('⚠️ ' + ((res && res.error) || 'นำเข้าไม่สำเร็จ'));
+}
+// ย้ายข้อมูลจากโครงสร้างเดิม (teams/{รหัสทีม}/…) มาโครงสร้างใหม่ — แอดมินทำครั้งเดียว
+async function migrateOld() {
+  if (!UI.admin) return;
+  const code = prompt('ใส่รหัสทีมเดิมที่เคยใช้ เพื่อย้ายข้อมูลค่ายเก่ามาโครงสร้างใหม่'); if (!code) return;
+  try {
+    const t = T(), { fs } = t, tid = await sha256(code);
+    const camps = await fs.getDocs(fs.collection(t.db, 'teams', tid, 'camps'));
+    if (camps.empty) return toast('ไม่พบข้อมูลภายใต้รหัสนี้');
+    let nC = 0, nR = 0;
+    for (const c of camps.docs) {
+      const id = c.id; if ((await fs.getDoc(fs.doc(t.db, 'camps', id))).exists()) continue;
+      await fs.setDoc(fs.doc(t.db, 'camps', id), c.data()); nC++;
+      for (const tb of ['schedule', 'plan', 'members', 'comments', 'log']) {
+        const snap = await fs.getDocs(fs.collection(t.db, 'teams', tid, 'camps', id, tb)); let wb = fs.writeBatch(t.db), k = 0;
+        for (const d of snap.docs) { wb.set(fs.doc(t.db, 'camps', id, tb, d.id), d.data()); nR++; if (++k % 400 === 0) { await wb.commit(); wb = fs.writeBatch(t.db); } }
+        await wb.commit();
+      }
+    }
+    toast('ย้ายแล้ว ' + nC + ' ค่าย · ' + nR + ' รายการ' + (nC === 0 ? ' (ค่ายเหล่านี้มีอยู่แล้ว ข้าม)' : ''));
+  } catch (e) { toast('⚠️ ย้ายไม่สำเร็จ: ' + errMsg(e)); }
 }
 // เลือกคนจากแฟ้มเข้าค่าย
 function openCrew() { UI.crewSel = {}; document.getElementById('crewQ').value = ''; renderCrewList(); openModal('crewModal'); }
@@ -981,12 +1007,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) markV
 showTab('schedule');
 (async function boot() {
   renderHeader();
-  try { await fbInit(); } catch (e) { document.getElementById('sync').textContent = '⚠️ เชื่อมต่อ Firebase ไม่ได้'; console.error(e); return; }
-  let tid = pass ? await teamExists(pass) : '';
-  if (!tid) { pass = ''; ls.set('pass', ''); await askPass(false); } else TID = tid;
-  startTeam();
-  if (!me) setTimeout(askName, 600);
-  checkAdminNow();
+  try { await fbInit(); } catch (e) { document.getElementById('sync').textContent = '⚠️ เชื่อมต่อ Firebase ไม่ได้'; console.error(e); }
 })();
 </script>
 </body>
