@@ -94,14 +94,13 @@
   <div class="hr">
     <select id="campSel" onchange="switchCamp(this.value)" aria-label="เลือกค่าย"></select>
     <button class="chip needEdit" onclick="openNewCamp()">+ ค่ายใหม่</button>
-    <button class="chip needEdit" onclick="openEditCamp()" title="แก้ชื่อ / วันที่ของค่ายนี้">✏️ วันที่/ชื่อค่าย</button>
-    <button class="chip" id="histBtn" onclick="importHistory()" style="display:none">📚 นำเข้าประวัติค่ายเก่า</button>
+    <button class="chip needEdit campOnly" onclick="openEditCamp()" title="แก้ชื่อ / วันที่ของค่ายนี้">✏️ วันที่/ชื่อค่าย</button>
     <button class="chip" id="admBtn" onclick="loginClick()">🔑 เข้าสู่ระบบ</button>
     <span class="sync" id="sync">กำลังโหลด…</span>
   </div>
 </header>
 <div class="banner" id="banner"><span>มีการอัปเดตใหม่จากเพื่อนร่วมทีม</span><button class="btn sm" onclick="applyStale()">โหลดตอนนี้</button></div>
-<nav>
+<nav id="mainNav">
   <button id="tab-schedule" onclick="showTab('schedule')">🗓️ กำหนดการ</button>
   <button id="tab-team" class="needEdit" onclick="showTab('team')">👥 ทีมงาน</button>
   <button id="tab-people" onclick="showTab('people')" style="display:none">📇 แฟ้มทีมงาน ED-OK</button>
@@ -175,7 +174,7 @@ const ls = { get(k) { try { return localStorage.getItem(LS + k); } catch (e) { r
 let S = { camps: [], camp: '', schedule: [], plan: [], members: [], comments: [], log: [] };
 let UI = { tab: 'schedule', edit: {}, drafts: {}, openC: {}, stale: false, online: false, loaded: false };
 let me = ls.get('name') || '', pass = ls.get('pass') || '';
-let campId = new URLSearchParams(location.search).get('camp') || ls.get('camp') || '';
+let campId = new URLSearchParams(location.search).get('camp') || '';
 let seenMap = {}; try { seenMap = JSON.parse(ls.get('seen') || '{}'); } catch (e) {}
 let lastSeen = 0;
 let pollTimer = null, lastOk = null;
@@ -440,7 +439,7 @@ function startTeam() {
   unsubs.push(fs.onSnapshot(t.col('camps'), snap => {
     S.camps = snap.docs.map(d => d.data()).filter(live).sort((a, b) => String(a.created).localeCompare(String(b.created)));
     const ok = S.camps.some(c => c.id === campId);
-    if (!ok) campId = S.camps.length ? S.camps[S.camps.length - 1].id : '';
+    if (!ok) campId = '';   // ไม่มีค่ายที่เลือก = แสดงหน้าต้อนรับ
     if (S.camp !== campId || !UI._started) { UI._started = true; startCamp(campId); } else { renderHeader(); render(); }
     updHistBtn();
   }, e => { UI.online = false; toast('⚠️ ' + errMsg(e)); renderHeader(); }));
@@ -452,7 +451,7 @@ function restartData() {
 }
 function refresh(manual) { if (manual) { UI.stale = false; document.getElementById('banner').classList.remove('show'); render(); renderHeader(); } return Promise.resolve(); }
 function applyStale() { UI.stale = false; document.getElementById('banner').classList.remove('show'); render(); }
-function switchCamp(id) { UI.edit = {}; UI.drafts = {}; UI.openC = {}; S.schedule = S.schedule.filter(r => !r._new); history.replaceState(null, '', '?camp=' + encodeURIComponent(id)); startCamp(id); }
+function switchCamp(id) { UI.edit = {}; UI.drafts = {}; UI.openC = {}; S.schedule = S.schedule.filter(r => !r._new); history.replaceState(null, '', id ? '?camp=' + encodeURIComponent(id) : location.pathname); startCamp(id); }
 
 // ───────── header / tabs ─────────
 function renderHeader() {
@@ -460,11 +459,13 @@ function renderHeader() {
   const cur = S.camps.find(c => c.id === S.camp);
   document.getElementById('tab-people').style.display = canEdit() ? '' : 'none';
   document.getElementById('tab-people').textContent = UI.admin ? '📇 แฟ้มทีมงาน ED-OK' : '📇 ข้อมูลของฉัน';
-  { const sb = document.querySelector('header .sub'); if (sb) sb.textContent = 'พื้นที่วางแผนค่ายร่วมกัน · ' + (cur && cur.date ? rangeTh(cur) + (nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : '') : 'กำหนดการ') + (campPlace(cur) ? ' · ' + campPlace(cur) : ''); }
+  { const sb = document.querySelector('header .sub'); if (sb) sb.textContent = 'พื้นที่วางแผนค่ายร่วมกัน' + (cur ? ' · ' : '') + (cur && cur.date ? rangeTh(cur) + (nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : '') : cur ? 'กำหนดการ' : '') + (campPlace(cur) ? ' · ' + campPlace(cur) : ''); }
   document.getElementById('admBtn').textContent = canEdit() ? '👤 ' + me + (UI.admin ? ' · แอดมิน' : '') + ' (ออก)' : '🔑 เข้าสู่ระบบเพื่อแก้ไข';
   document.title = (cur ? cur.name + ' · ' : '') + 'ED-OK Camp Planner';
+  document.getElementById('mainNav').style.display = cur ? '' : 'none';
+  document.querySelectorAll('.campOnly').forEach(e => { e.style.display = cur ? '' : 'none'; });
   const sel = document.getElementById('campSel');
-  sel.innerHTML = S.camps.map(c => `<option value="${esc(c.id)}" ${c.id === S.camp ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  sel.innerHTML = '<option value="">— เลือกค่าย —</option>' + S.camps.map(c => `<option value="${esc(c.id)}" ${c.id === S.camp ? 'selected' : ''}>${esc(c.name)}${c.school ? ' · ' + esc(c.school) : ''}</option>`).join('');
   document.getElementById('sync').textContent = UI.online ? '● ซิงค์ล่าสุด ' + lastOk.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '○ ออฟไลน์ (แสดงข้อมูลที่เคยโหลด)';
   const n = unseenLog().length; const b = document.getElementById('feedBadge'); b.style.display = n ? 'inline' : 'none'; b.textContent = n;
 }
@@ -482,8 +483,15 @@ function render() {
   ['schedule', 'team', 'people', 'feed', 'doc'].forEach(t => document.getElementById('tab-' + t).classList.toggle('on', UI.tab === t));
   const m = document.getElementById('main');
   if (!UI.loaded) { m.innerHTML = '<p style="color:#6b7280">กำลังโหลด…</p>'; return; }
+  if (!S.camp) { m.innerHTML = vWelcome(); return; }
   m.innerHTML = UI.tab === 'schedule' ? vSchedule() : UI.tab === 'team' ? vTeam() : UI.tab === 'people' ? vPeople() : UI.tab === 'feed' ? vFeed() : vDoc();
 }
+function vWelcome() {
+  const list = S.camps.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const cards = list.map(c => `<button class="card" style="text-align:left;cursor:pointer;width:100%;font:inherit" onclick="pickCamp('${esc(c.id)}')"><b>${esc(c.name)}</b><div class="meta" style="margin-top:4px"><span>${esc(rangeTh(c)) || 'ยังไม่ระบุวันที่'}</span>${campPlace(c) ? `<span>${esc(campPlace(c))}</span>` : ''}</div></button>`).join('');
+  return `<div style="text-align:center;padding:36px 8px 22px"><div style="font-size:2.6rem">🏕️</div><h2 style="font-size:1.7rem;margin:6px 0">ยินดีต้อนรับทีมงาน ED-OK</h2><p style="color:#6b7280;max-width:560px;margin:0 auto">พื้นที่วางแผนค่ายร่วมกัน เลือกค่ายจากเมนูด้านบนเพื่อดูกำหนดการ</p></div>${cards ? `<div style="max-width:640px;margin:0 auto">${cards}</div>` : ''}`;
+}
+function pickCamp(id) { document.getElementById('campSel').value = id; switchCamp(id); }
 function isFresh(r) { return ms(r.updatedAt) > lastSeen && r.updatedBy && r.updatedBy !== me && r.updatedBy !== 'ระบบ'; }
 function cmtsOf(target) { return S.comments.filter(c => c.target === target); }
 function cmtBtn(target) {
