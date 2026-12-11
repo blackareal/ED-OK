@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>STM · ให้ดาว (สตาฟ)</title>
+<title>STM · ให้มุก (สตาฟ)</title>
 <style>
 :root { --bg:#12131f; --card:#1d1f33; --card2:#262944; --line:#34375a; --text:#f3f4fb; --mut:#9a9dc0; --pink:#ff3d8b; --gold:#ffd23f; --sky:#4cc9f0; --red:#ff5a5f; --ok:#35d0a0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -49,11 +49,11 @@ tr.row { cursor: pointer; } tr.row:hover { background: #22243b; }
 </style>
 </head>
 <body>
-<div class="top"><div><h1>⭐ ให้ดาว · ค่าย STEM มุกดาหาร</h1><div class="sub">หน้าสตาฟ · 20 ธันวาคม 2569</div></div><div class="sync" id="sync">กำลังโหลด…</div></div>
-<nav class="tabs"><button id="t-award" onclick="tab('award')">⭐ ให้ดาว</button><button id="t-players" onclick="tab('players')">👥 นักเรียน/อันดับ</button><button id="t-setup" onclick="tab('setup')">⚙️ ตั้งค่า</button></nav>
+<div class="top"><div><h1>💎 ให้มุก · ค่าย STEM มุกดาหาร</h1><div class="sub">หน้าสตาฟ · 20 ธันวาคม 2569</div></div><div class="sync" id="sync">กำลังโหลด…</div></div>
+<nav class="tabs"><button id="t-award" onclick="tab('award')">💎 ให้มุก</button><button id="t-players" onclick="tab('players')">👥 นักเรียน/อันดับ</button><button id="t-setup" onclick="tab('setup')">⚙️ ตั้งค่า</button></nav>
 <main id="main"></main>
 <script>
-// ───────── ค่าย STEM มุกดาหาร · ระบบดาวรายบุคคล (ใช้ร่วมกัน: ScoreInput / ScoreBoard / StudentView / GroupBuilder) ─────────
+// ───────── ค่าย STEM มุกดาหาร · ระบบมุกรายบุคคล (ใช้ร่วมกัน: ScoreInput / ScoreBoard / StudentView / GroupBuilder) ─────────
 // หลัง Deploy Apps Script ให้ใส่ URL (…/exec) ระหว่างเครื่องหมายคำพูด
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyXoy5q3FdZp14ED11gkXmDiQ9CmNiFjmMQz3FMUVL0WG35DtoyEGS9vjTYq4C41jZ8/exec';
 const hasUrl = () => /^https?:\/\//.test(SCRIPT_URL);
@@ -82,7 +82,7 @@ const SCHEDULE = [
 
 // ───────── helpers ─────────
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function starsText(n) { return n > 0 ? '⭐'.repeat(Math.min(n, 12)) + (n > 12 ? '+' : '') : '–'; }
+function starsText(n) { return n > 0 ? '💎'.repeat(Math.min(n, 12)) + (n > 12 ? '+' : '') : '–'; }
 function fmtTime(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); }
 function poolDef(mid, pid) { const m = MISSION_BY_ID[mid]; return m ? m.pools.find(p => p.id === pid) : null; }
 function poolLabel(p) { return p.id === 'all' ? 'ม.1 + ม.4' : 'ม.' + p.levels[0]; }
@@ -119,7 +119,7 @@ function computeScores(data) {
     });
   });
   const list = Object.values(by).sort((a, b) => b.total - a.total || b.firsts - a.firsts || a.code.localeCompare(b.code));
-  // อันดับแบบเสมอ: ดาวเท่ากัน = อันดับเดียวกัน (ไม่ใช้ firsts ตัดสิน เพื่อไม่ให้ "ถูกตัดสินเอง" โดยไม่ได้ตกลงกฎ)
+  // อันดับแบบเสมอ: มุกเท่ากัน = อันดับเดียวกัน (ไม่ใช้ firsts ตัดสิน เพื่อไม่ให้ "ถูกตัดสินเอง" โดยไม่ได้ตกลงกฎ)
   let r = 0, prev = null, cnt = 0;
   list.forEach(o => { cnt++; if (o.total !== prev) { r = cnt; prev = o.total; } o.rank = r; });
   [['1'], ['4']].forEach(([lv]) => { let rr = 0, pv = null, c = 0; list.filter(o => o.level === lv).forEach(o => { c++; if (o.total !== pv) { rr = c; pv = o.total; } o.levelRank = rr; }); });
@@ -223,7 +223,7 @@ function defaultCounts() { const c = {}; MISSIONS.forEach(m => m.pools.forEach(p
 let D = { students: [], results: [], settings: {} }, UI = { tab: 'award', mission: 'm1', draft: {}, open: {}, q: '', exp: '', loaded: false, online: false };
 let lastOk = null, by = lsGet('by') || '';
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
-function needBy() { if (by) return true; const v = (prompt('ชื่อสตาฟ (ใช้บันทึกว่าใครเป็นคนให้ดาว)') || '').trim().slice(0, 40); if (!v) return false; by = v; lsSet('by', v); return true; }
+function needBy() { if (by) return true; const v = (prompt('ชื่อสตาฟ (ใช้บันทึกว่าใครเป็นคนให้มุก)') || '').trim().slice(0, 40); if (!v) return false; by = v; lsSet('by', v); return true; }
 
 async function refresh() {
   const r = await apiGet('getAll');
@@ -241,26 +241,26 @@ function render() {
   m.innerHTML = UI.tab === 'award' ? vAward() : UI.tab === 'players' ? vPlayers() : vSetup();
 }
 
-// ───────── ให้ดาว ─────────
+// ───────── ให้มุก ─────────
 const dkey = (mid, pid) => mid + '|' + pid;
 function curTop(mid, pid) { const k = dkey(mid, pid); if (UI.draft[k]) return UI.draft[k]; const r = resultOf(D, mid, pid); return r ? r.top.slice() : []; }
 function dirty(mid, pid) { const r = resultOf(D, mid, pid); return !!UI.draft[dkey(mid, pid)] && JSON.stringify(UI.draft[dkey(mid, pid)]) !== JSON.stringify(r ? r.top : []); }
 function vAward() {
   const st = starsOf(D.settings), M = MISSION_BY_ID[UI.mission];
   let h = '<div class="mtabs">' + MISSIONS.map(m => { const done = m.pools.every(p => resultOf(D, m.id, p.id)); return `<button class="${UI.mission === m.id ? 'on' : ''}" onclick="UI.mission='${m.id}';render()">${done ? '✅ ' : ''}${esc(m.short)}<span class="time">${m.time}</span></button>`; }).join('') + '</div>';
-  h += `<div class="card" style="padding:10px 14px"><b>${esc(M.name)}</b><div class="mut" style="font-size:.82rem">แตะกลุ่มตามลำดับผู้ชนะ: แตะแรก = อันดับ 1 (${st[0] || 0} ดาว), แตะที่สอง = อันดับ 2 (${st[1] || 0} ดาว)… แตะซ้ำเพื่อเอาออก · ทุกคนในกลุ่มที่ได้อันดับจะได้ดาวเท่ากัน · กลุ่มที่ไม่ได้เลือก = 0 ดาว</div></div>`;
+  h += `<div class="card" style="padding:10px 14px"><b>${esc(M.name)}</b><div class="mut" style="font-size:.82rem">แตะกลุ่มตามลำดับผู้ชนะ: แตะแรก = อันดับ 1 (${st[0] || 0} มุก), แตะที่สอง = อันดับ 2 (${st[1] || 0} มุก)… แตะซ้ำเพื่อเอาออก · ทุกคนในกลุ่มที่ได้อันดับจะได้มุกเท่ากัน · กลุ่มที่ไม่ได้เลือก = 0 มุก</div></div>`;
   M.pools.forEach(p => {
     const ids = groupIds(D, M.id, p), top = curTop(M.id, p.id), saved = resultOf(D, M.id, p.id), dr = dirty(M.id, p.id);
     h += `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>${esc(M.short)} · ${esc(poolLabel(p))} <span class="mut" style="font-size:.8rem">(${ids.length} กลุ่ม)</span></h2>
-      <div class="saved">${saved ? '✓ บันทึกแล้ว ' + fmtTime(saved.time) + (saved.by ? ' โดย ' + esc(saved.by) : '') : '<span class="mut">ยังไม่ได้ให้ดาว</span>'}${dr ? ' <span class="gold">· มีการแก้ที่ยังไม่บันทึก</span>' : ''}</div></div>`;
+      <div class="saved">${saved ? '✓ บันทึกแล้ว ' + fmtTime(saved.time) + (saved.by ? ' โดย ' + esc(saved.by) : '') : '<span class="mut">ยังไม่ได้ให้มุก</span>'}${dr ? ' <span class="gold">· มีการแก้ที่ยังไม่บันทึก</span>' : ''}</div></div>`;
     if (!ids.length) h += '<div class="mut">ยังไม่มีกลุ่มสำหรับ Mission นี้ (ยังไม่ได้จัดกลุ่ม)</div>';
     h += '<div class="grid">' + ids.map(g => {
       const i = top.indexOf(g), n = membersOf(D, M.id, g).length, op = UI.open[M.id + g];
       return `<div class="tile ${i >= 0 && i < 3 ? 'r' + (i + 1) : (i >= 3 ? 'r3' : '')}" onclick="tap('${M.id}','${p.id}','${g}')"><div class="nm">${esc(groupLabel(g))}</div><div class="ct">${n} คน</div>
-        ${i >= 0 ? `<div class="rk">${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}<small>+${st[i] || 0}⭐</small></div>` : ''}
+        ${i >= 0 ? `<div class="rk">${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}<small>+${st[i] || 0}💎</small></div>` : ''}
         <div class="codes"><span onclick="event.stopPropagation();UI.open['${M.id}${g}']=!UI.open['${M.id}${g}'];render()" style="text-decoration:underline">${op ? 'ซ่อนรหัส' : 'ดูรหัส'}</span>${op ? '<br>' + membersOf(D, M.id, g).map(s => s.code).join(' ') : ''}</div></div>`; }).join('') + '</div>';
     const ppl = top.reduce((a, g) => a + membersOf(D, M.id, g).length, 0);
-    h += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="saveTop('${M.id}','${p.id}')" ${(!dr) ? 'disabled' : ''}>💾 ${top.length ? 'บันทึกผล' : 'ล้างผล'}${top.length ? ' (' + ppl + ' คนได้ดาว)' : ''}</button>
+    h += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="saveTop('${M.id}','${p.id}')" ${(!dr) ? 'disabled' : ''}>💾 ${top.length ? 'บันทึกผล' : 'ล้างผล'}${top.length ? ' (' + ppl + ' คนได้มุก)' : ''}</button>
       ${dr ? `<button class="btn alt" onclick="delete UI.draft['${dkey(M.id, p.id)}'];render()">↺ ยกเลิกการแก้</button>` : ''}
       ${top.length ? `<button class="btn alt sm" onclick="UI.draft['${dkey(M.id, p.id)}']=[];render()">เคลียร์การเลือก</button>` : ''}</div></div>`;
   });
@@ -268,13 +268,13 @@ function vAward() {
 }
 function tap(mid, pid, gid) {
   const k = dkey(mid, pid), cur = curTop(mid, pid).slice(), i = cur.indexOf(gid), max = starsOf(D.settings).length;
-  if (i >= 0) cur.splice(i, 1); else { if (cur.length >= max) return toast('ให้ดาวได้สูงสุด ' + max + ' อันดับ (แก้ได้ในตั้งค่า)'); cur.push(gid); }
+  if (i >= 0) cur.splice(i, 1); else { if (cur.length >= max) return toast('ให้มุกได้สูงสุด ' + max + ' อันดับ (แก้ได้ในตั้งค่า)'); cur.push(gid); }
   UI.draft[k] = cur; render();
 }
 async function saveTop(mid, pid) {
   if (!needBy()) return;
   const top = curTop(mid, pid), st = starsOf(D.settings), M = MISSION_BY_ID[mid];
-  const msg = top.length ? M.short + ' (' + poolLabel(poolDef(mid, pid)) + ')\n' + top.map((g, i) => (i + 1) + '. ' + groupLabel(g) + ' → ' + (st[i] || 0) + ' ดาว/คน (' + membersOf(D, mid, g).length + ' คน)').join('\n') + '\n\nบันทึกผลนี้?' : 'ล้างผลของ ' + M.short + ' (' + poolLabel(poolDef(mid, pid)) + ') ? ดาวที่เคยให้จะถูกถอนออก';
+  const msg = top.length ? M.short + ' (' + poolLabel(poolDef(mid, pid)) + ')\n' + top.map((g, i) => (i + 1) + '. ' + groupLabel(g) + ' → ' + (st[i] || 0) + ' มุก/คน (' + membersOf(D, mid, g).length + ' คน)').join('\n') + '\n\nบันทึกผลนี้?' : 'ล้างผลของ ' + M.short + ' (' + poolLabel(poolDef(mid, pid)) + ') ? มุกที่เคยให้จะถูกถอนออก';
   if (!confirm(msg)) return;
   UI.busy = true; const r = await apiPost('saveResult', { mission: mid, pool: pid, top, by }); UI.busy = false;
   if (r && r.success) { delete UI.draft[dkey(mid, pid)]; toast(top.length ? '✓ บันทึกแล้ว' : '✓ ล้างผลแล้ว'); await refresh(); } else toast('⚠️ ' + ((r && r.error) || 'บันทึกไม่สำเร็จ'));
@@ -286,12 +286,12 @@ function vPlayers() {
   const list = sc.list.filter(o => !q || o.code.indexOf(q) >= 0);
   let h = `<div class="card"><div class="two"><div><label>ค้นหารหัส</label><input inputmode="numeric" maxlength="3" value="${esc(UI.q)}" placeholder="เช่น 372" oninput="UI.q=this.value;renderRows()"></div>
     <div class="mut" style="align-self:end;font-size:.85rem">นักเรียนที่ร่วมแข่ง ${sc.list.length} คน (ม.1 ${sc.list.filter(o => o.level === '1').length} · ม.4 ${sc.list.filter(o => o.level === '4').length}) · ผลที่บันทึกแล้ว ${D.results.length} รายการ</div></div></div>
-    <div class="card" style="padding:6px 10px"><table><tr><th>อันดับ</th><th>รหัส</th><th>ชั้น</th><th>ดาวรวม</th></tr><tbody id="rows">${rowsHtml(list)}</tbody></table></div>`;
+    <div class="card" style="padding:6px 10px"><table><tr><th>อันดับ</th><th>รหัส</th><th>ชั้น</th><th>มุกรวม</th></tr><tbody id="rows">${rowsHtml(list)}</tbody></table></div>`;
   return h;
 }
 function rowsHtml(list) {
-  return list.map(o => `<tr class="row" onclick="UI.exp=UI.exp==='${o.code}'?'':'${o.code}';renderRows()"><td>${o.rank}</td><td class="code">${o.code}</td><td><span class="chip l${o.level}">${LEVEL_LABEL[o.level]}</span></td><td>${o.total} ⭐</td></tr>` +
-    (UI.exp === o.code ? `<tr><td colspan="4" style="background:#181a2c"><div class="mut" style="font-size:.8rem">อันดับในชั้น ${o.levelRank} · กลุ่มของ ${o.code}</div>${MISSIONS.map(m => { const s = (D.students.find(x => x.code === o.code) || {}).groups || {}, d = o.detail.find(x => x.mission === m.id); return `<div style="font-size:.85rem">${esc(m.short)}: ${esc(groupLabel(s[m.id]))}${d ? ' → อันดับ ' + d.rank + ' (+' + d.stars + '⭐)' : ' <span class="mut">(ยังไม่ได้ดาว/0)</span>'}</div>`; }).join('')}</td></tr>` : '')).join('');
+  return list.map(o => `<tr class="row" onclick="UI.exp=UI.exp==='${o.code}'?'':'${o.code}';renderRows()"><td>${o.rank}</td><td class="code">${o.code}</td><td><span class="chip l${o.level}">${LEVEL_LABEL[o.level]}</span></td><td>${o.total} 💎</td></tr>` +
+    (UI.exp === o.code ? `<tr><td colspan="4" style="background:#181a2c"><div class="mut" style="font-size:.8rem">อันดับในชั้น ${o.levelRank} · กลุ่มของ ${o.code}</div>${MISSIONS.map(m => { const s = (D.students.find(x => x.code === o.code) || {}).groups || {}, d = o.detail.find(x => x.mission === m.id); return `<div style="font-size:.85rem">${esc(m.short)}: ${esc(groupLabel(s[m.id]))}${d ? ' → อันดับ ' + d.rank + ' (+' + d.stars + '💎)' : ' <span class="mut">(ยังไม่ได้มุก/0)</span>'}</div>`; }).join('')}</td></tr>` : '')).join('');
 }
 function renderRows() { const sc = computeScores(D), q = UI.q.trim(), el = document.getElementById('rows'); if (el) el.innerHTML = rowsHtml(sc.list.filter(o => !q || o.code.indexOf(q) >= 0)); }
 
@@ -304,10 +304,10 @@ function vSetup() {
     <button class="btn" style="margin-top:10px" onclick="savePresent()">บันทึกจำนวนที่มา</button><div class="mut" style="font-size:.8rem;margin-top:8px">${sizes}</div></div>
   <div class="card"><h2>🚫 รหัสที่ไม่มา (รายคน)</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">กรณีคนที่ไม่มาไม่ใช่ท้ายลำดับ ใส่รหัสคั่นด้วยเว้นวรรคหรือคอมมา เช่น <span class="code">107 220 381</span> ระบบจะไม่นับคนเหล่านี้ในกลุ่มและอันดับ</div>
     <input id="absIn" value="${esc(((D.settings.absent) || []).join(' '))}" placeholder="เว้นว่าง = ไม่มีใครขาดนอกเหนือจากท้ายลำดับ"><button class="btn" style="margin-top:10px" onclick="saveAbsent()">บันทึกรหัสที่ไม่มา</button></div>
-  <div class="card"><h2>⭐ ดาวต่ออันดับ</h2><div class="two"><div><label>อันดับ 1</label><input id="st0" type="number" min="0" value="${st[0] ?? 3}"></div><div><label>อันดับ 2</label><input id="st1" type="number" min="0" value="${st[1] ?? 2}"></div><div><label>อันดับ 3</label><input id="st2" type="number" min="0" value="${st[2] ?? 1}"></div><div><label>อันดับ 4 (เว้นว่าง = ไม่ใช้)</label><input id="st3" type="number" min="0" value="${st[3] ?? ''}"></div></div>
-    <button class="btn" style="margin-top:10px" onclick="saveStars()">บันทึกดาว</button><div class="mut" style="font-size:.8rem;margin-top:6px">ดาวคำนวณจากผลจัดอันดับ จึงเปลี่ยนค่านี้ได้ทุกเมื่อ ดาวของทุกคนจะคำนวณใหม่เอง</div></div>
-  <div class="card"><h2>📥 นำเข้ารายชื่อ + กลุ่ม (CSV)</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">ใช้เมื่อมีการแก้ไขรายชื่อ/กลุ่ม (ไฟล์ CSV รูปแบบเดียวกับ STM_รหัสและกลุ่ม.csv) · การนำเข้าจะ <b>ทับรายชื่อเดิมทั้งหมด</b> แต่ไม่ลบผลดาว</div><input type="file" accept=".csv,text/csv" onchange="importCsv(this)"></div>
-  <div class="card" style="border-color:#7a2236"><h2>🧹 ล้างผลทดสอบ</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">ลบผลดาวทุก Mission (ไม่ลบรายชื่อ) — ทำก่อนเริ่มค่ายจริง ถ้าทดลองใช้แล้ว</div><button class="btn danger" onclick="resetAll()">ล้างผลทั้งหมด</button></div>`;
+  <div class="card"><h2>💎 มุกต่ออันดับ</h2><div class="two"><div><label>อันดับ 1</label><input id="st0" type="number" min="0" value="${st[0] ?? 3}"></div><div><label>อันดับ 2</label><input id="st1" type="number" min="0" value="${st[1] ?? 2}"></div><div><label>อันดับ 3</label><input id="st2" type="number" min="0" value="${st[2] ?? 1}"></div><div><label>อันดับ 4 (เว้นว่าง = ไม่ใช้)</label><input id="st3" type="number" min="0" value="${st[3] ?? ''}"></div></div>
+    <button class="btn" style="margin-top:10px" onclick="saveStars()">บันทึกมุก</button><div class="mut" style="font-size:.8rem;margin-top:6px">มุกคำนวณจากผลจัดอันดับ จึงเปลี่ยนค่านี้ได้ทุกเมื่อ มุกของทุกคนจะคำนวณใหม่เอง</div></div>
+  <div class="card"><h2>📥 นำเข้ารายชื่อ + กลุ่ม (CSV)</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">ใช้เมื่อมีการแก้ไขรายชื่อ/กลุ่ม (ไฟล์ CSV รูปแบบเดียวกับ STM_รหัสและกลุ่ม.csv) · การนำเข้าจะ <b>ทับรายชื่อเดิมทั้งหมด</b> แต่ไม่ลบผลมุก</div><input type="file" accept=".csv,text/csv" onchange="importCsv(this)"></div>
+  <div class="card" style="border-color:#7a2236"><h2>🧹 ล้างผลทดสอบ</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">ลบผลมุกทุก Mission (ไม่ลบรายชื่อ) — ทำก่อนเริ่มค่ายจริง ถ้าทดลองใช้แล้ว</div><button class="btn danger" onclick="resetAll()">ล้างผลทั้งหมด</button></div>`;
 }
 async function savePresent() {
   if (!needBy()) return; const a = Math.max(0, +document.getElementById('pr1').value || 0), b = Math.max(0, +document.getElementById('pr4').value || 0);
@@ -320,7 +320,7 @@ async function saveAbsent() {
 }
 async function saveStars() {
   if (!needBy()) return; const arr = [0, 1, 2, 3].map(i => document.getElementById('st' + i).value).filter(v => v !== '').map(Number);
-  if (!arr.length || arr.some(n => isNaN(n) || n < 0)) return toast('ใส่จำนวนดาวให้ถูกต้อง');
+  if (!arr.length || arr.some(n => isNaN(n) || n < 0)) return toast('ใส่จำนวนมุกให้ถูกต้อง');
   const r = await apiPost('saveSettings', { by, data: { stars: arr } }); if (r && r.success) { toast('✓ บันทึกแล้ว'); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
 }
 async function importCsv(inp) {
@@ -330,7 +330,7 @@ async function importCsv(inp) {
   const r = await apiPost('importStudents', { by, rows }); if (r && r.success) { toast('✓ นำเข้า ' + r.count + ' คนแล้ว'); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
 }
 async function resetAll() {
-  if (!needBy()) return; const v = prompt('พิมพ์ RESET เพื่อยืนยันการล้างผลดาวทั้งหมด'); if (v !== 'RESET') return;
+  if (!needBy()) return; const v = prompt('พิมพ์ RESET เพื่อยืนยันการล้างผลมุกทั้งหมด'); if (v !== 'RESET') return;
   const r = await apiPost('resetResults', { by, confirm: 'RESET' }); if (r && r.success) { UI.draft = {}; toast('✓ ล้างผลแล้ว'); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
 }
 render(); refresh(); setInterval(refresh, 8000);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>STEM · ดาวของฉัน</title>
+<title>STEM · มุกของฉัน</title>
 <style>
 :root { --bg:#12131f; --card:#1d1f33; --card2:#262944; --line:#34375a; --text:#f3f4fb; --mut:#9a9dc0; --pink:#ff3d8b; --gold:#ffd23f; --sky:#4cc9f0; --red:#ff5a5f; --ok:#35d0a0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -44,10 +44,10 @@ main { max-width: 520px; padding: 14px; }
 </style>
 </head>
 <body>
-<div class="top"><div><h1>⭐ ดาวของฉัน</h1><div class="sub">ค่าย STEM มุกดาหาร · 20 ธ.ค. 2569</div></div><div class="sync" id="sync"></div></div>
+<div class="top"><div><h1>💎 มุกของฉัน</h1><div class="sub">ค่าย STEM มุกดาหาร · 20 ธ.ค. 2569</div></div><div class="sync" id="sync"></div></div>
 <main id="main"></main>
 <script>
-// ───────── ค่าย STEM มุกดาหาร · ระบบดาวรายบุคคล (ใช้ร่วมกัน: ScoreInput / ScoreBoard / StudentView / GroupBuilder) ─────────
+// ───────── ค่าย STEM มุกดาหาร · ระบบมุกรายบุคคล (ใช้ร่วมกัน: ScoreInput / ScoreBoard / StudentView / GroupBuilder) ─────────
 // หลัง Deploy Apps Script ให้ใส่ URL (…/exec) ระหว่างเครื่องหมายคำพูด
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyXoy5q3FdZp14ED11gkXmDiQ9CmNiFjmMQz3FMUVL0WG35DtoyEGS9vjTYq4C41jZ8/exec';
 const hasUrl = () => /^https?:\/\//.test(SCRIPT_URL);
@@ -76,7 +76,7 @@ const SCHEDULE = [
 
 // ───────── helpers ─────────
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function starsText(n) { return n > 0 ? '⭐'.repeat(Math.min(n, 12)) + (n > 12 ? '+' : '') : '–'; }
+function starsText(n) { return n > 0 ? '💎'.repeat(Math.min(n, 12)) + (n > 12 ? '+' : '') : '–'; }
 function fmtTime(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); }
 function poolDef(mid, pid) { const m = MISSION_BY_ID[mid]; return m ? m.pools.find(p => p.id === pid) : null; }
 function poolLabel(p) { return p.id === 'all' ? 'ม.1 + ม.4' : 'ม.' + p.levels[0]; }
@@ -113,7 +113,7 @@ function computeScores(data) {
     });
   });
   const list = Object.values(by).sort((a, b) => b.total - a.total || b.firsts - a.firsts || a.code.localeCompare(b.code));
-  // อันดับแบบเสมอ: ดาวเท่ากัน = อันดับเดียวกัน (ไม่ใช้ firsts ตัดสิน เพื่อไม่ให้ "ถูกตัดสินเอง" โดยไม่ได้ตกลงกฎ)
+  // อันดับแบบเสมอ: มุกเท่ากัน = อันดับเดียวกัน (ไม่ใช้ firsts ตัดสิน เพื่อไม่ให้ "ถูกตัดสินเอง" โดยไม่ได้ตกลงกฎ)
   let r = 0, prev = null, cnt = 0;
   list.forEach(o => { cnt++; if (o.total !== prev) { r = cnt; prev = o.total; } o.rank = r; });
   [['1'], ['4']].forEach(([lv]) => { let rr = 0, pv = null, c = 0; list.filter(o => o.level === lv).forEach(o => { c++; if (o.total !== pv) { rr = c; pv = o.total; } o.levelRank = rr; }); });
@@ -239,17 +239,17 @@ function render() {
   if (!me) { logout(); return; }
   const stu = D.students.find(s => s.code === UI.code), st = starsOf(D.settings);
   const nAll = sc.list.length, nLv = sc.list.filter(o => o.level === me.level).length;
-  let h = `<div class="card hero"><div class="cd code">${me.code}</div><span class="chip l${me.level}">${LEVEL_LABEL[me.level]}</span><div class="big">${me.total} ⭐</div>
+  let h = `<div class="card hero"><div class="cd code">${me.code}</div><span class="chip l${me.level}">${LEVEL_LABEL[me.level]}</span><div class="big">${me.total} 💎</div>
     <div>อันดับรวม <b>${me.total > 0 ? me.rank : '–'}</b> / ${nAll} · ในชั้น ${LEVEL_LABEL[me.level]} <b>${me.total > 0 ? me.levelRank : '–'}</b> / ${nLv}</div><button class="btn alt sm" style="margin-top:8px" onclick="logout()">เปลี่ยนรหัส</button></div>`;
   h += '<h2 style="margin:14px 4px 6px">ภารกิจของฉัน</h2>';
   MISSIONS.forEach(m => {
     const g = stu.groups && stu.groups[m.id]; if (!g) return;
     const pid = g.split('-')[0], r = resultOf(D, m.id, pid), idx = r ? r.top.indexOf(g) : -1, nMem = membersOf(D, m.id, g).length;
-    const status = !r ? '<span class="mut">รอประกาศผล</span>' : idx >= 0 ? `<span class="gold">อันดับ ${idx + 1} · +${st[idx] || 0} ⭐</span>` : '<span class="mut">0 ⭐ (ไม่ติดอันดับ)</span>';
+    const status = !r ? '<span class="mut">รอประกาศผล</span>' : idx >= 0 ? `<span class="gold">อันดับ ${idx + 1} · +${st[idx] || 0} 💎</span>` : '<span class="mut">0 💎 (ไม่ติดอันดับ)</span>';
     h += `<div class="card mi ${idx >= 0 ? 'got' : r ? 'zero' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(m.short)}</b><span class="mut" style="font-size:.8rem">${m.time}</span></div><div class="gname">${esc(groupLabel(g))}</div><div style="font-size:.85rem">${nMem} คน · ${status}</div></div>`;
   });
   const top = sc.list.slice(0, 10);
-  h += '<h2 style="margin:14px 4px 6px">🏆 10 อันดับแรก</h2><div class="card">' + top.map(o => `<div class="lb ${o.code === me.code ? 'me' : ''}"><b>${o.total > 0 ? o.rank : '–'}</b><span class="code">${o.code} <span class="chip l${o.level}">${LEVEL_LABEL[o.level]}</span></span><b class="gold">${o.total} ⭐</b></div>`).join('') + '</div>';
+  h += '<h2 style="margin:14px 4px 6px">🏆 10 อันดับแรก</h2><div class="card">' + top.map(o => `<div class="lb ${o.code === me.code ? 'me' : ''}"><b>${o.total > 0 ? o.rank : '–'}</b><span class="code">${o.code} <span class="chip l${o.level}">${LEVEL_LABEL[o.level]}</span></span><b class="gold">${o.total} 💎</b></div>`).join('') + '</div>';
   m.innerHTML = h;
 }
 render(); refresh(); setInterval(refresh, 7000);
