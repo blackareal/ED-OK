@@ -292,7 +292,12 @@ async function api(action, body) {
         const o = { id: String(m.id || uid('m')), camp: campId, name, role: clip(m.role, 120), note: clip(m.note, 300), deleted: 0, personId: String(m.personId || '').slice(0, 40) };
         await fs.setDoc(campDoc(t, 'members', o.id), o); logAdd(t, campId, 'member', o.id, (m.id ? 'แก้ทีมงาน: ' : 'เพิ่มทีมงาน: ') + name); return { success: true, member: o };
       }
-      case 'deleteMember': await fs.updateDoc(campDoc(t, 'members', body.id), { deleted: 1 }); return { success: true };
+      case 'deleteMember': {
+        const all = (await fs.getDocs(t.col('camps', campId, 'members'))).docs.map(d => d.data()), me_ = all.find(m => m.id === body.id);
+        const ids = new Set([body.id]); if (me_ && me_.personId) all.forEach(m => { if (m.personId === me_.personId) ids.add(m.id); });   // ลบทุกสำเนาของคนเดียวกัน
+        for (const id of ids) await fs.updateDoc(campDoc(t, 'members', id), { deleted: 1 });
+        return { success: true };
+      }
       case 'getPeople': { const snap = await fs.getDocs(fs.collection(t.db, 'people')); const people = []; snap.forEach(d => { const p = d.data(); if (String(p.deleted) !== '1') people.push(p); }); return { success: true, people }; }
       case 'savePerson': {
         const p = body.person || {}; if (!clip(p.name).trim()) return { error: 'ต้องใส่ชื่อ-สกุล' };
@@ -318,9 +323,10 @@ async function api(action, body) {
       }
       case 'addCrew': {
         const psnap = await fs.getDocs(fs.collection(t.db, 'people')), people = {}; psnap.forEach(d => { people[d.id] = d.data(); });
+        const have = new Set((await fs.getDocs(t.col('camps', campId, 'members'))).docs.map(d => d.data()).filter(m => String(m.deleted) !== '1').map(m => m.personId));
         const out = [];
         for (const [i, pid] of (body.personIds || []).entries()) {
-          const p = people[pid]; if (!p || String(p.deleted) === '1' || S.members.some(m => m.personId === pid)) continue;
+          const p = people[pid]; if (!p || String(p.deleted) === '1' || have.has(pid)) continue; have.add(pid);
           const mo = { id: uid('m') + i, camp: campId, name: shortName(p), role: '', note: '', deleted: 0, personId: pid };
           await fs.setDoc(campDoc(t, 'members', mo.id), mo); out.push(mo);
         }
@@ -405,6 +411,7 @@ function dataChanged(first) {
   }, 40);
 }
 const live = r => String(r.deleted) !== '1';
+const dedupeMembers = a => { const seen = new Set(); return a.filter(m => { const k = m.personId ? 'p' + m.personId : 'i' + m.id; if (seen.has(k)) return false; seen.add(k); return true; }); };
 const byOrd = (a, b) => (parseFloat(a.order) || 0) - (parseFloat(b.order) || 0);
 function startCamp(id) {
   unsubs.forEach(u => u()); unsubs = [];
@@ -417,7 +424,7 @@ function startCamp(id) {
   const sub = (name, apply, q) => unsubs.push(fs.onSnapshot(q || campCol(t, name), snap => { apply(snap.docs.map(d => d.data())); dataChanged(firsts++ < 5); }, e => { UI.online = false; toast('⚠️ ' + errMsg(e)); renderHeader(); }));
   sub('schedule', a => { S.schedule = a.filter(live).sort(byOrd); });
   sub('plan', a => { S.plan = a.filter(live).sort(byOrd); });
-  sub('members', a => { S.members = a.filter(live); });
+  sub('members', a => { S.members = dedupeMembers(a.filter(live)); });
   sub('comments', a => { S.comments = a.filter(live); });
   sub('log', a => { S.log = a; }, fs.query(campCol(t, 'log'), fs.orderBy('time', 'desc'), fs.limit(200)));
 }
@@ -696,7 +703,7 @@ async function sendC(target, tid) {
   const el = document.getElementById(tid), text = el.value.trim(); if (!text) return toast('พิมพ์ข้อความก่อนนะครับ');
   const c = { id: uid('c'), target, text };
   const res = await api('addComment', c);
-  if (res && res.success) { S.comments.push(res.comment); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'ส่งไม่สำเร็จ') + ' — ข้อความยังอยู่ในช่อง');
+  if (res && res.success) { S.comments = S.comments.filter(x => x.id !== res.comment.id).concat(res.comment); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'ส่งไม่สำเร็จ') + ' — ข้อความยังอยู่ในช่อง');
 }
 async function resolveC(id, v) { const res = await api('resolveComment', { id, resolved: v }); if (res && res.success) { const c = S.comments.find(x => x.id === id); if (c) c.resolved = v ? 1 : 0; render(); refresh(); } else toast('⚠️ ไม่สำเร็จ'); }
 async function delC(id) { if (!confirm('ลบความเห็นนี้?')) return; const res = await api('deleteComment', { id }); if (res && res.success) { S.comments = S.comments.filter(x => x.id !== id); render(); } else toast('⚠️ ' + ((res && res.error) || 'ไม่สำเร็จ')); }
@@ -806,7 +813,7 @@ function vTeam() {
 async function addMember() {
   const name = document.getElementById('mName').value.trim(); if (!name) return toast('ใส่ชื่อก่อนนะครับ');
   const res = await api('saveMember', { member: { name, role: '', note: document.getElementById('mNote').value } });
-  if (res && res.success) { S.members.push(res.member); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ'));
+  if (res && res.success) { S.members = S.members.filter(x => x.id !== res.member.id).concat(res.member); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ'));
 }
 async function saveMem(id, oldName) {
   const name = document.getElementById('eName').value.trim(); if (!name) return toast('ใส่ชื่อก่อนนะครับ');
@@ -897,10 +904,12 @@ function renderCrewList() {
   const l = UI.people.filter(p => !have.has(p.id) && (!q || [p.name, p.nickname, p.school].join(' ').toLowerCase().includes(q)));
   document.getElementById('crewList').innerHTML = l.map(p => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-bottom:1px solid #eee;font-weight:400;color:#1f2937;margin:0;font-size:.9rem"><input type="checkbox" style="width:auto;margin-top:4px" ${UI.crewSel[p.id] ? 'checked' : ''} onchange="UI.crewSel['${esc(p.id)}']=this.checked"><span><b>${esc(p.name)}</b>${p.nickname ? ' (' + esc(p.nickname) + ')' : ''}<br><span style="color:#6b7280;font-size:.8rem">${esc(p.school)}</span></span></label>`).join('') || '<div style="color:#6b7280;padding:8px">ไม่มีรายชื่อที่เหลือให้เลือก</div>';
 }
+let crewBusy = false;
 async function addCrewSel() {
+  if (crewBusy) return; crewBusy = true; setTimeout(() => { crewBusy = false; }, 4000);
   const ids = Object.keys(UI.crewSel).filter(k => UI.crewSel[k]); if (!ids.length) return toast('ยังไม่ได้เลือกใคร');
-  const res = await api('addCrew', { personIds: ids });
-  if (res && res.success) { S.members = S.members.concat(res.members); closeModal('crewModal'); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'เพิ่มไม่สำเร็จ'));
+  const res = await api('addCrew', { personIds: ids }); crewBusy = false;
+  if (res && res.success) { S.members = dedupeMembers(S.members.filter(x => !res.members.some(n => n.id === x.id)).concat(res.members)); closeModal('crewModal'); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'เพิ่มไม่สำเร็จ'));
 }
 // ข้อมูลสำหรับทำหนังสือเชิญ
 function letterRows() {
