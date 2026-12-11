@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ED-OK Camp Planner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Sarabun', 'Segoe UI', Tahoma, sans-serif; background: #fbf6f1; color: #1f2937; font-size: 15px; line-height: 1.5; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  header { background: #7a1f12; color: #fff; padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 1.1rem; font-weight: 700; }
+  header .sub { font-size: .75rem; opacity: .75; }
+  .hr { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: .85rem; }
+  .hr select { background: #93291a; color: #fff; border: 1px solid #f08a3c; border-radius: 8px; padding: 6px 10px; max-width: 240px; }
+  .chip { background: #93291a; border: 1px solid #f08a3c; border-radius: 100px; padding: 5px 12px; cursor: pointer; color: #fff; }
+  .sync { font-size: .75rem; opacity: .85; }
+  .banner { background: #fef3c7; border-bottom: 1px solid #f59e0b; color: #78350f; padding: 8px 18px; font-size: .88rem; display: none; align-items: center; gap: 12px; }
+  .banner.show { display: flex; }
+  nav { background: #fff; border-bottom: 1px solid #d1d5db; display: flex; overflow-x: auto; padding: 0 12px; }
+  nav button { background: none; border: none; padding: 12px 16px; cursor: pointer; color: #6b7280; border-bottom: 3px solid transparent; white-space: nowrap; font-weight: 600; }
+  nav button.on { color: #7a1f12; border-bottom-color: #d9640f; }
+  .badge { background: #ef4444; color: #fff; border-radius: 100px; font-size: .7rem; padding: 1px 7px; margin-left: 4px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px; }
+  h2 { font-size: 1.15rem; color: #7a1f12; margin-bottom: 10px; }
+  .tip { background: #fff3e6; border: 1px solid #f5c9a0; color: #7a3a0a; border-radius: 10px; padding: 9px 14px; font-size: .85rem; margin-bottom: 14px; }
+  .btn { background: #d9640f; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-weight: 600; }
+  .btn:hover { background: #b4500a; }
+  .btn.alt { background: #e5e7eb; color: #1f2937; } .btn.alt:hover { background: #d1d5db; }
+  .btn.sm { padding: 4px 10px; font-size: .8rem; }
+  .btn.danger { background: #fee2e2; color: #991b1b; } .btn.danger:hover { background: #fecaca; }
+  .link { background: none; border: none; color: #b4500a; cursor: pointer; text-decoration: underline; padding: 2px 4px; font-size: .85rem; }
+  input, textarea, select { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; width: 100%; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid #f9c595; border-color: #d9640f; }
+  textarea { resize: vertical; min-height: 70px; }
+  .grid { display: grid; grid-template-columns: 150px 1.6fr 1fr 1.2fr 1.2fr 150px; gap: 10px; align-items: start; }
+  .gh { font-size: .75rem; font-weight: 700; color: #6b7280; padding: 0 12px 4px; }
+  .card { background: #fff; border: 1px solid #d1d5db; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .card.new { border-color: #f59e0b; box-shadow: 0 0 0 2px #fde68a; }
+  .cell { white-space: pre-wrap; word-break: break-word; min-height: 22px; }
+  .lbl { display: none; font-size: .72rem; font-weight: 700; color: #6b7280; }
+  .meta { font-size: .75rem; color: #6b7280; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+  .tag { background: #fef3c7; color: #92400e; border-radius: 100px; padding: 1px 9px; font-weight: 700; font-size: .72rem; }
+  .acts { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+  .cm { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; margin-top: 10px; }
+  .cmi { padding: 7px 0; border-bottom: 1px solid #e2e8f0; font-size: .9rem; }
+  .cmi:last-of-type { border-bottom: none; }
+  .cmi.done { opacity: .55; }
+  .cmi .by { font-weight: 700; } .cmi .at { color: #6b7280; font-size: .75rem; margin-left: 6px; }
+  .cmrow { display: flex; gap: 8px; margin-top: 8px; }
+  .planbody { white-space: pre-wrap; word-break: break-word; }
+  .feed { background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 9px 14px; margin-bottom: 6px; display: flex; gap: 10px; font-size: .9rem; }
+  .feed .t { color: #6b7280; min-width: 100px; font-size: .8rem; }
+  .feed.unseen { border-color: #f59e0b; background: #fffbeb; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal.show { display: flex; }
+  .mbox { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px; }
+  .mbox h3 { margin-bottom: 10px; color: #7a1f12; }
+  .mbox label { display: block; font-size: .8rem; font-weight: 700; color: #6b7280; margin: 10px 0 4px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #7a1f12; color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 99; max-width: 92vw; }
+  .ins { position: relative; height: 22px; margin: -5px 0 -3px; display: flex; align-items: center; justify-content: center; }
+  .ins::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px dashed #f0c9a6; opacity: .55; }
+  .insb { position: relative; background: #fff; border: 1px dashed #d9640f; color: #b4500a; border-radius: 100px; padding: 1px 14px; font-size: .78rem; font-weight: 700; cursor: pointer; opacity: .6; }
+  .ins:hover .insb, .insb:focus { opacity: 1; background: #fff3e6; } .ins:hover::before { opacity: 1; }
+  .dayh { display: flex; align-items: center; gap: 12px; background: #7a1f12; color: #fff; border-radius: 10px; padding: 8px 14px; margin: 18px 0 10px; font-weight: 700; }
+  .dayh .link { color: #fde7d0; margin-left: auto; }
+  .tsel { display: flex; align-items: center; gap: 3px; margin-bottom: 4px; font-size: .8rem; color: #6b7280; } .tsel select { width: auto; padding: 6px 4px; min-width: 52px; } .tsel .lb { width: 28px; }
+  .docp { background: #fff; border: 1px solid #d1d5db; border-radius: 12px; padding: 24px; }
+  .docp table { width: 100%; border-collapse: collapse; margin: 10px 0 20px; }
+  .docp th, .docp td { border: 1px solid #9ca3af; padding: 6px 8px; text-align: left; vertical-align: top; font-size: .9rem; white-space: pre-wrap; }
+  .docp th { background: #f8e3d3; }
+  table.lt { width: 100%; border-collapse: collapse; font-size: .9rem; } table.lt th, table.lt td { border: 1px solid #6b7280; padding: 5px 8px; text-align: left; vertical-align: top; } table.lt th { background: #f8e3d3; }
+  .dmyrow { position: relative; display: flex; gap: 6px; } .dmybtn { padding: 0 12px; font-size: 1.1rem; }
+  .dmyhid { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+  .dmyp { font-size: .78rem; color: #7a3a0a; min-height: 1.1em; margin-top: 2px; }
+  .docp h1 { font-size: 1.3rem; } .docp h3 { margin-top: 14px; color: #7a1f12; }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; gap: 6px; }
+    .gh { display: none; }
+    .lbl { display: block; }
+    .acts { justify-content: flex-start; }
+  }
+  @media print {
+    header, nav, .banner, .noprint, .toast, .modal { display: none !important; }
+    body { background: #fff; } main { padding: 0; max-width: none; } .docp { border: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div><h1 id="title">ED-OK Camp Planner</h1><div class="sub">พื้นที่วางแผนค่ายร่วมกัน</div></div>
+  <div class="hr">
+    <select id="campSel" onchange="switchCamp(this.value)" aria-label="เลือกค่าย"></select>
+    <button class="chip" onclick="openNewCamp()">+ ค่ายใหม่</button>
+    <button class="chip" onclick="openEditCamp()" title="แก้ชื่อ / วันที่ของค่ายนี้">✏️ วันที่/ชื่อค่าย</button>
+    <button class="chip" id="histBtn" onclick="importHistory()" style="display:none">📚 นำเข้าประวัติค่ายเก่า</button>
+    <button class="chip" id="admBtn" onclick="adminClick()">🔑 แอดมิน</button>
+    <button class="chip" id="meBtn" onclick="askName()">👤 ตั้งชื่อ</button>
+    <span class="sync" id="sync">กำลังโหลด…</span>
+  </div>
+</header>
+<div class="banner" id="banner"><span>มีการอัปเดตใหม่จากเพื่อนร่วมทีม</span><button class="btn sm" onclick="applyStale()">โหลดตอนนี้</button></div>
+<nav>
+  <button id="tab-schedule" onclick="showTab('schedule')">🗓️ กำหนดการ</button>
+  <button id="tab-team" onclick="showTab('team')">👥 ทีมงาน</button>
+  <button id="tab-people" onclick="showTab('people')" style="display:none">📇 แฟ้มทีมงาน ED-OK</button>
+  <button id="tab-feed" onclick="showTab('feed')">🔔 ความเคลื่อนไหว<span class="badge" id="feedBadge" style="display:none"></span></button>
+  <button id="tab-doc" onclick="showTab('doc')">🖨️ พิมพ์ / ส่งออก</button>
+</nav>
+<main id="main"></main>
+
+<div class="modal" id="nameModal"><div class="mbox">
+  <h3>คุณคือใคร?</h3>
+  <p style="font-size:.88rem;color:#6b7280">ชื่อนี้จะแสดงเมื่อคุณแก้ไขหรือแสดงความเห็น</p>
+  <label>ชื่อ / ชื่อเล่น</label><input id="nameIn" list="nameList" maxlength="40" placeholder="เช่น ครูโจ">
+  <datalist id="nameList"></datalist>
+  <div style="margin-top:14px;text-align:right"><button class="btn" onclick="saveName()">ตกลง</button></div>
+</div></div>
+<div class="modal" id="letterModal"><div style="background:#fff;border-radius:14px;width:100%;max-width:820px;max-height:94vh;overflow:auto">
+  <div id="letterCap" style="padding:22px 26px;background:#fff"></div>
+  <div style="border-top:1px solid #e5e7eb;padding:10px 16px;background:#fbf6f1">
+    <div id="letterWarn" style="font-size:.8rem;color:#78350f;margin-bottom:6px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-size:.8rem;color:#6b7280;flex:1">แคปเฉพาะกรอบขาวด้านบนส่งโรงเรียนได้เลย</span><button class="btn alt sm" onclick="copyLetter()">คัดลอกข้อความ</button><button class="btn alt sm" onclick="dlLetter()">⬇️ Word</button><button class="btn sm" onclick="closeModal('letterModal')">ปิด</button></div>
+  </div></div></div>
+<div class="modal" id="crewModal"><div class="mbox" style="max-width:520px">
+  <h3>เลือกทีมงานจากแฟ้ม ED-OK</h3>
+  <input id="crewQ" placeholder="ค้นหาชื่อ / โรงเรียน" oninput="renderCrewList()">
+  <div id="crewList" style="max-height:50vh;overflow:auto;margin-top:8px"></div>
+  <div style="margin-top:12px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('crewModal')">ปิด</button><button class="btn" onclick="addCrewSel()">เพิ่มเข้าค่ายนี้</button></div>
+</div></div>
+<div class="modal" id="personModal"><div class="mbox" style="max-width:520px">
+  <h3 id="pmTitle">ข้อมูลบุคคล</h3>
+  <input type="hidden" id="pmId">
+  <label>ชื่อ-สกุล (รวมคำนำหน้า)</label><input id="pmName">
+  <label>ชื่อเล่น (ถ้ามี)</label><input id="pmNick">
+  <label>ตำแหน่ง</label><input id="pmPos" list="posList" placeholder="เช่น ครู">
+  <datalist id="posList"><option value="ครู"><option value="รองผู้อำนวยการสถานศึกษา"><option value="ผู้อำนวยการสถานศึกษา"><option value="ครูผู้ช่วย"></datalist>
+  <label>วิทยฐานะ</label><input id="pmRank" list="rankList" placeholder="เช่น ครูชำนาญการ">
+  <datalist id="rankList"><option value="ครูผู้ช่วย"><option value="ครูชำนาญการ"><option value="ครูชำนาญการพิเศษ"><option value="ครูเชี่ยวชาญ"><option value="ครูเชี่ยวชาญพิเศษ"></datalist>
+  <label>โรงเรียน (พร้อมจังหวัด)</label><input id="pmSchool" placeholder="เช่น โรงเรียนวังกระแสวิทยาคม จ.นครพนม">
+  <label>เบอร์โทร</label><input id="pmPhone">
+  <label>หมายเหตุ</label><textarea id="pmNote" rows="2"></textarea>
+  <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('personModal')">ยกเลิก</button><button class="btn" onclick="savePersonUI()">บันทึก</button></div>
+</div></div>
+<div class="modal" id="passModal"><div class="mbox">
+  <h3>ใส่รหัสผ่านทีม</h3>
+  <label>รหัสผ่าน</label><input id="passIn" type="password" autocomplete="off">
+  <div id="passErr" style="color:#b91c1c;font-size:.85rem;margin-top:6px"></div>
+  <div style="margin-top:14px;display:flex;justify-content:space-between;gap:8px;align-items:center"><button class="link" onclick="setupTeam()" title="เฉพาะแอดมิน (ล็อกอิน Google) — ใช้ครั้งแรกหรือเมื่อต้องการเปลี่ยนรหัสทีม">ตั้งรหัสทีมใหม่ (แอดมิน)</button><button class="btn" onclick="savePass()">เข้าสู่ระบบ</button></div>
+</div></div>
+<div class="modal" id="campModal"><div class="mbox">
+  <h3 id="campTitle">สร้างค่ายใหม่</h3>
+  <label>ชื่อค่าย</label><input id="campName" maxlength="120">
+  <label>วันที่เริ่มค่าย</label><div class="dmyrow"><input id="campDate" class="dmy" inputmode="numeric" maxlength="10" oninput="dmyInput(this)"><button type="button" class="btn alt dmybtn" onclick="pickDate('campDate')" title="เลือกจากปฏิทิน">📅</button><input type="date" id="campDateC" class="dmyhid" tabindex="-1" aria-hidden="true" onchange="pickedDate('campDate')"></div><div class="dmyp" id="campDateP"></div>
+  <label>ถึงวันที่ <span style="font-weight:400">(ถ้าจัดหลายวัน · เว้นว่างได้)</span></label><div class="dmyrow"><input id="campEnd" class="dmy" inputmode="numeric" maxlength="10" oninput="dmyInput(this)"><button type="button" class="btn alt dmybtn" onclick="pickDate('campEnd')" title="เลือกจากปฏิทิน">📅</button><input type="date" id="campEndC" class="dmyhid" tabindex="-1" aria-hidden="true" onchange="pickedDate('campEnd')"></div><div class="dmyp" id="campEndP"></div>
+  <label>โรงเรียนที่จัดค่าย</label><input id="campSchool" maxlength="120">
+  <label>สถานที่จัดค่าย <span style="font-weight:400">(เว้นว่าง = จัดที่โรงเรียน · ถ้าไปจัดนอกสถานที่ ระบุที่นี่)</span></label><input id="campVenue" maxlength="160">
+  <label id="campCopyRow" style="display:flex;gap:8px;align-items:center;font-weight:400;color:#1f2937"><input id="campCopy" type="checkbox" style="width:auto" checked> คัดลอกกำหนดการและแผนจากค่ายที่เปิดอยู่เป็นแม่แบบ</label>
+  <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('campModal')">ยกเลิก</button><button class="btn" id="campOk" onclick="createCamp()">สร้าง</button></div>
+</div></div>
+
+<script>
+// ───────── Firebase (Firestore) ─────────
+// firebaseConfig ไม่ใช่ความลับ — ความปลอดภัยอยู่ที่ Security Rules (ดู firestore.rules)
+const FB_CONFIG = {
+  apiKey: "AIzaSyAPBoxlmM_Y4lnX-WlR5fU4CTkCtW2FxG8",
+  authDomain: "camp-planner-5ff3c.firebaseapp.com",
+  projectId: "camp-planner-5ff3c",
+  storageBucket: "camp-planner-5ff3c.firebasestorage.app",
+  messagingSenderId: "771315288760",
+  appId: "1:771315288760:web:d4bcb388b960e22e4c424d"
+};
+const FB_VER = '10.14.1';
+let FB = null, TID = '', unsubs = [], campUnsub = null;
+
+const LS = 'cp_';
+const ls = { get(k) { try { return localStorage.getItem(LS + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(LS + k, v); } catch (e) {} } };
+let S = { camps: [], camp: '', schedule: [], plan: [], members: [], comments: [], log: [] };
+let UI = { tab: 'schedule', edit: {}, drafts: {}, openC: {}, stale: false, online: false, loaded: false };
+let me = ls.get('name') || '', pass = ls.get('pass') || '';
+let campId = new URLSearchParams(location.search).get('camp') || ls.get('camp') || '';
+let seenMap = {}; try { seenMap = JSON.parse(ls.get('seen') || '{}'); } catch (e) {}
+let lastSeen = 0;
+let pollTimer = null, lastOk = null;
+
+const COLS = ['time', 'activity', 'owner', 'equipment', 'notes'];
+const COLNAME = { time: 'เวลา', activity: 'กิจกรรม', owner: 'ผู้รับผิดชอบ', equipment: 'อุปกรณ์', notes: 'หมายเหตุ' };
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fmt(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+function ms(ts) { const t = Date.parse(ts); return isNaN(t) ? 0 : t; }
+function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// ───────── API (Firestore) ─────────
+const nowIso = () => new Date().toISOString();
+const sha256 = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const clip = (v, n) => String(v == null ? '' : v).slice(0, n || 8000);
+function errMsg(e) { const c = e && e.code || ''; if (/permission-denied/.test(c)) return 'ไม่มีสิทธิ์ (ต้องเป็นแอดมิน หรือรหัสทีมไม่ถูกต้อง)'; if (/unavailable|network/.test(c)) return 'เชื่อมต่อไม่ได้'; return (e && e.message) || 'ผิดพลาด'; }
+async function fbInit() {
+  if (FB) return FB;
+  const base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
+  const [app, fs, au] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-firestore.js'), import(base + 'firebase-auth.js')]);
+  const a = app.initializeApp(FB_CONFIG);
+  let db; try { db = fs.initializeFirestore(a, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); } catch (e) { db = fs.getFirestore(a); }
+  const auth = au.getAuth(a);
+  FB = { app, fs, au, db, auth };
+  await new Promise(r => { const u = au.onAuthStateChanged(auth, () => { u(); r(); }); });
+  if (!auth.currentUser) await au.signInAnonymously(auth);
+  return FB;
+}
+const T = () => { const { fs, db } = FB; return { fs, db, doc: (...p) => fs.doc(db, 'teams', TID, ...p), col: (...p) => fs.collection(db, 'teams', TID, ...p) }; };
+const campDoc = (t, ...p) => t.doc('camps', campId, ...p), campCol = (t, name) => t.col('camps', campId, name);
+function logAdd(t, camp, action, target, summary) { return t.fs.setDoc(t.doc('camps', camp || campId, 'log', uid('l')), { id: uid('l'), camp: camp || campId, time: nowIso(), author: me, action, target: target || '', summary: clip(summary, 300) }).catch(() => {}); }
+const clean = o => { const r = {}; Object.keys(o).forEach(k => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
+const SCH_F = ['time', 'activity', 'owner', 'equipment', 'notes', 'day'], PLAN_F = ['title', 'body'];
+const nextOrder = table => (S[table] || []).reduce((m, r) => Math.max(m, parseFloat(r.order) || 0), 0) + 1;
+function shortName(p) { if (p.nickname) return p.nickname; return String(p.name).replace(/^(นางสาว|นาย|นาง|ว่าที่ร้อยตรี|ครู|ดร\.)\s*/, '').split(/\s+/)[0] || p.name; }
+const personObj = (p, id) => ({ id, name: clip(p.name, 80).trim(), nickname: clip(p.nickname, 40).trim(), position: clip(p.position, 80), rank: clip(p.rank, 80), school: clip(p.school, 160), phone: clip(p.phone, 30), note: clip(p.note, 300), deleted: 0 });
+
+async function api(action, body) {
+  body = body || {};
+  try {
+    await fbInit(); const t = T(), { fs } = t;
+    switch (action) {
+      case 'saveRow': {
+        const table = body.table, F = table === 'schedule' ? SCH_F : PLAN_F, row = body.row || {};
+        if (!campId) return { error: 'ยังไม่มีค่าย — กด "+ ค่ายใหม่" ก่อน' };
+        const ref = campDoc(t, table, row.id), label = table === 'schedule' ? 'กำหนดการ' : 'แผน';
+        const out = await fs.runTransaction(t.db, async tx => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) {
+            const o = { id: row.id, camp: campId, order: typeof row.order === 'number' ? row.order : nextOrder(table), updatedBy: me, updatedAt: nowIso(), version: 1, deleted: 0 };
+            F.forEach(k => { o[k] = clip(row[k]); }); tx.set(ref, o); return { row: o, add: true };
+          }
+          const cur = snap.data();
+          if (!body.force && Number(cur.version) !== Number(row.baseVersion)) return { conflict: true, current: cur };
+          const o = Object.assign({}, cur); F.forEach(k => { if (row[k] !== undefined) o[k] = clip(row[k]); });
+          if (typeof row.order === 'number') o.order = row.order;
+          o.updatedBy = me; o.updatedAt = nowIso(); o.version = (Number(cur.version) || 0) + 1; tx.set(ref, o); return { row: o };
+        });
+        if (out.conflict) return { conflict: true, current: out.current };
+        logAdd(t, campId, out.add ? 'add' : 'edit', table + ':' + out.row.id, (out.add ? 'เพิ่ม' : 'แก้') + label + ': ' + (out.row.activity || out.row.title || ''));
+        return { success: true, row: out.row };
+      }
+      case 'deleteRow': {
+        const ref = campDoc(t, body.table, body.id), snap = await fs.getDoc(ref); if (!snap.exists()) return { success: true };
+        const c = snap.data(); await fs.updateDoc(ref, { deleted: 1, updatedBy: me, updatedAt: nowIso(), version: (Number(c.version) || 0) + 1 });
+        logAdd(t, campId, 'delete', body.table + ':' + body.id, 'ลบ: ' + (c.activity || c.title || '')); return { success: true };
+      }
+      case 'reorder': {
+        const list = body.list || []; for (let i = 0; i < list.length; i += 400) { const wb = fs.writeBatch(t.db); list.slice(i, i + 400).forEach(it => wb.update(campDoc(t, body.table, it.id), { order: it.order })); await wb.commit(); }
+        return { success: true };
+      }
+      case 'addComment': {
+        const c = { id: body.id, camp: campId, target: body.target, author: me, text: clip(body.text).trim(), time: nowIso(), resolved: 0, deleted: 0 };
+        if (!c.text) return { error: 'ข้อความว่าง' };
+        await fs.setDoc(campDoc(t, 'comments', c.id), c); logAdd(t, campId, 'comment', c.target, 'ความเห็น: ' + c.text); return { success: true, comment: c };
+      }
+      case 'resolveComment': await fs.updateDoc(campDoc(t, 'comments', body.id), { resolved: body.resolved ? 1 : 0 }); return { success: true };
+      case 'deleteComment': await fs.updateDoc(campDoc(t, 'comments', body.id), { deleted: 1 }); return { success: true };
+      case 'addCamp': {
+        const name = clip(body.name, 120).trim(); if (!name) return { error: 'ต้องใส่ชื่อค่าย' };
+        const id = 'c' + Date.now().toString(36);
+        await fs.setDoc(t.doc('camps', id), { id, name, date: clip(body.date, 20), endDate: clip(body.endDate, 20), school: clip(body.school, 120), venue: clip(body.venue, 160), created: nowIso(), deleted: 0 });
+        if (body.copyFrom) {
+          let n = 0; const wb = fs.writeBatch(t.db);
+          for (const tb of ['schedule', 'plan', 'members']) {
+            const snap = await fs.getDocs(t.col('camps', body.copyFrom, tb));
+            snap.forEach(d => { const r = d.data(); if (String(r.deleted) === '1') return; const nid = uid(tb === 'schedule' ? 's' : tb === 'plan' ? 'p' : 'm') + (n++); wb.set(t.doc('camps', id, tb, nid), Object.assign({}, r, { id: nid, camp: id, updatedBy: me, updatedAt: nowIso(), version: 1, deleted: 0 })); });
+          }
+          await wb.commit();
+        }
+        logAdd(t, id, 'camp', '', 'สร้างค่าย: ' + name); return { success: true, id };
+      }
+      case 'updateCamp': {
+        const name = clip(body.name, 120).trim(); if (!name) return { error: 'ต้องใส่ชื่อค่าย' };
+        const ref = t.doc('camps', body.id), cur = (await fs.getDoc(ref)).data() || {};
+        const o = Object.assign({}, cur, { name, date: clip(body.date, 20), endDate: clip(body.endDate, 20), school: clip(body.school, 120).trim(), venue: clip(body.venue, 160).trim() });
+        await fs.setDoc(ref, o); logAdd(t, body.id, 'camp', body.id, 'แก้ค่าย: ' + name); return { success: true, camp: o };
+      }
+      case 'importCamps': {
+        let n = 0; const have = new Set(S.camps.map(c => c.name));
+        for (const c of (body.list || [])) { if (have.has(c.name)) continue; const id = 'h' + Date.now().toString(36) + n; await fs.setDoc(t.doc('camps', id), { id, name: c.name, date: c.date || '', endDate: '', school: '', venue: '', created: nowIso(), deleted: 0 }); n++; }
+        return { success: true, added: n };
+      }
+      case 'saveMember': {
+        const m = body.member || {}, name = clip(m.name, 60).trim(); if (!name) return { error: 'ต้องใส่ชื่อ' };
+        const o = { id: String(m.id || uid('m')), camp: campId, name, role: clip(m.role, 120), note: clip(m.note, 300), deleted: 0, personId: String(m.personId || '').slice(0, 40) };
+        await fs.setDoc(campDoc(t, 'members', o.id), o); logAdd(t, campId, 'member', o.id, (m.id ? 'แก้ทีมงาน: ' : 'เพิ่มทีมงาน: ') + name); return { success: true, member: o };
+      }
+      case 'deleteMember': await fs.updateDoc(campDoc(t, 'members', body.id), { deleted: 1 }); return { success: true };
+      case 'getPeople': { const snap = await fs.getDocs(fs.collection(t.db, 'people')); const people = []; snap.forEach(d => { const p = d.data(); if (String(p.deleted) !== '1') people.push(p); }); return { success: true, people }; }
+      case 'savePerson': {
+        const p = body.person || {}; if (!clip(p.name).trim()) return { error: 'ต้องใส่ชื่อ-สกุล' };
+        const o = personObj(p, String(p.id || uid('u'))); await fs.setDoc(fs.doc(t.db, 'people', o.id), o); return { success: true, person: o };
+      }
+      case 'deletePerson': await fs.updateDoc(fs.doc(t.db, 'people', body.id), { deleted: 1 }); return { success: true };
+      case 'importPeople': {
+        const list = (body.rows || []).slice(0, 300), snap = await fs.getDocs(fs.collection(t.db, 'people')), byName = {};
+        snap.forEach(d => { const p = d.data(); if (String(p.deleted) !== '1') byName[p.name] = p; });
+        const campByName = {}; S.camps.forEach(c => { campByName[c.name] = c.id; });
+        const memCache = {}; const memOf = async cid => memCache[cid] || (memCache[cid] = (await fs.getDocs(t.col('camps', cid, 'members'))).docs.map(d => d.data()).filter(m => String(m.deleted) !== '1'));
+        let added = 0, linked = 0, skipped = 0;
+        for (const r of list) {
+          const name = clip(r.name).trim(); if (!name) continue; let p = byName[name];
+          if (p) skipped++; else { p = personObj(r, uid('u') + added); await fs.setDoc(fs.doc(t.db, 'people', p.id), p); byName[name] = p; added++; }
+          for (const cn of String(r.camps || '').split(/[;,|]/).map(x => x.trim()).filter(Boolean)) {
+            const cid = campByName[cn]; if (!cid) continue; const mem = await memOf(cid); if (mem.some(m => m.personId === p.id)) continue;
+            const mo = { id: uid('m') + linked, camp: cid, name: shortName(p), role: '', note: '', deleted: 0, personId: p.id };
+            await fs.setDoc(t.doc('camps', cid, 'members', mo.id), mo); mem.push(mo); linked++;
+          }
+        }
+        return { success: true, added, skipped, linked };
+      }
+      case 'addCrew': {
+        const psnap = await fs.getDocs(fs.collection(t.db, 'people')), people = {}; psnap.forEach(d => { people[d.id] = d.data(); });
+        const out = [];
+        for (const [i, pid] of (body.personIds || []).entries()) {
+          const p = people[pid]; if (!p || String(p.deleted) === '1' || S.members.some(m => m.personId === pid)) continue;
+          const mo = { id: uid('m') + i, camp: campId, name: shortName(p), role: '', note: '', deleted: 0, personId: pid };
+          await fs.setDoc(campDoc(t, 'members', mo.id), mo); out.push(mo);
+        }
+        return { success: true, members: out };
+      }
+    }
+    return { error: 'unknown action ' + action };
+  } catch (e) { console.error(action, e); return { error: errMsg(e), network: /unavailable|network/.test(e && e.code || '') }; }
+}
+
+// ───────── รหัสผ่านทีม (ใช้เป็นพาธข้อมูล) ─────────
+async function teamExists(p) {
+  await fbInit(); const tid = await sha256(p);
+  try { const s = await FB.fs.getDoc(FB.fs.doc(FB.db, 'teams', tid, 'meta', 'info')); return s.exists() ? tid : ''; } catch (e) { return ''; }
+}
+function askPass(wrong) {
+  return new Promise(resolve => {
+    document.getElementById('passErr').textContent = wrong ? 'รหัสไม่ถูกต้อง' : '';
+    openModal('passModal'); window._passResolve = resolve;
+  });
+}
+async function savePass() {
+  const v = document.getElementById('passIn').value; if (!v) return;
+  const tid = await teamExists(v);
+  if (!tid) { document.getElementById('passErr').textContent = 'รหัสไม่ถูกต้อง'; return; }
+  pass = v; TID = tid; ls.set('pass', v); closeModal('passModal');
+  if (window._passResolve) { window._passResolve(true); window._passResolve = null; }
+}
+// แอดมินสร้างทีมใหม่ (ตั้งรหัสทีม) — ต้องล็อกอิน Google ที่อยู่ใน admins
+async function setupTeam() {
+  const v = document.getElementById('passIn').value;
+  if (v.length < 8) { document.getElementById('passErr').textContent = 'รหัสทีมใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร'; return; }
+  if (!(await googleAdmin())) { document.getElementById('passErr').textContent = 'ต้องล็อกอิน Google ที่เป็นแอดมินก่อน'; return; }
+  if (!confirm('สร้างทีมใหม่ด้วยรหัสที่พิมพ์ไว้?\n(ข้อมูลค่ายจะเริ่มว่าง — รหัสนี้คือกุญแจเข้าข้อมูลทั้งหมด จดไว้ให้ดี)')) return;
+  try {
+    const tid = await sha256(v);
+    await FB.fs.setDoc(FB.fs.doc(FB.db, 'teams', tid, 'meta', 'info'), { createdAt: nowIso(), by: me || '' });
+    document.getElementById('passErr').textContent = ''; await savePass();
+  } catch (e) { document.getElementById('passErr').textContent = errMsg(e); }
+}
+// ───────── แอดมิน (Google) ─────────
+async function googleAdmin() {
+  await fbInit(); const { au, auth, fs, db } = FB;
+  try {
+    let u = auth.currentUser;
+    if (!u || u.isAnonymous) { await au.signInWithPopup(auth, new au.GoogleAuthProvider()); u = auth.currentUser; }
+    const s = await fs.getDoc(fs.doc(db, 'admins', u.email));
+    if (s.exists()) return true;
+    toast('อีเมล ' + u.email + ' ไม่ได้อยู่ในรายชื่อแอดมิน'); await au.signOut(auth); await au.signInAnonymously(auth); return false;
+  } catch (e) { toast('⚠️ ล็อกอินไม่สำเร็จ: ' + errMsg(e)); return false; }
+}
+
+// ───────── name ─────────
+function askName() {
+  const names = new Set();
+  [].concat(S.schedule, S.plan).forEach(r => r.updatedBy && names.add(r.updatedBy));
+  S.comments.forEach(c => c.author && names.add(c.author));
+  (S.members || []).forEach(m => names.add(m.name));
+  document.getElementById('nameList').innerHTML = [...names].filter(n => n !== 'ระบบ').map(n => `<option value="${esc(n)}">`).join('');
+  document.getElementById('nameIn').value = me; openModal('nameModal');
+}
+function saveName() {
+  const v = document.getElementById('nameIn').value.trim().slice(0, 40);
+  if (!v) return toast('ใส่ชื่อก่อนนะครับ');
+  me = v; ls.set('name', me); closeModal('nameModal'); renderHeader(); render();
+}
+function needName() { if (!me) { askName(); return true; } return false; }
+
+// ───────── load / poll ─────────
+function busy() {
+  const a = document.activeElement;
+  return Object.keys(UI.edit).length > 0 || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('main'));
+}
+let dcTimer = null;
+function dataChanged(first) {
+  UI.online = true; lastOk = new Date();
+  Object.keys(UI.drafts).forEach(k => { const d = UI.drafts[k]; if (d.isNew && !S[d.table].some(x => x.id === d.row.id)) S[d.table].push(d.row); });
+  clearTimeout(dcTimer); dcTimer = setTimeout(() => {
+    if (busy() && UI.loaded && !first) { UI.stale = true; document.getElementById('banner').classList.add('show'); }
+    else { UI.stale = false; document.getElementById('banner').classList.remove('show'); UI.loaded = true; render(); }
+    renderHeader();
+  }, 40);
+}
+const live = r => String(r.deleted) !== '1';
+const byOrd = (a, b) => (parseFloat(a.order) || 0) - (parseFloat(b.order) || 0);
+function startCamp(id) {
+  unsubs.forEach(u => u()); unsubs = [];
+  campId = id; S.camp = id; ls.set('camp', id);
+  S.schedule = []; S.plan = []; S.members = []; S.comments = []; S.log = [];
+  if (!id) { UI.loaded = true; render(); renderHeader(); return; }
+  if (seenMap[id] === undefined) { seenMap[id] = Date.now(); ls.set('seen', JSON.stringify(seenMap)); }
+  lastSeen = seenMap[id]; UI._seenCamp = id;
+  const t = T(), { fs } = t; let firsts = 0;
+  const sub = (name, apply, q) => unsubs.push(fs.onSnapshot(q || campCol(t, name), snap => { apply(snap.docs.map(d => d.data())); dataChanged(firsts++ < 5); }, e => { UI.online = false; toast('⚠️ ' + errMsg(e)); renderHeader(); }));
+  sub('schedule', a => { S.schedule = a.filter(live).sort(byOrd); });
+  sub('plan', a => { S.plan = a.filter(live).sort(byOrd); });
+  sub('members', a => { S.members = a.filter(live); });
+  sub('comments', a => { S.comments = a.filter(live); });
+  sub('log', a => { S.log = a; }, fs.query(campCol(t, 'log'), fs.orderBy('time', 'desc'), fs.limit(200)));
+}
+function startTeam() {
+  const t = T(), { fs } = t;
+  fs.onSnapshot(t.col('camps'), snap => {
+    S.camps = snap.docs.map(d => d.data()).filter(live).sort((a, b) => String(a.created).localeCompare(String(b.created)));
+    const ok = S.camps.some(c => c.id === campId);
+    if (!ok) campId = S.camps.length ? S.camps[S.camps.length - 1].id : '';
+    if (S.camp !== campId || !UI._started) { UI._started = true; startCamp(campId); } else { renderHeader(); render(); }
+    updHistBtn();
+  }, e => { toast('⚠️ ' + errMsg(e)); });
+}
+function refresh(manual) { if (manual) { UI.stale = false; document.getElementById('banner').classList.remove('show'); render(); renderHeader(); } return Promise.resolve(); }
+function applyStale() { UI.stale = false; document.getElementById('banner').classList.remove('show'); render(); }
+function switchCamp(id) { UI.edit = {}; UI.drafts = {}; UI.openC = {}; S.schedule = S.schedule.filter(r => !r._new); history.replaceState(null, '', '?camp=' + encodeURIComponent(id)); startCamp(id); }
+
+// ───────── header / tabs ─────────
+function renderHeader() {
+  try { updHistBtn(); } catch (e) {}
+  const cur = S.camps.find(c => c.id === S.camp);
+  document.getElementById('tab-people').style.display = UI.admin ? '' : 'none';
+  { const sb = document.querySelector('header .sub'); if (sb) sb.textContent = 'พื้นที่วางแผนค่ายร่วมกัน · ' + (cur && cur.date ? rangeTh(cur) + (nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : '') : 'กำหนดการ') + (campPlace(cur) ? ' · ' + campPlace(cur) : ''); }
+  document.getElementById('admBtn').textContent = UI.admin ? '🔑 แอดมิน ✓' : '🔑 แอดมิน';
+  document.title = (cur ? cur.name + ' · ' : '') + 'ED-OK Camp Planner';
+  const sel = document.getElementById('campSel');
+  sel.innerHTML = S.camps.map(c => `<option value="${esc(c.id)}" ${c.id === S.camp ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  document.getElementById('meBtn').textContent = '👤 ' + (me || 'ตั้งชื่อ');
+  document.getElementById('sync').textContent = UI.online ? '● ซิงค์ล่าสุด ' + lastOk.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '○ ออฟไลน์ (แสดงข้อมูลที่เคยโหลด)';
+  const n = unseenLog().length; const b = document.getElementById('feedBadge'); b.style.display = n ? 'inline' : 'none'; b.textContent = n;
+}
+function showTab(t) {
+  if (busy() && !confirm('มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการสลับแท็บและทิ้งการแก้ไขหรือไม่?')) return;
+  UI.edit = {}; UI.drafts = {}; S.schedule = S.schedule.filter(r => !r._new); S.plan = S.plan.filter(r => !r._new);
+  UI.tab = t; render();
+}
+function unseenLog() { return (S.log || []).filter(l => ms(l.time) > lastSeen && l.author !== me); }
+function markSeen() { lastSeen = Date.now(); seenMap[campId] = lastSeen; ls.set('seen', JSON.stringify(seenMap)); render(); renderHeader(); }
+function snippet(c) { return (c.time !== undefined ? [c.time, c.activity, c.owner, c.equipment, c.notes] : [c.title, (c.body || '').slice(0, 200)]).filter(Boolean).join(' | '); }
+
+// ───────── render ─────────
+function render() {
+  ['schedule', 'team', 'people', 'feed', 'doc'].forEach(t => document.getElementById('tab-' + t).classList.toggle('on', UI.tab === t));
+  const m = document.getElementById('main');
+  if (!UI.loaded) { m.innerHTML = '<p style="color:#6b7280">กำลังโหลด…</p>'; return; }
+  m.innerHTML = UI.tab === 'schedule' ? vSchedule() : UI.tab === 'team' ? vTeam() : UI.tab === 'people' ? vPeople() : UI.tab === 'feed' ? vFeed() : vDoc();
+}
+function isFresh(r) { return ms(r.updatedAt) > lastSeen && r.updatedBy && r.updatedBy !== me && r.updatedBy !== 'ระบบ'; }
+function cmtsOf(target) { return S.comments.filter(c => c.target === target); }
+function cmtBtn(target) {
+  const list = cmtsOf(target), open = list.filter(c => String(c.resolved) !== '1').length, fresh = list.filter(c => ms(c.time) > lastSeen && c.author !== me).length;
+  return `<button class="btn alt sm" onclick="toggleC('${esc(target)}')">💬 ${list.length ? list.length : ''}${open ? ' (เปิด ' + open + ')' : ''}${fresh ? ' <span class="badge">ใหม่ ' + fresh + '</span>' : ''}</button>`;
+}
+function cmtPanel(target) {
+  if (!UI.openC[target]) return '';
+  const list = cmtsOf(target).sort((a, b) => ms(a.time) - ms(b.time));
+  const items = list.map(c => {
+    const done = String(c.resolved) === '1';
+    return `<div class="cmi ${done ? 'done' : ''}"><span class="by">${esc(c.author)}</span><span class="at">${fmt(c.time)}${ms(c.time) > lastSeen && c.author !== me ? ' · <span class="tag">ใหม่</span>' : ''}</span>
+      <div style="white-space:pre-wrap">${esc(c.text)}</div>
+      <button class="link" onclick="resolveC('${esc(c.id)}',${done ? 'false' : 'true'})">${done ? 'เปิดประเด็นอีกครั้ง' : '✓ ปิดประเด็น'}</button>${c.author === me ? `<button class="link" onclick="delC('${esc(c.id)}')">ลบ</button>` : ''}</div>`;
+  }).join('') || '<div style="color:#6b7280;font-size:.85rem">ยังไม่มีความเห็น</div>';
+  const tid = 'ci-' + target.replace(/[^a-zA-Z0-9]/g, '_');
+  return `<div class="cm">${items}<div class="cmrow"><textarea id="${tid}" rows="2" placeholder="เสนอแนะ / ถามข้อสงสัย…" style="min-height:44px"></textarea><button class="btn" onclick="sendC('${esc(target)}','${tid}')">ส่ง</button></div></div>`;
+}
+
+// ───────── วัน / เวลา ─────────
+function campPlace(c) { c = c || {}; const a = []; if (c.school) a.push(c.school); if (c.venue) a.push('สถานที่: ' + c.venue); return a.join(' · '); }
+function curCamp() { return S.camps.find(c => c.id === S.camp) || {}; }
+function dayCount() { return nDays(curCamp()); }
+function dayOf(r) { const n = dayCount(); let d = parseInt(r.day, 10); if (!(d >= 1)) d = 1; return Math.min(d, n); }
+function sortSch() { S.schedule.sort((a, b) => (dayOf(a) - dayOf(b)) || ((parseFloat(a.order) || 0) - (parseFloat(b.order) || 0))); }
+function dayIso(d) { const c = curCamp(); if (!c.date) return ''; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(c.date); if (!m) return ''; const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + d - 1)); return t.toISOString().slice(0, 10); }
+function dayLabel(d) { const iso = dayIso(d); return 'วันที่ ' + d + (iso ? ' · ' + thDate(iso) : ''); }
+function parseTime(str) {
+  const m = /^\s*(\d{1,2})[:.](\d{2})\s*(?:[–—-]|ถึง)?\s*(?:(\d{1,2})[:.](\d{2}))?\s*(?:น\.?)?\s*$/.exec(str || '');
+  if (!m) return { ok: !String(str || '').trim(), sh: '', sm: '', eh: '', em: '' };
+  const z = x => String(x).padStart(2, '0');
+  return { ok: true, sh: z(m[1]), sm: m[2], eh: m[3] !== undefined ? z(m[3]) : '', em: m[4] || '' };
+}
+function timeSelects(key, t) {
+  const hrs = ['<option value="">--</option>'].concat(Array.from({ length: 24 }, (_, i) => { const v = String(i).padStart(2, '0'); return v; }).map(v => v));
+  const H = sel => '<option value="">--</option>' + Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map(v => `<option ${v === sel ? 'selected' : ''}>${v}</option>`).join('');
+  const M = sel => { const base = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0')); if (sel && !base.includes(sel)) { base.push(sel); base.sort(); } return base.map(v => `<option ${v === (sel || '00') ? 'selected' : ''}>${v}</option>`).join(''); };
+  return `<div class="tsel"><span class="lb">เริ่ม</span><select id="f-${key}-sh">${H(t.sh)}</select>:<select id="f-${key}-sm">${M(t.sm)}</select></div>
+    <div class="tsel"><span class="lb">ถึง</span><select id="f-${key}-eh">${H(t.eh)}</select>:<select id="f-${key}-em">${M(t.em)}</select></div>`;
+}
+function composeTime(key, d) {
+  const g = id => { const el = document.getElementById('f-' + key + '-' + id); return el ? el.value : ''; };
+  const sh = g('sh'), sm = g('sm') || '00', eh = g('eh'), em = g('em') || '00';
+  if (!sh) return (d.rawTime && !d.rawOk) ? d.rawTime : '';
+  return sh + ':' + sm + (eh ? '–' + eh + ':' + em : '');
+}
+function newSchDraft(r, day, pos, startHint) {
+  const key = 'schedule' + r.id, t = parseTime(r.time);
+  const vals = { time: r.time || '', activity: r.activity || '', owner: r.owner || '', equipment: r.equipment || '', notes: r.notes || '', day: String(day) };
+  UI.edit[key] = true;
+  UI.drafts[key] = { table: 'schedule', row: r, vals, base: r.version, isNew: !!r._new, pos, oldDay: String(day), t: startHint ? Object.assign({ sh: '', sm: '', eh: '', em: '' }, startHint) : t, rawTime: r.time || '', rawOk: t.ok };
+}
+
+function vSchedule() {
+  if (!S.camp) return '<h2>กำหนดการ</h2><div class="tip">ยังไม่มีค่ายในระบบ — กดปุ่ม <b>+ ค่ายใหม่</b> ด้านบนเพื่อเริ่มสร้างค่ายแรก</div>';
+  sortSch();
+  const rows = S.schedule, N = dayCount();
+  let h = `<h2>กำหนดการ</h2><div class="tip">กด "แก้ไข" ที่แถวเพื่อปรับ แล้วกด "บันทึก" — ทุกคนจะเห็นทันทีที่รีเฟรช (ทุก 20 วินาที) · กดปุ่ม <b>＋ แทรกตรงนี้</b> ระหว่างรายการเพื่อเพิ่มกลางตาราง · ใช้ 💬 เพื่อเสนอแนะโดยไม่แก้ของเดิม · ป้าย <span class="tag">ใหม่</span> = มีคนอื่นแก้หลังจากที่คุณเข้ามาครั้งล่าสุด</div>
+  <div class="grid gh">${COLS.map(c => `<div>${COLNAME[c]}</div>`).join('')}<div></div></div>`;
+  const rowHtml = (r, i, dayRows, di) => {
+    const key = 'schedule' + r.id, ed = UI.edit[key], d = UI.drafts[key];
+    const tgt = 'schedule:' + r.id;
+    if (ed) {
+      const dayPick = N > 1 ? `<div class="tsel"><span class="lb" style="width:auto">วัน</span><select id="f-${key}-day">${Array.from({ length: N }, (_, k) => `<option value="${k + 1}" ${String(k + 1) === String(d.vals.day) ? 'selected' : ''}>${esc(dayLabel(k + 1))}</option>`).join('')}</select></div>` : '';
+      const note = d.rawTime && !d.rawOk ? `<div style="font-size:.72rem;color:#b45309">เวลาเดิม: ${esc(d.rawTime)} (เลือกเวลาใหม่เพื่อแทนที่)</div>` : '';
+      return `<div class="card ${r._new ? 'new' : ''}"><div class="grid">${COLS.map(c => c === 'time' ? `<div><div class="lbl">${COLNAME[c]}</div>${dayPick}${timeSelects(key, d.t)}${note}</div>` : `<div><div class="lbl">${COLNAME[c]}</div>${c === 'notes' || c === 'equipment' || c === 'activity' ? `<textarea id="f-${key}-${c}" rows="2">${esc(d.vals[c])}</textarea>` : `<input id="f-${key}-${c}" value="${esc(d.vals[c])}" placeholder="${c === 'owner' ? 'กดเลือกชื่อด้านล่าง หรือพิมพ์เอง' : ''}">${c === 'owner' ? ownerChips(key) : ''}`}</div>`).join('')}
+        <div class="acts"><button class="btn sm" onclick="saveRow('schedule','${esc(r.id)}')">💾 บันทึก</button><button class="btn alt sm" onclick="cancelEdit('schedule','${esc(r.id)}')">ยกเลิก</button></div></div></div>`;
+    }
+    return `<div class="card ${isFresh(r) ? 'new' : ''}"><div class="grid">${COLS.map(c => `<div><div class="lbl">${COLNAME[c]}</div><div class="cell" ${c === 'activity' ? 'style="font-weight:700"' : ''}>${esc(r[c]) || '<span style="color:#9ca3af">–</span>'}</div></div>`).join('')}
+        <div class="acts"><button class="btn alt sm" onclick="startEdit('schedule','${esc(r.id)}')">✏️ แก้ไข</button>${cmtBtn(tgt)}<button class="btn alt sm" onclick="move('schedule','${esc(r.id)}',-1)" ${i === 0 ? 'disabled' : ''} aria-label="เลื่อนขึ้น">↑</button><button class="btn alt sm" onclick="move('schedule','${esc(r.id)}',1)" ${i === dayRows.length - 1 ? 'disabled' : ''} aria-label="เลื่อนลง">↓</button><button class="btn danger sm" onclick="delRow('schedule','${esc(r.id)}')" aria-label="ลบ">🗑️</button></div></div>
+        <div class="meta">${isFresh(r) ? '<span class="tag">ใหม่</span>' : ''}แก้ล่าสุดโดย ${esc(r.updatedBy)} · ${fmt(r.updatedAt)}</div>${cmtPanel(tgt)}</div>`;
+  };
+  const slot = (afterId, day) => `<div class="ins"><button class="insb" onclick="insertAt(${afterId ? "'" + esc(afterId) + "'" : 'null'},${day})">＋ แทรกตรงนี้</button></div>`;
+  for (let day = 1; day <= N; day++) {
+    const dr = rows.filter(r => dayOf(r) === day);
+    if (N > 1) h += `<div class="dayh">📅 ${esc(dayLabel(day))}${dr.length ? '' : ' <span style="font-weight:400;opacity:.8">· ยังไม่มีรายการ</span>'}${dr.length ? '' : `<button class="link" onclick="insertAt(null,${day})">＋ เพิ่มรายการวันนี้</button>`}</div>`;
+    if (dr.length) h += slot(null, day);
+    dr.forEach((r, i) => { h += rowHtml(r, i, dr, day); if (i < dr.length - 1) h += slot(r.id, day); });
+  }
+  h += `<button class="btn" style="margin-top:10px" onclick="addRow('schedule')">+ เพิ่มรายการท้ายตาราง</button>`;
+  return h;
+}
+
+function vFeed() {
+  const un = unseenLog();
+  let h = `<h2>ความเคลื่อนไหวล่าสุด</h2><div class="tip" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span>${un.length ? 'มี ' + un.length + ' รายการใหม่ตั้งแต่ครั้งที่แล้ว' : 'ไม่มีรายการใหม่'}</span><button class="btn sm" onclick="markSeen()">ทำเครื่องหมายว่าอ่านทั้งหมด</button></div>`;
+  const icon = { add: '➕', edit: '✏️', delete: '🗑️', comment: '💬', resolve: '✓', camp: '🏕️' };
+  (S.log || []).forEach(l => { h += `<div class="feed ${ms(l.time) > lastSeen && l.author !== me ? 'unseen' : ''}"><div class="t">${fmt(l.time)}</div><div>${icon[l.action] || '•'} <b>${esc(l.author)}</b> · ${esc(l.summary)}</div></div>`; });
+  return h || '<p>ยังไม่มีความเคลื่อนไหว</p>';
+}
+
+function docParts() {
+  const cur = S.camps.find(c => c.id === S.camp) || {};
+  sortSch(); const multi = dayCount() > 1;
+  const sch = `<table><tr>${multi ? '<th>วัน</th>' : ''}${COLS.map(c => `<th>${COLNAME[c]}</th>`).join('')}</tr>${S.schedule.map(r => `<tr>${multi ? `<td>${esc(dayLabel(dayOf(r)))}</td>` : ''}${COLS.map(c => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</table>`;
+  let pl = '';
+  pl += teamHtml();
+  return { cur, sch, pl };
+}
+function teamHtml() { const m = S.members || []; return m.length ? `<h3>ทีมงาน</h3><table><tr><th>ชื่อ</th><th>ติดต่อ</th></tr>${m.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.note)}</td></tr>`).join('')}</table>` : ''; }
+function vDoc() {
+  const { cur, sch, pl } = docParts();
+  return `<div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button><button class="btn alt" onclick="dlWord()">⬇️ ดาวน์โหลด Word (.doc)</button><button class="btn alt" onclick="copyText()">📋 คัดลอกเป็นข้อความ</button></div>
+  <div class="docp"><h1>${esc(cur.name || '')}</h1><div style="color:#6b7280">${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</div>${campPlace(cur) ? `<div style="color:#6b7280">${esc(campPlace(cur))}</div>` : ''}<h3>กำหนดการ</h3>${sch}${pl}</div>`;
+}
+function dlWord() {
+  const { cur, sch, pl } = docParts();
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Tahoma;font-size:12pt} table{border-collapse:collapse;width:100%} td,th{border:1px solid #666;padding:4px;vertical-align:top} th{background:#f8e3d3}</style></head><body><h1>${esc(cur.name || '')}</h1><p>${esc(rangeTh(cur))}${nDays(cur) > 1 ? ' (' + nDays(cur) + ' วัน)' : ''}</p><h2>กำหนดการ</h2>${sch}${pl.replace(/white-space:pre-wrap/g, '')}</body></html>`;
+  const blob = new Blob(['﻿', html], { type: 'application/msword' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (cur.name || 'camp') + '.doc'; document.body.appendChild(a); a.click(); a.remove();
+}
+function copyText() {
+  const cur = S.camps.find(c => c.id === S.camp) || {};
+  let t = (cur.name || '') + ' ' + rangeTh(cur) + (campPlace(cur) ? '\n' + campPlace(cur) : '') + '\n\nกำหนดการ\n' + (sortSch(), S.schedule).map(r => (dayCount() > 1 ? ['วันที่ ' + dayOf(r)] : []).concat(COLS.map(c => r[c])).filter(Boolean).join(' | ')).join('\n');
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ ลองเลือกข้อความเอง'));
+}
+
+// ───────── editing ─────────
+function findRow(table, id) { return S[table].find(r => r.id === id); }
+function startEdit(table, id) {
+  if (needName()) return;
+  const r = findRow(table, id), key = table + id, fields = table === 'schedule' ? COLS : ['title', 'body'];
+  if (table === 'schedule') { newSchDraft(r, dayOf(r), undefined); UI.drafts[key].base = r.version; UI.drafts[key].isNew = !!r._new; render(); return; }
+  UI.edit[key] = true; UI.drafts[key] = { table, row: r, vals: Object.fromEntries(fields.map(f => [f, r[f] || ''])), base: r.version, isNew: !!r._new };
+  render();
+}
+function insertAt(afterId, day) {
+  if (needName()) return;
+  if (!S.camp) return toast('ยังไม่มีค่าย — กด "+ ค่ายใหม่" ก่อน');
+  sortSch();
+  const rows = S.schedule, id = uid('s');
+  let pos, hint = null;
+  if (afterId) {
+    const i = rows.findIndex(r => r.id === afterId), prev = rows[i], next = rows[i + 1];
+    day = dayOf(prev); const po = parseFloat(prev.order) || 0;
+    pos = next && dayOf(next) === day ? ((po + (parseFloat(next.order) || po + 1)) / 2) : po + 0.5;
+    const pt = parseTime(prev.time); if (pt.sh) hint = pt.eh ? { sh: pt.eh, sm: pt.em } : { sh: pt.sh, sm: pt.sm };
+  } else {
+    const dr = rows.filter(r => dayOf(r) === day);
+    pos = dr.length ? (parseFloat(dr[0].order) || 1) - 0.5 : rows.filter(r => dayOf(r) < day).reduce((m, r) => Math.max(m, parseFloat(r.order) || 0), 0) + 0.5;
+  }
+  const r = { id, camp: S.camp, order: pos, day: String(day), time: '', activity: '', owner: '', equipment: '', notes: '', title: '', body: '', version: 0, _new: true };
+  S.schedule.push(r);
+  newSchDraft(r, day, pos, hint);
+  render();
+  const el = document.getElementById('f-schedule' + id + '-activity'); if (el) { el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+}
+function addRow(table) {
+  if (needName()) return;
+  if (table === 'schedule') { sortSch(); const last = S.schedule.filter(r => !r._new).pop(); return last ? insertAt(last.id, dayOf(last)) : insertAt(null, 1); }
+  const id = uid(table === 'schedule' ? 's' : 'p');
+  const r = { id, camp: S.camp, order: 9999, time: '', activity: '', owner: '', equipment: '', notes: '', title: '', body: '', version: 0, _new: true };
+  S[table].push(r);
+  const key = table + id, fields = table === 'schedule' ? COLS : ['title', 'body'];
+  UI.edit[key] = true; UI.drafts[key] = { table, row: r, vals: Object.fromEntries(fields.map(f => [f, ''])), isNew: true };
+  render();
+  const el = document.getElementById('f-' + key + '-' + fields[table === 'schedule' ? 1 : 0]); if (el) el.focus();
+}
+function cancelEdit(table, id) {
+  const key = table + id;
+  if (UI.drafts[key] && UI.drafts[key].isNew) S[table] = S[table].filter(r => r.id !== id);
+  delete UI.edit[key]; delete UI.drafts[key];
+  if (UI.stale) applyStale(); else render();
+}
+async function saveRow(table, id, force) {
+  const key = table + id, d = UI.drafts[key]; if (!d) return;
+  const fields = table === 'schedule' ? COLS : ['title', 'body'];
+  const vals = {}; fields.forEach(f => { const el = document.getElementById('f-' + key + '-' + f); vals[f] = el ? el.value : d.vals[f]; });
+  if (table === 'schedule') { vals.time = composeTime(key, d); const de = document.getElementById('f-' + key + '-day'); vals.day = de ? de.value : (d.vals.day || '1'); }
+  if (table === 'schedule' && !vals.activity.trim() && !vals.time.trim()) return toast('ใส่เวลาหรือกิจกรรมก่อนนะครับ');
+  if (table === 'plan' && !vals.title.trim()) return toast('ใส่หัวข้อก่อนนะครับ');
+  d.vals = vals;
+  const row = Object.assign({ id }, vals); if (!d.isNew) row.baseVersion = d.base;
+  if (table === 'schedule') { if (d.isNew && d.pos !== undefined) row.order = d.pos; else if (!d.isNew && String(vals.day) !== String(d.oldDay)) row.order = nextOrder('schedule'); }
+  const res = await api('saveRow', { table, row, force: !!force });
+  if (res && res.conflict) {
+    const c = res.current;
+    if (confirm(`${c.updatedBy} เพิ่งแก้รายการนี้เมื่อ ${fmt(c.updatedAt)}\nฉบับของเขา: ${snippet(c)}\n\nกด OK = บันทึกทับด้วยของคุณ\nกด Cancel = ยังไม่บันทึก (ดูของเขาก่อน)`)) return saveRow(table, id, true);
+    d.base = c.version; const live = findRow(table, id); if (live) Object.assign(live, c); toast('อัปเดตเป็นเวอร์ชันล่าสุดแล้ว ตรวจก่อนบันทึกอีกครั้ง');
+    return;
+  }
+  if (res && res.success) {
+    S[table] = S[table].filter(r => r.id !== id); S[table].push(res.row);
+    if (table === 'schedule') {
+      delete UI.edit[key]; delete UI.drafts[key]; toast('บันทึกแล้ว');
+      await renumberSch(); render(); refresh(true); return;
+    }
+    S[table].sort((a, b) => (parseFloat(a.order) || 0) - (parseFloat(b.order) || 0));
+    delete UI.edit[key]; delete UI.drafts[key]; toast('บันทึกแล้ว'); render(); refresh(); return;
+  }
+  toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ') + ' — ข้อความของคุณยังอยู่ ลองกดบันทึกอีกครั้ง');
+}
+async function renumberSch() {
+  sortSch(); const changes = [];
+  const ord = S.schedule.filter(r => !r._new).map(r => parseFloat(r.order) || 0); if (!ord.some((o, i) => i && o - ord[i - 1] < 1e-4)) return;
+  S.schedule.forEach((r, k) => { if (r._new) return; const o = k + 1; if (parseFloat(r.order) !== o || r._ro) { r.order = o; changes.push({ id: r.id, order: o }); } });
+  if (!changes.length) return;
+  UI.moving = (UI.moving || 0) + 1;
+  const res = await api('reorder', { table: 'schedule', list: changes });
+  UI.moving--; if (!(res && res.success)) toast('⚠️ จัดลำดับไม่สำเร็จ');
+}
+async function delRow(table, id) {
+  if (needName()) return;
+  const r = findRow(table, id);
+  if (!confirm('ลบ "' + (r.activity || r.title || 'รายการนี้') + '" ?\n(ยังกู้คืนได้จาก Google Sheet)')) return;
+  const res = await api('deleteRow', { table, id });
+  if (res && res.success) { S[table] = S[table].filter(x => x.id !== id); toast('ลบแล้ว'); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'ลบไม่สำเร็จ'));
+}
+async function move(table, id, dir) {
+  if (needName()) return;
+  if (table === 'schedule') sortSch();
+  const list = S[table], i = list.findIndex(r => r.id === id), j = i + dir; if (j < 0 || j >= list.length) return;
+  if (table === 'schedule' && dayOf(list[i]) !== dayOf(list[j])) return;
+  // สลับตำแหน่งในลิสต์ แล้วเรียงเลขลำดับใหม่ทั้งหมด 1..n (กันกรณีเลขลำดับซ้ำ/ว่าง ซึ่งทำให้สลับแล้วเด้งกลับ)
+  [list[i], list[j]] = [list[j], list[i]];
+  const changes = [];
+  list.forEach((r, k) => { if (r._new) return; const o = k + 1; if (parseFloat(r.order) !== o) { r.order = o; changes.push({ id: r.id, order: o }); } });
+  UI.moving = (UI.moving || 0) + 1; render();
+  const res = await api('reorder', { table, list: changes });
+  UI.moving--;
+  if (!(res && res.success)) { toast('⚠️ เรียงลำดับไม่สำเร็จ'); }
+  refresh(true);
+}
+
+// ───────── comments ─────────
+function toggleC(t) { UI.openC[t] = !UI.openC[t]; render(); if (UI.openC[t]) { const el = document.getElementById('ci-' + t.replace(/[^a-zA-Z0-9]/g, '_')); if (el) el.focus(); } }
+async function sendC(target, tid) {
+  if (needName()) return;
+  const el = document.getElementById(tid), text = el.value.trim(); if (!text) return toast('พิมพ์ข้อความก่อนนะครับ');
+  const c = { id: uid('c'), target, text };
+  const res = await api('addComment', c);
+  if (res && res.success) { S.comments.push(res.comment); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'ส่งไม่สำเร็จ') + ' — ข้อความยังอยู่ในช่อง');
+}
+async function resolveC(id, v) { const res = await api('resolveComment', { id, resolved: v }); if (res && res.success) { const c = S.comments.find(x => x.id === id); if (c) c.resolved = v ? 1 : 0; render(); refresh(); } else toast('⚠️ ไม่สำเร็จ'); }
+async function delC(id) { if (!confirm('ลบความเห็นนี้?')) return; const res = await api('deleteComment', { id }); if (res && res.success) { S.comments = S.comments.filter(x => x.id !== id); render(); } else toast('⚠️ ' + ((res && res.error) || 'ไม่สำเร็จ')); }
+
+// ───────── camps ─────────
+// วันที่แบบ วว/ดด/ปปปป (ปี พ.ศ. หรือ ค.ศ. ก็ได้ — ปี > 2400 ถือเป็น พ.ศ.) · เก็บในระบบเป็น ISO (ค.ศ.)
+function isoToDmy(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${+m[1] + 543}` : ''; }
+function dmyToIso(s) {
+  s = (s || '').trim(); if (!s) return '';
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s); if (!m) return null;
+  let d = +m[1], mo = +m[2], y = +m[3]; if (y > 2400) y -= 543;
+  const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function pickDate(id) {
+  const c = document.getElementById(id + 'C'), cur = dmyToIso(document.getElementById(id).value);
+  c.value = cur || (id === 'campEnd' ? dmyToIso(document.getElementById('campDate').value) || '' : '');
+  if (id === 'campEnd') c.min = dmyToIso(document.getElementById('campDate').value) || ''; else c.removeAttribute('min');
+  try { c.showPicker(); } catch (e) { c.focus(); c.click(); }
+}
+function pickedDate(id) {
+  const c = document.getElementById(id + 'C'); if (!c.value) return;
+  const el = document.getElementById(id); el.value = isoToDmy(c.value); dmyInput(el);
+  if (id === 'campDate') { const e = document.getElementById('campEnd'), ei = dmyToIso(e.value); if (ei && ei < c.value) { e.value = ''; dmyInput(e); } }
+}
+function dmyInput(el) {
+  let v = el.value.replace(/[^\d]/g, '').slice(0, 8);
+  if (v.length > 4) v = v.slice(0, 2) + '/' + v.slice(2, 4) + '/' + v.slice(4); else if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2);
+  el.value = v;
+  const p = document.getElementById(el.id + 'P'), iso = dmyToIso(v);
+  p.textContent = !v ? '' : iso === null ? (v.length >= 10 ? '⚠️ วันที่ไม่ถูกต้อง' : '') : '= ' + thDate(iso);
+}
+function openNewCamp() {
+  if (needName()) return; UI.editCamp = '';
+  document.getElementById('campTitle').textContent = 'สร้างค่ายใหม่'; document.getElementById('campOk').textContent = 'สร้าง'; document.getElementById('campCopyRow').style.display = '';
+  ['campName', 'campDate', 'campEnd', 'campVenue'].forEach(i => document.getElementById(i).value = ''); document.getElementById('campSchool').value = (curCamp().school || ''); ['campDateP', 'campEndP'].forEach(i => document.getElementById(i).textContent = ''); openModal('campModal');
+}
+function openEditCamp() {
+  if (needName()) return; const c = S.camps.find(x => x.id === S.camp); if (!c) return; UI.editCamp = c.id;
+  document.getElementById('campTitle').textContent = 'แก้ข้อมูลค่าย (ชื่อ / วันที่ / โรงเรียน / สถานที่)'; document.getElementById('campOk').textContent = 'บันทึก'; document.getElementById('campCopyRow').style.display = 'none';
+  document.getElementById('campName').value = c.name || ''; document.getElementById('campSchool').value = c.school || ''; document.getElementById('campVenue').value = c.venue || ''; document.getElementById('campDate').value = isoToDmy(c.date); document.getElementById('campEnd').value = isoToDmy(c.endDate); dmyInput(document.getElementById('campDate')); dmyInput(document.getElementById('campEnd')); openModal('campModal');
+}
+async function createCamp() {
+  const name = document.getElementById('campName').value.trim(); if (!name) return toast('ใส่ชื่อค่ายก่อนนะครับ');
+  const date = dmyToIso(document.getElementById('campDate').value), endDate = dmyToIso(document.getElementById('campEnd').value);
+  if (date === null || endDate === null) return toast('รูปแบบวันที่ต้องเป็น วว/ดด/ปปปป เช่น 18/12/2569');
+  if (endDate && date && endDate < date) return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
+  const school = document.getElementById('campSchool').value.trim(), venue = document.getElementById('campVenue').value.trim();
+  if (UI.editCamp) {
+    const r = await api('updateCamp', { id: UI.editCamp, name, date, endDate, school, venue });
+    if (r && r.success) { const i = S.camps.findIndex(x => x.id === UI.editCamp); if (i >= 0) S.camps[i] = r.camp; closeModal('campModal'); renderHeader(); render(); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'บันทึกไม่สำเร็จ (ต้อง Deploy Apps Script เวอร์ชันใหม่)'));
+    return;
+  }
+  const res = await api('addCamp', { name, date, endDate, school, venue, copyFrom: document.getElementById('campCopy').checked ? S.camp : '' });
+  if (res && res.success) { closeModal('campModal'); switchCamp(res.id); } else toast('⚠️ ' + ((res && res.error) || 'สร้างไม่สำเร็จ'));
+}
+
+// ───────── แอดมิน + ทีมงาน ─────────
+async function checkAdminNow() {
+  try {
+    await fbInit(); const u = FB.auth.currentUser;
+    if (u && !u.isAnonymous) { const sn = await FB.fs.getDoc(FB.fs.doc(FB.db, 'admins', u.email)); UI.admin = sn.exists(); } else UI.admin = false;
+  } catch (e) { UI.admin = false; }
+  if (UI.admin) await loadPeople();
+  renderHeader(); render();
+}
+async function adminClick() {
+  if (UI.admin) {
+    if (confirm('ออกจากโหมดแอดมินบนเครื่องนี้?')) { await fbInit(); await FB.au.signOut(FB.auth); await FB.au.signInAnonymously(FB.auth); UI.admin = false; UI.people = []; renderHeader(); render(); }
+    return;
+  }
+  if (await googleAdmin()) { await checkAdminNow(); if (UI.admin) toast('เข้าโหมดแอดมินแล้ว'); }
+}
+function chipStyle(on) { return on ? 'background:#d9640f;color:#fff;border-color:#d9640f' : 'background:#fff;color:#7a1f12;border-color:#d9640f'; }
+function ownerChips(key) {
+  const ms_ = S.members || []; if (!ms_.length) return '';
+  const cur = ((UI.drafts[key] && UI.drafts[key].vals.owner) || '').split(/[,،、]/).map(s => s.trim());
+  return `<div id="chips-${esc(key)}" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">${ms_.map(m => `<button type="button" class="chip" style="${chipStyle(cur.includes(m.name))};font-size:.78rem" title="${esc(personOf(m.personId) ? personOf(m.personId).name : m.name)}" data-n="${esc(m.name)}" onclick="pickOwner('${esc(key)}',this.dataset.n)">${esc(m.name)}</button>`).join('')}</div>`;
+}
+function pickOwner(key, name) {
+  const el = document.getElementById('f-' + key + '-owner'); if (!el) return;
+  const list = el.value.split(/[,،、]/).map(s => s.trim()).filter(Boolean);
+  const i = list.indexOf(name); if (i >= 0) list.splice(i, 1); else list.push(name);
+  el.value = list.join(', ');
+  (document.getElementById('chips-' + key) || document).querySelectorAll('button').forEach(b => b.setAttribute('style', chipStyle(list.includes(b.dataset.n)) + ';font-size:.78rem'));
+}
+function tasksOf(name) { return S.schedule.filter(r => (r.owner || '').split(/[,،、]/).map(s => s.trim()).includes(name)); }
+function vTeam() {
+  const ms_ = S.members || [], ad = UI.admin;
+  const assigned = new Set(); S.schedule.forEach(r => (r.owner || '').split(/[,،、]/).forEach(s => s.trim() && assigned.add(s.trim())));
+  const unknown = [...assigned].filter(n => !ms_.some(m => m.name === n));
+  let h = `<h2>ทีมงานของค่ายนี้</h2><div class="tip">${ad ? 'คุณเป็นแอดมิน — เพิ่ม/แก้/ลบรายชื่อได้ จากนั้นไปที่แท็บกำหนดการ กด "แก้ไข" แล้วเลือกชื่อลงช่องผู้รับผิดชอบได้ทันที' : 'ดูรายชื่อและงานที่แต่ละคนรับผิดชอบ · การเพิ่ม/แก้รายชื่อทำได้เฉพาะแอดมิน (กด 🔑 แอดมิน ด้านบน)'}</div>`;
+  if (ad) h += `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="btn" onclick="openCrew()">📇 เลือกจากแฟ้มทีมงาน ED-OK</button><button class="btn alt" onclick="openLetter()">📄 ข้อมูลสำหรับทำหนังสือเชิญ</button></div>${letterRows().unlinked.length && ad ? '' : ''}<div class="card"><div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px" class="mgrid"><input id="mName" placeholder="ชื่อเล่น / ชื่อที่ใช้เรียก"><input id="mNote" placeholder="เบอร์ติดต่อ / หมายเหตุ"><button class="btn" onclick="addMember()">+ เพิ่ม</button></div></div>`;
+  if (!ms_.length) h += `<div style="color:#6b7280;margin:10px 0">ยังไม่มีรายชื่อทีมงานในค่ายนี้</div>`;
+  ms_.forEach(m => {
+    const t = tasksOf(m.name), ed = UI.memEdit === m.id;
+    h += ed ? `<div class="card"><div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px" class="mgrid"><input id="eName" value="${esc(m.name)}"><input id="eNote" value="${esc(m.note)}"><span class="acts"><button class="btn sm" onclick="saveMem('${esc(m.id)}','${esc(m.name)}')">💾</button><button class="btn alt sm" onclick="UI.memEdit='';render()">ยกเลิก</button></span></div></div>`
+    : `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(m.name)}</b>${personOf(m.personId) && ad ? ` <span style="color:#6b7280;font-size:.85rem">${esc(personOf(m.personId).name)}</span>` : ''}${m.note ? `<div class="meta">${esc(m.note)}</div>` : ''}${ad && personOf(m.personId) ? `<div class="meta">${esc(personOf(m.personId).position)} · ${esc(personOf(m.personId).rank) || 'ยังไม่ระบุวิทยฐานะ'} · ${esc(personOf(m.personId).school)}</div>` : ''}</div>
+      ${ad ? `<div class="acts"><button class="btn alt sm" onclick="UI.memEdit='${esc(m.id)}';render()">✏️ แก้ไข</button><button class="btn danger sm" onclick="delMember('${esc(m.id)}')">🗑️</button></div>` : ''}</div>
+      <div style="margin-top:8px;font-size:.88rem">${t.length ? '<b>รับผิดชอบ ' + t.length + ' รายการ:</b><br>' + t.map(r => '• ' + esc([r.time, r.activity].filter(Boolean).join('  '))).join('<br>') : '<span style="color:#9ca3af">ยังไม่ได้รับงานในกำหนดการ</span>'}</div></div>`;
+  });
+  if (unknown.length) h += `<div class="tip" style="background:#fef3c7;border-color:#f59e0b;color:#78350f">ชื่อในช่องผู้รับผิดชอบที่ยังไม่อยู่ในรายชื่อทีม: ${unknown.map(esc).join(', ')}</div>`;
+  const free = ms_.filter(m => !tasksOf(m.name).length).map(m => m.name);
+  if (ms_.length && free.length) h += `<div class="meta">ยังว่าง (ไม่มีงานในกำหนดการ): ${free.map(esc).join(', ')}</div>`;
+  return h;
+}
+async function addMember() {
+  const name = document.getElementById('mName').value.trim(); if (!name) return toast('ใส่ชื่อก่อนนะครับ');
+  const res = await api('saveMember', { member: { name, role: '', note: document.getElementById('mNote').value } });
+  if (res && res.success) { S.members.push(res.member); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ'));
+}
+async function saveMem(id, oldName) {
+  const name = document.getElementById('eName').value.trim(); if (!name) return toast('ใส่ชื่อก่อนนะครับ');
+  const res = await api('saveMember', { member: { id, name, role: (S.members.find(x => x.id === id) || {}).role || '', personId: (S.members.find(x => x.id === id) || {}).personId || '', note: document.getElementById('eNote').value } });
+  if (res && res.success) {
+    const i = S.members.findIndex(m => m.id === id); if (i >= 0) S.members[i] = res.member; UI.memEdit = '';
+    if (oldName !== name && tasksOf(oldName).length) toast('หมายเหตุ: งานที่ระบุชื่อเดิม "' + oldName + '" ในกำหนดการยังเป็นชื่อเดิม ต้องแก้เอง');
+    render(); refresh();
+  } else toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ'));
+}
+async function delMember(id) {
+  const m = S.members.find(x => x.id === id); if (!m || !confirm('ลบ ' + m.name + ' ออกจากทีมของค่ายนี้?')) return;
+  const res = await api('deleteMember', { id });
+  if (res && res.success) { S.members = S.members.filter(x => x.id !== id); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'ลบไม่สำเร็จ'));
+}
+
+// ───────── แฟ้มทีมงานกลาง (เฉพาะแอดมิน) ─────────
+UI.people = []; UI.q = ''; UI.crewSel = {};
+async function loadPeople() { const r = await api('getPeople', {}); if (r && r.success) { UI.people = r.people; } }
+const personOf = id => (UI.people || []).find(p => p.id === id);
+function vPeople() {
+  if (!UI.admin) return '<p>เฉพาะแอดมิน</p>';
+  const q = (UI.q || '').toLowerCase();
+  const list = UI.people.filter(p => !q || [p.name, p.nickname, p.school, p.position, p.rank].join(' ').toLowerCase().includes(q));
+  let h = `<h2>แฟ้มทีมงาน ED-OK <span style="font-size:.85rem;color:#6b7280;font-weight:400">(${UI.people.length} คน · เห็นเฉพาะแอดมิน)</span></h2>
+  <div class="tip">เก็บข้อมูลบุคคลไว้ครั้งเดียว แล้วไปแท็บ "ทีมงาน" ของแต่ละค่าย กด "เลือกจากแฟ้ม" ได้เลย · ข้อมูลสำหรับทำหนังสือเชิญ (ตำแหน่ง/วิทยฐานะ/โรงเรียน) ดึงจากที่นี่ · ข้อมูลส่วนตัวไม่ถูกส่งให้คนที่ไม่ใช่แอดมิน</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input id="pq" value="${esc(UI.q || '')}" placeholder="🔍 ค้นหา ชื่อ / โรงเรียน / ตำแหน่ง" style="max-width:320px" oninput="UI.q=this.value;renderPeopleList()"><button class="btn" onclick="openPerson()">+ เพิ่มบุคคล</button><button class="btn alt" onclick="document.getElementById('csvIn').click()">⬆️ นำเข้า CSV</button><input type="file" id="csvIn" accept=".csv,text/csv" style="display:none" onchange="importCsv(this)"></div>
+  <div id="plist">${peopleCards(list)}</div>`;
+  return h;
+}
+function peopleCards(list) {
+  if (!list.length) return '<div style="color:#6b7280">ไม่พบรายชื่อ</div>';
+  const inCamp = new Set((S.members || []).map(m => m.personId).filter(Boolean));
+  return list.map(p => `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(p.name)}</b>${p.nickname ? ` (${esc(p.nickname)})` : ''}${inCamp.has(p.id) ? ' <span class="tag">อยู่ในค่ายนี้</span>' : ''}
+    <div class="meta"><span>${esc(p.position) || '<i>ไม่ระบุตำแหน่ง</i>'}</span><span>วิทยฐานะ: ${esc(p.rank) || '<i style="color:#b45309">ยังไม่ระบุ</i>'}</span><span>${esc(p.school) || '<i>ไม่ระบุโรงเรียน</i>'}</span>${p.phone ? `<span>☎ ${esc(p.phone)}</span>` : ''}</div>${p.note ? `<div class="meta">${esc(p.note)}</div>` : ''}</div>
+    <div class="acts"><button class="btn alt sm" onclick="openPerson('${esc(p.id)}')">✏️ แก้ไข</button><button class="btn danger sm" onclick="delPerson('${esc(p.id)}')">🗑️</button></div></div></div>`).join('');
+}
+function renderPeopleList() {
+  const q = (UI.q || '').toLowerCase();
+  document.getElementById('plist').innerHTML = peopleCards(UI.people.filter(p => !q || [p.name, p.nickname, p.school, p.position, p.rank].join(' ').toLowerCase().includes(q)));
+}
+function openPerson(id) {
+  const p = id ? personOf(id) : {};
+  document.getElementById('pmTitle').textContent = id ? 'แก้ไขข้อมูลบุคคล' : 'เพิ่มบุคคล';
+  [['pmId', 'id'], ['pmName', 'name'], ['pmNick', 'nickname'], ['pmPos', 'position'], ['pmRank', 'rank'], ['pmSchool', 'school'], ['pmPhone', 'phone'], ['pmNote', 'note']].forEach(([e, k]) => document.getElementById(e).value = p[k] || (k === 'position' && !id ? 'ครู' : ''));
+  openModal('personModal');
+}
+async function savePersonUI() {
+  const g = i => document.getElementById(i).value.trim();
+  if (!g('pmName')) return toast('ใส่ชื่อ-สกุลก่อนนะครับ');
+  const res = await api('savePerson', { person: { id: g('pmId'), name: g('pmName'), nickname: g('pmNick'), position: g('pmPos'), rank: g('pmRank'), school: g('pmSchool'), phone: g('pmPhone'), note: g('pmNote') } });
+  if (res && res.success) { closeModal('personModal'); await loadPeople(); render(); } else toast('⚠️ ' + ((res && res.error) || 'บันทึกไม่สำเร็จ'));
+}
+async function delPerson(id) {
+  const p = personOf(id); if (!p || !confirm('ลบ ' + p.name + ' ออกจากแฟ้มทีมงาน?')) return;
+  const res = await api('deletePerson', { id }); if (res && res.success) { await loadPeople(); render(); } else toast('⚠️ ' + ((res && res.error) || 'ลบไม่สำเร็จ'));
+}
+function parseCsv(t) {
+  const rows = []; let r = [], f = '', q = false;
+  t = t.replace(/^\uFEFF/, '');
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { r.push(f); f = ''; }
+    else if (c === '\n') { r.push(f); rows.push(r); r = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f || r.length) { r.push(f); rows.push(r); }
+  return rows;
+}
+async function importCsv(inp) {
+  const file = inp.files && inp.files[0]; if (!file) return;
+  const rows = parseCsv(await file.text()).filter(r => r.some(x => x.trim()));
+  inp.value = '';
+  const [hd, ...body] = rows; const col = n => hd.findIndex(x => x.trim() === n);
+  const ix = { name: col('ชื่อ-สกุล'), nickname: col('ชื่อเล่น'), position: col('ตำแหน่ง'), rank: col('วิทยฐานะ'), school: col('โรงเรียน'), phone: col('เบอร์โทร'), note: col('หมายเหตุ'), camps: col('ค่ายที่เคยร่วม') };
+  if (ix.name < 0) return toast('ไฟล์ต้องมีหัวคอลัมน์ "ชื่อ-สกุล"');
+  const list = body.map(r => Object.fromEntries(Object.entries(ix).map(([k, i]) => [k, i >= 0 ? (r[i] || '').trim() : ''])));
+  if (!confirm('นำเข้า ' + list.length + ' รายการ? (ชื่อที่มีอยู่แล้วจะข้าม ไม่ซ้ำ)')) return;
+  const res = await api('importPeople', { rows: list });
+  if (res && res.success) { toast(`เพิ่มใหม่ ${res.added} · ข้ามซ้ำ ${res.skipped} · ผูกกับค่าย ${res.linked}`); await loadPeople(); refresh(); render(); } else toast('⚠️ ' + ((res && res.error) || 'นำเข้าไม่สำเร็จ'));
+}
+// เลือกคนจากแฟ้มเข้าค่าย
+function openCrew() { UI.crewSel = {}; document.getElementById('crewQ').value = ''; renderCrewList(); openModal('crewModal'); }
+function renderCrewList() {
+  const q = document.getElementById('crewQ').value.toLowerCase(), have = new Set((S.members || []).map(m => m.personId));
+  const l = UI.people.filter(p => !have.has(p.id) && (!q || [p.name, p.nickname, p.school].join(' ').toLowerCase().includes(q)));
+  document.getElementById('crewList').innerHTML = l.map(p => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;border-bottom:1px solid #eee;font-weight:400;color:#1f2937;margin:0;font-size:.9rem"><input type="checkbox" style="width:auto;margin-top:4px" ${UI.crewSel[p.id] ? 'checked' : ''} onchange="UI.crewSel['${esc(p.id)}']=this.checked"><span><b>${esc(p.name)}</b>${p.nickname ? ' (' + esc(p.nickname) + ')' : ''}<br><span style="color:#6b7280;font-size:.8rem">${esc(p.school)}</span></span></label>`).join('') || '<div style="color:#6b7280;padding:8px">ไม่มีรายชื่อที่เหลือให้เลือก</div>';
+}
+async function addCrewSel() {
+  const ids = Object.keys(UI.crewSel).filter(k => UI.crewSel[k]); if (!ids.length) return toast('ยังไม่ได้เลือกใคร');
+  const res = await api('addCrew', { personIds: ids });
+  if (res && res.success) { S.members = S.members.concat(res.members); closeModal('crewModal'); render(); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'เพิ่มไม่สำเร็จ'));
+}
+// ข้อมูลสำหรับทำหนังสือเชิญ
+function letterRows() {
+  const out = (S.members || []).map(m => { const p = personOf(m.personId); return p ? { m, p } : null; }).filter(Boolean);
+  const by = {}; out.forEach(x => { const k = x.p.school || '(ไม่ระบุโรงเรียน)'; (by[k] = by[k] || []).push(x); });
+  return { by, n: out.length, unlinked: (S.members || []).filter(m => !personOf(m.personId)) };
+}
+function thDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); if (!m) return s || '';
+  const mo = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  return (+m[3]) + ' ' + mo[+m[2] - 1] + ' ' + (+m[1] + 543);
+}
+function rangeTh(c) {
+  if (!c || !c.date) return '';
+  if (!c.endDate || c.endDate === c.date) return thDate(c.date);
+  const a = /^(\d{4})-(\d{2})-(\d{2})/.exec(c.date), b = /^(\d{4})-(\d{2})-(\d{2})/.exec(c.endDate); if (!a || !b) return thDate(c.date);
+  const full = thDate(c.endDate).split(' ');   // [วัน, เดือน, ปี]
+  if (a[1] === b[1] && a[2] === b[2]) return (+a[3]) + '–' + full.join(' ');
+  const s = thDate(c.date).split(' ');
+  if (a[1] === b[1]) return s[0] + ' ' + s[1] + ' – ' + full.join(' ');
+  return thDate(c.date) + ' – ' + thDate(c.endDate);
+}
+function nDays(c) { if (!c || !c.date || !c.endDate) return 1; return Math.max(1, Math.round((Date.parse(c.endDate) - Date.parse(c.date)) / 864e5) + 1); }
+// ตารางสรุปหน้าเดียว (แคปส่งโรงเรียน)
+function letterHtml() {
+  const { by, n } = letterRows(), cur = S.camps.find(c => c.id === S.camp) || {};
+  let i = 0;
+  const rows = Object.keys(by).sort().map(sc => by[sc].map(x => `<tr><td style="text-align:center">${++i}</td><td>${esc(x.p.name)}</td><td>${esc(x.p.position) || '-'}</td><td>${esc(x.p.rank) || '-'}</td><td>${esc(x.p.school) || '-'}</td></tr>`).join('')).join('');
+  return `<div style="font-weight:700;font-size:1.15rem">รายชื่อวิทยากร / ทีมงาน</div><div style="margin-bottom:10px;color:#444">${esc(cur.name || '')}${cur.date ? ' · วันที่ ' + rangeTh(cur) : ''}</div>
+  <table class="lt"><tr><th style="width:34px">ที่</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>วิทยฐานะ</th><th>โรงเรียน</th></tr>${rows || '<tr><td colspan="5">ยังไม่มีทีมงานที่ผูกกับแฟ้ม</td></tr>'}</table><div style="margin-top:8px;font-size:.85rem;color:#444">รวม ${n} ท่าน</div>`;
+}
+function openLetter() {
+  document.getElementById('letterCap').innerHTML = letterHtml();
+  const u = letterRows().unlinked;
+  document.getElementById('letterWarn').innerHTML = u.length ? 'ยังไม่ผูกกับแฟ้ม (จึงไม่อยู่ในตาราง): ' + u.map(m => esc(m.name)).join(', ') : '';
+  openModal('letterModal');
+}
+function dlLetter() {
+  const cur = S.camps.find(c => c.id === S.camp) || {};
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Tahoma;font-size:12pt} table{border-collapse:collapse;width:100%;margin-bottom:12px} th,td{border:1px solid #444;padding:4px 6px;text-align:left;vertical-align:top} th{background:#eee}</style></head><body>${letterHtml()}</body></html>`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF', html], { type: 'application/msword' })); a.download = 'รายชื่อสำหรับหนังสือเชิญ_' + (cur.name || 'camp') + '.doc'; document.body.appendChild(a); a.click(); a.remove();
+}
+function copyLetter() {
+  const { by } = letterRows(), cur = S.camps.find(c => c.id === S.camp) || {}; let i = 0;
+  const t = 'รายชื่อวิทยากร / ทีมงาน ' + (cur.name || '') + (cur.date ? ' วันที่ ' + rangeTh(cur) : '') + '\n' + Object.keys(by).sort().map(sc => by[sc].map(x => `${++i}. ${x.p.name} ${x.p.position || ''} ${x.p.rank || ''} ${x.p.school || ''}`.replace(/\s+/g, ' ')).join('\n')).join('\n');
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้'));
+}
+
+// ───────── ประวัติค่ายเก่า ─────────
+const HISTORY = [
+  ['ค่าย STEM SWP', '2026-06-13'], ['วิทยากรแนะแนว', '2026-07-03'], ['ค่ายสังคม กุดบาก', '2026-07-04'],
+  ['ค่าย English Leader Camp (อุดรพิชัยรักษ์พิทยา)', '2026-07-10'], ['ค่ายคณิตศาสตร์ เต่างอย', '2026-07-18'],
+  ['ค่ายยาเสพติด พะทายพิทยาคม', '2026-07-24'], ['ค่ายคณิตศาสตร์ ส.ว.พ', '2026-07-25'], ['ค่ายคณิตศาสตร์ ดงมะไฟ', '2026-08-23'],
+  ['ค่ายคณิตศาสตร์อังกฤษ มุกดาหาร', '2026-08-29'], ['ค่ายหนองหัวคู STEM', '2026-08-31'], ['ค่ายพรเจริญ', '2026-10-03'],
+  ['ค่าย 3 ภาษา มุกดาหาร', '2026-11-28']
+].map(([name, date]) => ({ name, date }));
+function updHistBtn() { const b = document.getElementById('histBtn'); if (b) b.style.display = UI.loaded && HISTORY.some(h => !S.camps.some(c => c.name === h.name)) ? '' : 'none'; }
+async function importHistory() {
+  if (needName()) return;
+  if (!confirm('เพิ่มค่ายที่เคยจัดแล้ว ' + HISTORY.length + ' ค่ายเข้ารายการ (ข้ามชื่อที่มีอยู่แล้ว) ตกลงไหม?')) return;
+  const res = await api('importCamps', { list: HISTORY });
+  if (res && res.success) { toast('เพิ่มแล้ว ' + res.added + ' ค่าย'); refresh(); } else toast('⚠️ ' + ((res && res.error) || 'นำเข้าไม่สำเร็จ (อาจต้อง Deploy เวอร์ชันใหม่ของ Apps Script)'));
+}
+
+// ───────── start ─────────
+// "ตั้งแต่ครั้งล่าสุดที่เข้า" = เวลาที่ปิด/ซ่อนหน้านี้ครั้งก่อน
+function markVisit() { if (UI.loaded && campId) { const m = JSON.parse(ls.get('seen') || '{}'); m[campId] = Date.now(); ls.set('seen', JSON.stringify(m)); } }
+window.addEventListener('beforeunload', markVisit);
+document.addEventListener('visibilitychange', () => { if (document.hidden) markVisit(); });
+showTab('schedule');
+(async function boot() {
+  renderHeader();
+  try { await fbInit(); } catch (e) { document.getElementById('sync').textContent = '⚠️ เชื่อมต่อ Firebase ไม่ได้'; console.error(e); return; }
+  let tid = pass ? await teamExists(pass) : '';
+  if (!tid) { pass = ''; ls.set('pass', ''); await askPass(false); } else TID = tid;
+  startTeam();
+  if (!me) setTimeout(askName, 600);
+  checkAdminNow();
+})();
+</script>
+</body>
+</html>
