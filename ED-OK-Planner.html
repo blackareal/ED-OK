@@ -154,8 +154,8 @@
   <label>ชื่อค่าย</label><input id="campName" maxlength="120">
   <label>วันที่เริ่มค่าย</label><div class="dmyrow"><input id="campDate" class="dmy" inputmode="numeric" maxlength="10" oninput="dmyInput(this)"><button type="button" class="btn alt dmybtn" onclick="pickDate('campDate')" title="เลือกจากปฏิทิน">📅</button><input type="date" id="campDateC" class="dmyhid" tabindex="-1" aria-hidden="true" onchange="pickedDate('campDate')"></div><div class="dmyp" id="campDateP"></div>
   <label>ถึงวันที่ <span style="font-weight:400">(ถ้าจัดหลายวัน · เว้นว่างได้)</span></label><div class="dmyrow"><input id="campEnd" class="dmy" inputmode="numeric" maxlength="10" oninput="dmyInput(this)"><button type="button" class="btn alt dmybtn" onclick="pickDate('campEnd')" title="เลือกจากปฏิทิน">📅</button><input type="date" id="campEndC" class="dmyhid" tabindex="-1" aria-hidden="true" onchange="pickedDate('campEnd')"></div><div class="dmyp" id="campEndP"></div>
-  <label>โรงเรียนที่จัดค่าย</label><input id="campSchool" maxlength="120">
-  <label>สถานที่จัดค่าย <span style="font-weight:400">(เว้นว่าง = จัดที่โรงเรียน · ถ้าไปจัดนอกสถานที่ ระบุที่นี่)</span></label><input id="campVenue" maxlength="160">
+  <label>โรงเรียน</label><input id="campSchool" maxlength="120">
+  <label>สถานที่จัดค่าย</label><input id="campVenue" maxlength="160">
   <label id="campCopyRow" style="display:flex;gap:8px;align-items:center;font-weight:400;color:#1f2937"><input id="campCopy" type="checkbox" style="width:auto" checked> คัดลอกกำหนดการและแผนจากค่ายที่เปิดอยู่เป็นแม่แบบ</label>
   <div style="margin-top:14px;text-align:right;display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal('campModal')">ยกเลิก</button><button class="btn" id="campOk" onclick="createCamp()">สร้าง</button></div>
 </div></div>
