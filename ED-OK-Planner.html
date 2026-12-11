@@ -529,8 +529,7 @@ function vSchedule() {
   if (!S.camp) return '<h2>กำหนดการ</h2><div class="tip">ยังไม่มีค่ายในระบบ — กดปุ่ม <b>+ ค่ายใหม่</b> ด้านบนเพื่อเริ่มสร้างค่ายแรก</div>';
   sortSch();
   const rows = S.schedule, N = dayCount();
-  let h = `<h2>กำหนดการ</h2><div class="tip">กด "แก้ไข" ที่แถวเพื่อปรับ แล้วกด "บันทึก" — ทุกคนจะเห็นทันทีที่รีเฟรช (ทุก 20 วินาที) · กดปุ่ม <b>＋ แทรกตรงนี้</b> ระหว่างรายการเพื่อเพิ่มกลางตาราง · ใช้ 💬 เพื่อเสนอแนะโดยไม่แก้ของเดิม · ป้าย <span class="tag">ใหม่</span> = มีคนอื่นแก้หลังจากที่คุณเข้ามาครั้งล่าสุด</div>
-  <div class="grid gh">${COLS.map(c => `<div>${COLNAME[c]}</div>`).join('')}<div></div></div>`;
+  let h = `<h2>กำหนดการ</h2><div class="grid gh">${COLS.map(c => `<div>${COLNAME[c]}</div>`).join('')}<div></div></div>`;
   const rowHtml = (r, i, dayRows, di) => {
     const key = 'schedule' + r.id, ed = UI.edit[key], d = UI.drafts[key];
     const tgt = 'schedule:' + r.id;
