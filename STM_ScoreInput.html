@@ -46,11 +46,25 @@ table { width: 100%; border-collapse: collapse; } th, td { text-align: left; pad
 tr.row { cursor: pointer; } tr.row:hover { background: #22243b; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 600px) { .two { grid-template-columns: 1fr; } }
 .saved { color: var(--ok); font-size: .82rem; }
+#gwc .qgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+#gwc .qgrid { grid-template-columns: repeat(5, 1fr); }
+#gwc .qb { background: var(--card2); border: 2px solid var(--line); border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer; font-size: .78rem; font-weight: 700; line-height: 1.3; }
+#gwc .qb b { display: block; font-size: 1.3rem; color: var(--sky); }
+#gwc .qb.sel { border-color: var(--pink); background: #3a1530; }
+#gwc .qb.done { opacity: .55; }
+#gwc .ctrl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#gwc .big { font-size: 2.6rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--gold); }
+#gwc .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+#gwc .dot { display: inline-block; min-width: 24px; text-align: center; padding: 1px 6px; margin: 1px; border-radius: 8px; font-weight: 800; font-size: .78rem; background: #2a2c48; }
+#gwc .dot.ok { background: rgba(53,208,160,.3); color: #b8f5e2; }
+#gwc .dot.bad { background: rgba(255,90,95,.3); color: #ffc4c6; }
+#gwc .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (min-width: 640px) { #gwc .qgrid { grid-template-columns: repeat(5, 1fr); } }
 </style>
 </head>
 <body>
 <div class="top"><div><h1>💎 ให้มุก · หน้าสตาฟ</h1><div class="sub">ค่ายพัฒนากระบวนการด้านวิทยาศาสตร์ เทคโนโลยี วิศวกรรมศาสตร์ และคณิตศาสตร์ (STEM) · โรงเรียนมุกดาหาร · 20 ธันวาคม 2569</div></div><div class="sync" id="sync">กำลังโหลด…</div></div>
-<nav class="tabs"><button id="t-award" onclick="tab('award')">💎 ให้มุก</button><button id="t-players" onclick="tab('players')">👥 นักเรียน/อันดับ</button><button id="t-setup" onclick="tab('setup')">⚙️ ตั้งค่า</button><button id="t-ref" onclick="tab('ref')">💬 สะท้อนผล</button></nav>
+<nav class="tabs"><button id="t-award" onclick="tab('award')">💎 ให้มุก</button><button id="t-players" onclick="tab('players')">👥 นักเรียน/อันดับ</button><button id="t-setup" onclick="tab('setup')">⚙️ ตั้งค่า</button><button id="t-ref" onclick="tab('ref')">💬 สะท้อนผล</button><button id="t-gw" onclick="tab('gw')">🧩 GENwit</button></nav>
 <main id="main"></main>
 <script>
 // ───────── ค่าย STEM มุกดาหาร · ระบบมุกรายบุคคล (ใช้ร่วมกัน: ScoreInput / ScoreBoard / StudentView / GroupBuilder) ─────────
@@ -238,6 +252,7 @@ const GW_PAL = ['#ffc247', '#ff9a5c', '#ffd98a', '#f4845f', '#ffb877', '#f7a35c'
 
 let D = { students: [], results: [], settings: {} }, UI = { tab: 'award', mission: 'm1', draft: {}, open: {}, q: '', exp: '', loaded: false, online: false };
 let lastOk = null, by = lsGet('by') || '';
+if (location.hash === '#gw') UI.tab = 'gw';
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
 function needBy() { if (by) return true; const v = (prompt('ชื่อสตาฟ (ใช้บันทึกว่าใครเป็นคนให้มุก)') || '').trim().slice(0, 40); if (!v) return false; by = v; lsSet('by', v); return true; }
 
@@ -248,16 +263,79 @@ async function refresh() {
   document.getElementById('sync').textContent = !hasUrl() ? '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL' : UI.online ? '● ซิงค์ล่าสุด ' + lastOk.toLocaleTimeString('th-TH') : '○ ออฟไลน์';
   if (!UI.busy) render();
 }
-function tab(t) { UI.tab = t; render(); }
+function tab(t) { UI.tab = t; render(); if (t === 'gw') gwPoll(); }
 function render() {
-  ['award', 'players', 'setup', 'ref'].forEach(t => document.getElementById('t-' + t).classList.toggle('on', UI.tab === t));
+  ['award', 'players', 'setup', 'ref', 'gw'].forEach(t => document.getElementById('t-' + t).classList.toggle('on', UI.tab === t));
   const m = document.getElementById('main');
   if (!UI.loaded) { m.innerHTML = `<div class="card">${hasUrl() ? (UI.err ? '⚠️ ' + esc(UI.err) : 'กำลังโหลด…') : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL ในไฟล์นี้ (ดู README)'}</div>`; return; }
   if (!D.students.length) { m.innerHTML = `<div class="card"><h2>ยังไม่มีรายชื่อนักเรียนในระบบ</h2><p class="mut">ไปแท็บ ⚙️ ตั้งค่า → นำเข้า CSV (ปกติระบบนำเข้ารายชื่อเริ่มต้นให้เองเมื่อ Deploy)</p></div>` + (UI.tab === 'setup' ? vSetup() : ''); return; }
+  if (UI.tab === 'gw') { if (!document.activeElement || !/^(INPUT|SELECT)$/.test(document.activeElement.tagName) || !document.getElementById('gwc')) m.innerHTML = '<div id="gwc">' + gwView() + '</div>'; return; }
   if (UI.tab === 'ref') { m.innerHTML = vRefMod(); if (!RM.loaded) loadRef(); return; }
   m.innerHTML = UI.tab === 'award' ? vAward() : UI.tab === 'players' ? vPlayers() : vSetup();
 }
 
+// ───────── GENwit (ควบคุมเกม — ย้ายมารวมจากหน้า STM_GenwitControl) ─────────
+let GW = null, GWOFF = 0, gwBusy = false, gwPicked = 0;
+async function gwPoll() {
+  if (UI.tab !== 'gw') return;
+  const r = await apiGet('gwState');
+  if (r && !r.error) { GW = r; GWOFF = r.serverTime - Date.now(); }
+  const sig = JSON.stringify([GW && GW.state, GW && GW.groups, GW && GW.title, GW && GW.answer, gwPicked, GW && GW.reps, D.students.length]);
+  if (sig !== gwPoll.sig && (!document.activeElement || !/^(INPUT|SELECT)$/.test(document.activeElement.tagName))) { gwPoll.sig = sig; render(); }
+}
+async function gwCmd(c, extra) {
+  if (!needBy() || gwBusy) return; gwBusy = true;
+  const r = await apiPost('gwAdmin', Object.assign({ cmd: c, by }, extra || {})); gwBusy = false;
+  if (r && r.success) { await gwPoll(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
+}
+function gwPick(q) { gwPicked = q; gwPoll.sig = ''; render(); }
+function gwStartQ() { gwEnsureReveal(); const q = gwPicked || GW.state.currentQ; if (!q) return toast('เลือกข้อก่อน'); const st = GW.state; if (st.status === 1 && !confirm('ตอนนี้กำลังจับเวลาอยู่ เริ่มข้อใหม่เลยไหม?')) return; gwCmd('start', { q }); }
+function gwResetQ() { const q = gwPicked || GW.state.currentQ; if (!q) return; if (confirm('ล้างคำตอบของข้อ ' + q + '?')) gwCmd('reset', { q }); }
+function gwSaveSet() { gwCmd('settings', { qCount: document.getElementById('sq').value, duration: Math.round(parseFloat(document.getElementById('sd').value) * 60), groups: document.getElementById('sg').value }); }
+async function gwEnsureReveal() { const cur = ((D.settings && D.settings.reveal) || []).slice(); if (cur.indexOf('m4') < 0) { D.settings = Object.assign({}, D.settings, { reveal: cur.concat('m4') }); cur.push('m4'); await apiPost('saveSettings', { by, data: { reveal: cur } }); } }
+async function gwSetRep(gid, code) { await gwEnsureReveal(); const cur = (GW.reps || {})[gid]; gwCmd('setRep', { gid, code: cur === code ? '' : code }); }
+function gwRepCard() {
+  const reps = GW.reps || {}, n = GW.state.groups;
+  if (!D.students.length) return '<div class="card"><h2>📲 เครื่องตัวแทนกลุ่ม</h2><div class="mut">กำลังโหลดรายชื่อรหัส…</div></div>';
+  let h = '<div class="card"><h2>📲 เครื่องตัวแทนกลุ่ม (ตอบแทนทั้งกลุ่ม)</h2><div class="mut" style="font-size:.8rem;margin-bottom:8px">ถามกลุ่มว่าจะใช้เครื่องของรหัสใด แล้วแตะรหัสนั้น (แตะซ้ำ = ยกเลิก) · กลุ่มที่กำหนดแล้ว จะตอบได้จากเครื่องนั้นเครื่องเดียว</div>';
+  for (let i = 1; i <= n; i++) {
+    const gid = 'all-' + i, mem = D.students.filter(s => s.groups && s.groups.m4 === gid).sort((a, b) => a.code.localeCompare(b.code)), rep = reps[gid];
+    h += `<div style="margin-bottom:10px"><b>กลุ่ม ${i}</b> ${rep ? '<span class="gold">· ตัวแทน ' + rep + '</span>' : '<span class="mut">· ยังไม่กำหนด</span>'}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">` +
+      mem.map(s => `<button class="btn sm ${rep === s.code ? '' : 'alt'}" onclick="gwSetRep('${gid}','${s.code}')"><span class="code">${s.code}</span></button>`).join('') + '</div></div>';
+  }
+  return h + '</div>';
+}
+function gwResetAll() { if (!needBy()) return; const v = prompt('พิมพ์ RESET เพื่อล้างคะแนน GENwit ทั้งหมด (ใช้ก่อนวันงานจริง)'); if (v === 'RESET') gwCmd('resetAll', { confirm: 'RESET' }); }
+async function gwSaveToMission() {
+  if (!needBy()) return;
+  const all = await apiGet('getAll'), stars = starsFor(all && all.settings, 'm4'), L = gwRanking(GW.groups);   // ทุกกลุ่มเข้าอันดับ: 1/2/3 = 5/4/3 มุก ที่เหลือ 1 มุก
+  if (!L.some(g => g.total > 0)) return toast('ยังไม่มีคะแนน');
+  const top = L.map(g => g.gid);
+  const msg = 'บันทึกอันดับ Mission 4 (GenWit):\n' + L.map((g, i) => (i + 1) + '. กลุ่ม ' + g.n + ' (' + gwFmt(g.total) + ' คะแนน) → ' + (stars[i] || 0) + ' มุก/คน').join('\n') + '\n\nยืนยัน?';
+  if (!confirm(msg)) return;
+  const r = await apiPost('saveResult', { mission: 'm4', pool: 'all', top, by });
+  if (r && r.success) refresh();
+  toast(r && r.success ? '✓ บันทึกเป็นอันดับ Mission 4 แล้ว (ดูที่สกอร์บอร์ด)' : '⚠️ ' + ((r && r.error) || 'บันทึกไม่สำเร็จ'));
+}
+function gwView() {
+  if (!GW) return '<div class="card">กำลังโหลด…</div>';
+  const st = GW.state, q = gwPicked || st.currentQ, left = st.status === 1 ? Math.max(0, Math.ceil((st.startedAt + st.duration * 1000 - (Date.now() + GWOFF)) / 1000)) : 0;
+  const R = gwRanking(GW.groups);
+  const stt = !st.currentQ ? 'ยังไม่เริ่ม' : st.status === 0 ? 'เลือกข้อ ' + st.currentQ + ' แล้ว (ยังไม่จับเวลา)' : st.status === 1 && left > 0 ? 'กำลังเปิดรับคำตอบ' : 'ปิดรับคำตอบ';
+  const solvedQ = Q => GW.groups.some(g => g.byQ[Q]);
+  return `<div class="card"><h2>เลือกข้อ</h2><div class="qgrid">${GW.titles.map((t, i) => `<div class="qb ${q === i + 1 ? 'sel' : ''} ${solvedQ(i + 1) && st.currentQ !== i + 1 ? 'done' : ''}" onclick="gwPick(${i + 1})"><b>${i + 1}</b>${esc(t)}</div>`).join('')}</div>
+    <div class="ctrl"><button class="btn" onclick="gwStartQ()">▶ เริ่มจับเวลา ${Math.round(st.duration / 60 * 10) / 10} นาที${q ? ' (ข้อ ' + q + ')' : ''}</button><button class="btn danger" onclick="gwCmd('stop')">⏹ ปิดรับคำตอบ</button><button class="btn gold" onclick="gwCmd('reveal')">👁 โชว์เฉลยบนจอ</button><button class="btn alt" onclick="gwCmd('hide')">ซ่อนเฉลย</button><button class="btn alt" onclick="gwResetQ()">♻ ล้างคำตอบข้อนี้</button></div></div>
+  <div class="card"><div class="row"><div><div style="font-weight:800">${st.currentQ ? 'ข้อปัจจุบัน: ' + st.currentQ + ' · ' + esc(GW.title) : 'ยังไม่ได้เลือกข้อ'}</div><div class="mut" style="font-size:.85rem">${stt}${st.revealed ? ' · กำลังโชว์เฉลย (' + esc(GW.answer) + ')' : ''}</div></div><div class="big" id="bigt">${st.status === 1 ? gwMmss(left) : '--:--'}</div></div></div>
+  <div class="card"><h2>ข้อ ${st.currentQ || '-'} — สถานะแต่ละกลุ่ม</h2><table><tr><th>กลุ่ม</th><th>สิทธิ์</th><th>ผล</th><th style="text-align:right">คะแนนรวม</th></tr>${GW.groups.map(g => `<tr><td><b>กลุ่ม ${g.n}</b></td><td>${[0, 1, 2].map(i => `<span class="dot ${i < g.cur.used ? (g.cur.correct && i === g.cur.used - 1 ? 'ok' : 'bad') : ''}">${i < g.cur.used ? (g.cur.correct && i === g.cur.used - 1 ? '✓' : '✗') : '·'}</span>`).join('')}</td><td>${g.cur.correct ? 'อันดับ ' + g.cur.rank + ' · +' + gwFmt(g.cur.points) : '–'}</td><td style="text-align:right"><b>${gwFmt(g.total)}</b></td></tr>`).join('')}</table></div>
+  <div class="card"><h2>อันดับรวม</h2><table>${R.map(g => `<tr><td>${g.total > 0 ? g.rank : '–'}</td><td><b>กลุ่ม ${g.n}</b></td><td>ถูก ${g.solved} ข้อ</td><td style="text-align:right"><b>${gwFmt(g.total)}</b></td></tr>`).join('')}</table>
+    <div class="ctrl"><button class="btn gold" onclick="gwSaveToMission()">💾 บันทึกอันดับ GenWit เป็น Mission 4 (ให้มุก)</button></div><div class="mut" style="font-size:.78rem;margin-top:6px">กดเมื่อจบทุกข้อ · กลุ่มอันดับ 1/2/3 ได้ 5/4/3 มุก ที่เหลือทุกกลุ่มได้ 1 มุก (ทุกคนในกลุ่ม) · กดซ้ำเพื่ออัปเดตได้</div></div>
+  ${gwRepCard()}
+  <div class="card"><h2>⚙️ ตั้งค่า</h2><div class="three"><div><label>จำนวนข้อ</label><select id="sq">${Array.from({ length: 9 }, (_, i) => `<option ${i + 1 === st.qCount ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></div><div><label>นาทีต่อข้อ</label><input id="sd" type="number" step="0.5" min="0.5" max="30" value="${st.duration / 60}"></div><div><label>จำนวนกลุ่ม</label><input id="sg" type="number" min="1" max="16" value="${st.groups}"></div></div>
+    <div class="ctrl"><button class="btn" onclick="gwSaveSet()">บันทึกตั้งค่า</button><button class="btn danger" onclick="gwResetAll()">🧹 ล้างคะแนน GENwit ทั้งหมด</button></div></div>`;
+}
+setInterval(() => { if (UI.tab !== 'gw' || !GW) return; const st = GW.state, el = document.getElementById('bigt'); if (el && st.status === 1) el.textContent = gwMmss(Math.max(0, Math.ceil((st.startedAt + st.duration * 1000 - (Date.now() + GWOFF)) / 1000))); }, 400);
+
+setInterval(gwPoll, 2000);
 // ───────── สะท้อนผล: ซ่อน/แสดงข้อความ ─────────
 let RM = { items: [], loaded: false };
 async function loadRef() { const r = await apiGet('refAll'); if (r && r.items) { RM.items = r.items; RM.loaded = true; if (UI.tab === 'ref') render(); } else toast('⚠️ โหลดข้อความไม่ได้'); }

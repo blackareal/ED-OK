@@ -79,12 +79,54 @@ main { max-width: 1700px; padding: 16px 22px; }
 .refwall .rc.new { animation: pop .8s; } @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .rc.c0 { background: #ffe9b0; color: #5a3500; } .rc.c1 { background: #ffd3bd; color: #6b2410; } .rc.c2 { background: #fff1e2; color: #7c2d12; } .rc.c3 { background: #fbc9a0; color: #5a2308; } .rc.c4 { background: #ffe0c2; color: #6b3000; }
 .refhd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; } .refhd h2 { font-size: 1.6rem; color: #7c2d12; }
+#gwv body { display: flex; flex-direction: column; overflow: hidden; }
+#gwv .hd { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 10px 26px; background: linear-gradient(90deg,#f26a1b,#ff9440); color: #fff; border-bottom: 4px solid #fff; box-shadow: 0 2px 0 #f3cba3; }
+#gwv .hd .n { font-size: 1rem; opacity: .9; }
+#gwv .hd .t { font-size: 2.1rem; font-weight: 900; line-height: 1.1; }
+#gwv .hd .tm { font-size: 4.2rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+#gwv .hd .tm.low { color: #fff3a8; animation: bl 1s infinite; }
+#gwv 50% { opacity: .5; }
+#gwv .hd .st { font-size: .85rem; text-align: right; opacity: .95; }
+#gwv .mainb { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 14px 20px 14px; }
+#gwv .cards { flex: 1 1 66%; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 12px; min-height: 0; }
+#gwv .gc { background: #fff; border: 3px solid var(--c); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; position: relative; min-height: 0; }
+#gwv .gc .gh { background: var(--c); text-align: center; font-weight: 900; font-size: 1.6rem; padding: 4px 0; color: #2b1709; }
+#gwv .gc .gb { flex: 1; display: flex; flex-direction: column; justify-content: space-around; align-items: center; padding: 6px; min-height: 0; }
+#gwv .gc.solved { box-shadow: 0 0 0 4px #ffe3a8, 0 0 24px rgba(242,106,27,.45); }
+#gwv .gc.locked { opacity: .7; }
+#gwv .lamps { display: flex; gap: 10px; }
+#gwv .lamp { width: clamp(26px, 3.2vw, 52px); height: clamp(26px, 3.2vw, 52px); border-radius: 50%; background: #f3e2d0; border: 4px solid #e2c3a3; }
+#gwv .lamp.bad { background: #e2461c; border-color: #ffb9a3; }
+#gwv .lamp.ok { background: #f5a300; border-color: #ffe08a; box-shadow: 0 0 16px #f5a300; }
+#gwv .gs { font-weight: 800; font-size: 1.1rem; color: #8c6a4f; text-align: center; min-height: 1.4em; }
+#gwv .gs.ok { color: #c2410c; font-size: 1.25rem; }
+#gwv .gt { font-size: 1.05rem; color: #8c6a4f; }
+#gwv .gt b { font-size: 1.6rem; color: #2b1709; }
+#gwv .aside { flex: 0 0 31%; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+#gwv .panel { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px; box-shadow: 0 2px 8px rgba(242,106,27,.08); }
+#gwv .panel h3 { font-size: .9rem; letter-spacing: 1px; color: #8c6a4f; margin-bottom: 8px; }
+#gwv .rw { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #f3cba3; font-size: 1.25rem; }
+#gwv .rw:last-child { border: 0; }
+#gwv .rw .rk { width: 34px; text-align: center; font-weight: 900; }
+#gwv .rw .nm { flex: 1; font-weight: 800; }
+#gwv .rw .pt { font-weight: 900; color: #c2410c; font-variant-numeric: tabular-nums; }
+#gwv .rw.r1 .rk { font-size: 1.5rem; }
+#gwa { position: fixed; inset: 0; background: rgba(43,23,9,.78); display: none; align-items: center; justify-content: center; z-index: 50; flex-direction: column; gap: 10px; color: #fff; }
+#gwa.show { display: flex; }
+#gwa .lb { font-size: 1.6rem; }
+#gwa .dg { display: flex; gap: 18px; }
+#gwa .dg span { width: 150px; height: 190px; background: #fff; color: #c2410c; border-radius: 22px; display: flex; align-items: center; justify-content: center; font-size: 8rem; font-weight: 900; font-family: 'Courier New', monospace; border: 6px solid #f26a1b; }
+
+
+
+
+#gwv { display: flex; flex-direction: column; } #gwv .mainb { padding: 12px 0 0; }
 </style>
 </head>
 <body>
 <div class="top"><div><h1>💎 STEM CAMP · MUKDAHAN</h1><div class="sub">ค่ายพัฒนากระบวนการด้านวิทยาศาสตร์ เทคโนโลยี วิศวกรรมศาสตร์ และคณิตศาสตร์ (STEM) · โรงเรียนมุกดาหาร · 20 ธันวาคม 2569</div></div>
 <div class="btns"><span class="sync" id="sync"></span><button class="btn alt sm" onclick="showQR()">📱 QR นักเรียน</button><button class="btn alt sm" id="fsBtn" onclick="fs()">⛶ เต็มจอ</button></div></div>
-<nav class="tabs"><button id="t-rank" onclick="tab('rank')">🏆 อันดับ</button><button id="t-all" onclick="tab('all')">👥 ทุกคน</button><button id="t-res" onclick="tab('res')">📣 ผลแต่ละภารกิจ</button><button id="t-sch" onclick="tab('sch')">🗓️ กำหนดการ</button><button id="t-ref" onclick="tab('ref')">💬 สะท้อนผล</button></nav>
+<nav class="tabs"><button id="t-rank" onclick="tab('rank')">🏆 อันดับ</button><button id="t-all" onclick="tab('all')">👥 ทุกคน</button><button id="t-res" onclick="tab('res')">📣 ผลแต่ละภารกิจ</button><button id="t-sch" onclick="tab('sch')">🗓️ กำหนดการ</button><button id="t-ref" onclick="tab('ref')">💬 สะท้อนผล</button><button id="t-gw" onclick="tab('gw')">🧩 GENwit</button></nav>
 <main id="main"></main>
 <div class="modal" id="qrModal" onclick="this.classList.remove('show')"><div class="mbox" id="qrBox" onclick="event.stopPropagation()"></div></div>
 <script>
@@ -275,6 +317,7 @@ const gwFmt = n => Number(n || 0).toLocaleString('en-US');
 const GW_PAL = ['#ffc247', '#ff9a5c', '#ffd98a', '#f4845f', '#ffb877', '#f7a35c', '#ffcf6e', '#ee8a4a', '#ffbe55', '#ff8f6b', '#ffd27a', '#f08a4a'];
 
 let D = { students: [], results: [], settings: {} }, UI = { tab: 'rank', loaded: false, online: false }, lastKey = null, flash = null, flashAt = 0;
+if (location.hash === '#gw') UI.tab = 'gw';
 function tab(t) { UI.tab = t; render(); }
 function resKey(r) { return r.mission + '|' + r.pool + '|' + r.time; }
 async function refresh() {
@@ -288,9 +331,10 @@ async function refresh() {
   render();
 }
 function render() {
-  ['rank', 'all', 'res', 'sch', 'ref'].forEach(t => document.getElementById('t-' + t).classList.toggle('on', UI.tab === t));
+  ['rank', 'all', 'res', 'sch', 'ref', 'gw'].forEach(t => document.getElementById('t-' + t).classList.toggle('on', UI.tab === t));
   const m = document.getElementById('main');
   if (!UI.loaded) { m.innerHTML = `<div class="card">${hasUrl() ? 'กำลังโหลด…' : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL ในไฟล์นี้'}</div>`; return; }
+  if (UI.tab === 'gw') { if (!document.getElementById('gwv')) { m.innerHTML = '<div id="gwv"><div class="hd"><div><div class="n" id="g-hn">GENwit · Mission 4</div><div class="t" id="g-ht">รอเริ่ม…</div></div><div><div class="tm" id="g-tm">--:--</div><div class="st" id="g-hs"></div></div></div><div class="mainb"><div class="cards" id="g-cards"></div><div class="aside"><div class="panel" style="flex:1;overflow:auto"><h3>🏆 อันดับ</h3><div id="g-rank"></div></div></div></div></div><div id="gwa"><div class="lb">รหัสคำตอบ</div><div class="dg" id="g-adg"></div></div>'; } document.body.classList.add('tight'); gwbFit(); gwbPoll(); return; }
   m.innerHTML = flashHtml() + (UI.tab === 'rank' ? vRank() : UI.tab === 'all' ? vAll() : UI.tab === 'res' ? vRes() : UI.tab === 'ref' ? vRef() : vSch());
   document.body.classList.toggle('tight', UI.tab === 'rank' || UI.tab === 'ref');
   if (UI.tab === 'ref') fitRef();
@@ -368,6 +412,33 @@ function fitRef() {
 setInterval(() => { if (UI.tab === 'ref') { const pages = Math.ceil(RF.items.length / (RF.per || 12)); if (pages > 1) { RF.page = (RF.page + 1) % pages; render(); } } }, 12000);
 setInterval(pollRef, 5000); pollRef();
 window.addEventListener('resize', () => { if (UI.tab === 'ref') setTimeout(fitRef, 60); });
+
+// ───────── GENwit: จอฉาย (ย้ายมารวมจากหน้า STM_GenwitBoard) ─────────
+let GB = null, GBOFF = 0;
+async function gwbPoll() { if (UI.tab !== 'gw') return; const r = await apiGet('gwState'); if (r && !r.error) { GB = r; GBOFF = r.serverTime - Date.now(); } gwbPaint(); }
+const gwbLeft = () => { const s = GB.state; return s.status === 1 ? Math.max(0, Math.ceil((s.startedAt + s.duration * 1000 - (Date.now() + GBOFF)) / 1000)) : 0; };
+function gwbPaint() {
+  const el = document.getElementById('g-ht'); if (!el) return;
+  if (!GB) { el.textContent = hasUrl() ? 'กำลังโหลด…' : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL'; return; }
+  const st = GB.state, q = st.currentQ;
+  document.getElementById('g-hn').textContent = q ? 'GENwit · ข้อ ' + q + ' / ' + st.qCount : 'GENwit · Mission 4';
+  el.textContent = q ? GB.title : 'รอเริ่ม…';
+  document.getElementById('g-hs').textContent = !q ? '' : st.status === 0 ? 'เตรียมพร้อม' : st.status === 1 && gwbLeft() > 0 ? 'เปิดรับคำตอบ' : 'ปิดรับคำตอบ';
+  const sig = JSON.stringify([GB.state, GB.groups]);
+  if (sig !== gwbPaint.sig) {
+    gwbPaint.sig = sig;
+    document.getElementById('g-cards').innerHTML = GB.groups.map((g, i) => { const c = g.cur, locked = c.used >= GB.maxAttempts && !c.correct;
+      return `<div class="gc ${c.correct ? 'solved' : ''} ${locked ? 'locked' : ''}" style="--c:${GW_PAL[i % GW_PAL.length]}"><div class="gh">กลุ่ม ${g.n}</div><div class="gb"><div class="lamps">${[0, 1, 2].map(k => `<div class="lamp ${k < c.used ? (c.correct && k === c.used - 1 ? 'ok' : 'bad') : ''}"></div>`).join('')}</div><div class="gs ${c.correct ? 'ok' : ''}">${c.correct ? '✓ อันดับ ' + c.rank + ' · +' + gwFmt(c.points) : locked ? 'หมดสิทธิ์' : q ? 'ตอบแล้ว ' + c.used + '/' + GB.maxAttempts : '–'}</div><div class="gt">รวม <b>${gwFmt(g.total)}</b></div></div></div>`; }).join('');
+    document.getElementById('g-rank').innerHTML = gwRanking(GB.groups).map(g => `<div class="rw ${g.rank === 1 && g.total > 0 ? 'r1' : ''}"><div class="rk">${g.total > 0 ? (['🥇', '🥈', '🥉'][g.rank - 1] || g.rank) : '–'}</div><div class="nm">กลุ่ม ${g.n}</div><div class="pt">${gwFmt(g.total)}</div></div>`).join('');
+  }
+  document.getElementById('gwa').classList.toggle('show', !!GB.answer);
+  document.getElementById('g-adg').innerHTML = (GB.answer || '').split('').map(d => `<span>${d}</span>`).join('');
+}
+function gwbTick() { if (UI.tab !== 'gw' || !GB) return; const el = document.getElementById('g-tm'); if (!el) return; const st = GB.state, l = gwbLeft(); el.textContent = st.status === 1 ? gwMmss(l) : (st.currentQ ? gwMmss(st.duration) : '--:--'); el.classList.toggle('low', st.status === 1 && l <= 30 && l > 0); }
+function gwbFit() { const v = document.getElementById('gwv'); if (!v) return; const top = v.getBoundingClientRect().top + window.scrollY; v.style.height = Math.max(420, window.innerHeight - top - 14) + 'px'; }
+window.addEventListener('resize', () => { if (UI.tab === 'gw') setTimeout(gwbFit, 60); });
+setInterval(gwbPoll, 1500); setInterval(gwbTick, 300);
+
 function vSch() {
   const d = new Date(), cur = d.getHours() * 60 + d.getMinutes();
   return '<div class="card sched">' + SCHEDULE.map(([t, a]) => { const [s, e] = t.split('–').map(x => { const [h, m] = x.split(':'); return +h * 60 + +m; }); return `<div class="${cur >= s && cur < e ? 'now' : ''}"><span>${t}</span><span>${esc(a)}</span></div>`; }).join('') + '</div>';
