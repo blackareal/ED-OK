@@ -81,18 +81,20 @@ const DEFAULT_ROSTER = [{"code":"951","level":"1","seq":1,"groups":{"m1":"all-4"
 
 // Mission ทั้งหมด · pools = กลุ่มที่ "จัดอันดับแยกกัน" (ม.1 / ม.4 แยกสนามกัน หรือรวมกัน) · groups = จำนวนกลุ่มเริ่มต้น (ปรับได้ตอนจัดกลุ่ม)
 const MISSIONS = [
-  { id: 'm1', name: 'Mission 1 · จิ๊กซอบอส',       short: 'จิ๊กซอบอส',   time: '09:15–09:45', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
-  { id: 'm2', name: 'Mission 2 · เรียงแก้ว',        short: 'เรียงแก้ว',    time: '10:00–10:30', pools: [{ id: 'l1', levels: ['1'], groups: 6 }, { id: 'l4', levels: ['4'], groups: 6 }] },
+  { id: 'm1', name: 'Mission 1 · Strategy Blocks',       short: 'Strategy Blocks',   time: '09:15–09:45', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
+  { id: 'm2', name: 'Mission 2 · Math Tower',        short: 'Math Tower',    time: '10:00–10:30', pools: [{ id: 'l1', levels: ['1'], groups: 6 }, { id: 'l4', levels: ['4'], groups: 6 }] },
   { id: 'm3', name: 'Mission 3 · Moto M.D.',       short: 'Moto M.D.',   time: '10:30–11:00', pools: [{ id: 'l1', levels: ['1'], groups: 8 }, { id: 'l4', levels: ['4'], groups: 8 }] },
   { id: 'm4', name: 'Mission 4 · GenWit',          short: 'GenWit',      time: '11:00–12:00', pools: [{ id: 'all', levels: ['1', '4'], groups: 8 }] },
-  { id: 'm5', name: 'STEM ใหญ่ · แคทเทอรีนยิง',     short: 'แคทเทอรีนยิง', time: '13:30–14:30', pools: [{ id: 'l1', levels: ['1'], groups: 5 }, { id: 'l4', levels: ['4'], groups: 5 }] },
-  { id: 'm6', name: 'กีฬาสี (ยังไม่กำหนดรายละเอียด)', short: 'กีฬาสี',      time: '14:45–15:30', pools: [{ id: 'all', levels: ['1', '4'], groups: 0 }] },
+  { id: 'm5', name: 'Mission 5 · STEM ใหญ่ · แคทเทอรีนยิง', short: 'แคทเทอรีนยิง', lock: 'Mission 5', mode: 'points', time: '13:30–14:30', pools: [{ id: 'l1', levels: ['1'], groups: 5 }, { id: 'l4', levels: ['4'], groups: 5 }] },
+  { id: 'm6', name: 'กีฬาสี 1 · ลูกโป่งน้ำ',      short: 'ลูกโป่งน้ำ',   lock: 'กีฬาสี 1', time: '14:45–15:00', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
+  { id: 'm7', name: 'กีฬาสี 2 · วอลเลย์บอลยักษ์',   short: 'วอลเลย์บอลยักษ์', lock: 'กีฬาสี 2', time: '15:00–15:15', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
+  { id: 'm8', name: 'กีฬาสี 3 · คลังแสงระเบิด',    short: 'คลังแสงระเบิด',  lock: 'กีฬาสี 3', time: '15:15–15:30', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
 ];
 const MISSION_BY_ID = {}; MISSIONS.forEach(m => MISSION_BY_ID[m.id] = m);
 const SCHEDULE = [
-  ['08:00–08:30', 'ลงทะเบียน / พิธีเปิด'], ['08:30–09:15', 'นันทนาการ · อธิบายกติกา'], ['09:15–09:45', 'Mission 1 · จิ๊กซอบอส'], ['09:45–10:00', 'พักเบรก'],
-  ['10:00–10:30', 'Mission 2 · เรียงแก้ว'], ['10:30–11:00', 'Mission 3 · Moto M.D.'], ['11:00–12:00', 'Mission 4 · GenWit'], ['12:00–13:00', 'พักรับประทานอาหารกลางวัน'],
-  ['13:00–13:30', 'นันทนาการ ยืดเส้นยืดสาย'], ['13:30–14:30', 'STEM ใหญ่ · แคทเทอรีนยิง'], ['14:30–14:45', 'เบรกบ่าย'], ['14:45–15:30', 'กีฬาสี'], ['15:30–16:00', 'สรุปกิจกรรม / พิธีปิด'],
+  ['08:00–08:30', 'ลงทะเบียน / พิธีเปิด'], ['08:30–09:15', 'นันทนาการ · อธิบายกติกา'], ['09:15–09:45', 'Mission 1 · Strategy Blocks'], ['09:45–10:00', 'พักเบรก'],
+  ['10:00–10:30', 'Mission 2 · Math Tower'], ['10:30–11:00', 'Mission 3 · Moto M.D.'], ['11:00–12:00', 'Mission 4 · GenWit'], ['12:00–13:00', 'พักรับประทานอาหารกลางวัน'],
+  ['13:00–13:30', 'นันทนาการ ยืดเส้นยืดสาย'], ['13:30–14:30', 'STEM ใหญ่ · แคทเทอรีนยิง'], ['14:30–14:45', 'เบรกบ่าย'], ['14:45–15:00', 'กีฬาสี 1 · ลูกโป่งน้ำ'], ['15:00–15:15', 'กีฬาสี 2 · วอลเลย์บอลยักษ์'], ['15:15–15:30', 'กีฬาสี 3 · คลังแสงระเบิด'], ['15:30–16:00', 'สรุปกิจกรรม / พิธีปิด'],
 ];
 
 // ───────── helpers ─────────
@@ -105,10 +107,21 @@ function groupLabel(gid) {
   const m = /^(all|l1|l4)-(\d+)$/.exec(gid || ''); if (!m) return gid || '–';
   return (m[1] === 'all' ? '' : 'ม.' + m[1].slice(1) + ' · ') + 'กลุ่ม ' + m[2];
 }
-// Mission 4 (GenWit): อันดับ 1/2/3 = 5/4/3 มุก ที่เหลือทุกกลุ่มได้ 1 มุก (ตั้งใหม่ได้ที่ settings.stars_m4)
-const DEFAULT_STARS_M4 = [5, 4, 3].concat(new Array(13).fill(1));
-const starsFor = (settings, mid) => mid === 'm4' ? ((settings && Array.isArray(settings.stars_m4) && settings.stars_m4.length ? settings.stars_m4 : DEFAULT_STARS_M4).map(Number)) : starsOf(settings);
-const starsOf = settings => (settings && Array.isArray(settings.stars) && settings.stars.length ? settings.stars : DEFAULT_STARS).map(Number);
+// มุกต่ออันดับของแต่ละ Mission (ตั้งใหม่ได้ที่ settings.stars_<mid> = [อันดับ1, อันดับ2, …]) · อันดับที่เหลือทั้งหมดได้เท่าตัวสุดท้าย
+const plateau = (first, rest) => first.concat(new Array(16 - first.length).fill(rest));
+const DEFAULT_STARS_BY = {
+  m1: plateau([3, 2], 1),        // 3/2/1/1
+  m2: plateau([3, 2], 1),        // 3/2/1 ทุกกลุ่ม
+  m3: plateau([3, 2], 1),        // 3/2/1 ทุกกลุ่ม
+  m4: plateau([5, 4, 3], 1),     // GenWit 5/4/3/1 ทุกกลุ่ม
+  m6: plateau([3, 2], 1), m7: plateau([3, 2], 1), m8: plateau([3, 2], 1),   // กีฬาสี 3 เกม 3/2/1/1
+};
+// Mission 5 (mode 'points'): สตาฟพิมพ์จำนวนมุกให้แต่ละกลุ่มเอง → เก็บใน result.pts = { gid: จำนวนมุก }
+const starsFor = (settings, mid) => { const o = settings && settings['stars_' + mid]; return (Array.isArray(o) && o.length ? o : (DEFAULT_STARS_BY[mid] || DEFAULT_STARS)).map(Number); };
+// อันดับที่ต้อง "เลือกเอง" (ที่เหลือได้เท่ากันทั้งหมด จึงให้ระบบใส่ให้เอง) เช่น 3/2/1/1 → 2 อันดับ · 5/4/3/1 → 3 อันดับ
+function pickCount(st) { let i = st.length - 1; while (i > 0 && st[i - 1] === st[i]) i--; return st[st.length - 1] > 0 ? i : st.length; }
+// มุกที่กลุ่ม gid ได้จากผล r
+function gainOf(data, r, gid) { if (r.pts) return +r.pts[gid] || 0; const i = (r.top || []).indexOf(gid); return i < 0 ? 0 : (starsFor(data.settings, r.mission)[i] || 0); }
 function presentOf(settings) { const p = (settings && settings.present) || {}; return { '1': p['1'] == null ? 999 : +p['1'], '4': p['4'] == null ? 999 : +p['4'] }; }
 
 // ───────── data model ─────────
@@ -132,9 +145,9 @@ function computeScores(data) {
   act.forEach(s => by[s.code] = { code: s.code, level: s.level, seq: s.seq, total: 0, firsts: 0, detail: [] });
   (data.results || []).forEach(r => {
     (r.top || []).forEach((gid, i) => {
-      const st = starsFor(data.settings, r.mission)[i] || 0;
+      const st = gainOf(data, r, gid);
       act.forEach(s => {
-        if (s.groups && s.groups[r.mission] === gid) { const o = by[s.code]; o.total += st; if (i === 0) o.firsts++; o.detail.push({ mission: r.mission, pool: r.pool, gid, rank: i + 1, stars: st }); }
+        if (s.groups && s.groups[r.mission] === gid) { const o = by[s.code]; o.total += st; if (i === 0 && !r.pts) o.firsts++; o.detail.push({ mission: r.mission, pool: r.pool, gid, rank: i + 1, stars: st }); }
       });
     });
   });
@@ -177,7 +190,7 @@ function parseCsv(t) {
 function csvToStudents(text) {
   const rows = parseCsv(text).filter(r => r.some(x => x.trim())); if (rows.length < 2) throw new Error('ไฟล์ว่าง');
   const hd = rows[0].map(x => x.trim()), ix = n => hd.indexOf(n);
-  if (ix('code') < 0 || ix('level') < 0) throw new Error('หัวคอลัมน์ต้องมี code, level (และ seq, m1…m6)');
+  if (ix('code') < 0 || ix('level') < 0) throw new Error('หัวคอลัมน์ต้องมี code, level (และ seq, m1…m8)');
   const seen = new Set();
   return rows.slice(1).map((r, i) => {
     const s = { code: (r[ix('code')] || '').trim(), level: (r[ix('level')] || '').trim().replace(/^ม\./, ''), seq: parseInt(r[ix('seq')]) || i + 1, groups: {} };
@@ -261,7 +274,8 @@ async function refresh() {
   if (r && !r.error) { D = { students: r.students || [], results: r.results || [], settings: r.settings || {} }; UI.online = true; UI.loaded = true; lastOk = new Date(); }
   else { UI.online = false; if (r && r.error && !UI.loaded) UI.err = r.error; }
   document.getElementById('sync').textContent = !hasUrl() ? '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL' : UI.online ? '● ซิงค์ล่าสุด ' + lastOk.toLocaleTimeString('th-TH') : '○ ออฟไลน์';
-  if (!UI.busy) render();
+  const ae = document.activeElement;
+  if (!UI.busy && !(ae && ae.tagName === 'INPUT' && ae.closest && ae.closest('#main') && UI.tab !== 'players')) render();
 }
 function tab(t) { UI.tab = t; render(); if (t === 'gw') gwPoll(); }
 function render() {
@@ -353,25 +367,59 @@ async function toggleReveal(mid) {
 }
 // ───────── ให้มุก ─────────
 const dkey = (mid, pid) => mid + '|' + pid;
-function curTop(mid, pid) { const k = dkey(mid, pid); if (UI.draft[k]) return UI.draft[k]; const r = resultOf(D, mid, pid); return r ? r.top.slice() : []; }
-function dirty(mid, pid) { const r = resultOf(D, mid, pid); return !!UI.draft[dkey(mid, pid)] && JSON.stringify(UI.draft[dkey(mid, pid)]) !== JSON.stringify(r ? r.top : []); }
+const poolIds = (mid, pid) => groupIds(D, MISSION_BY_ID[mid], poolDef(mid, pid));
+const needPicks = (mid, pid) => Math.min(pickCount(starsFor(D.settings, mid)), poolIds(mid, pid).length);
+const restStars = mid => { const st = starsFor(D.settings, mid), n = pickCount(st); return st[n] || 0; };
+function curTop(mid, pid) { const k = dkey(mid, pid); if (UI.draft[k]) return UI.draft[k]; const r = resultOf(D, mid, pid); return r ? r.top.slice(0, needPicks(mid, pid)) : []; }
+function dirty(mid, pid) { const r = resultOf(D, mid, pid); return !!UI.draft[dkey(mid, pid)] && JSON.stringify(UI.draft[dkey(mid, pid)]) !== JSON.stringify(r ? r.top.slice(0, needPicks(mid, pid)) : []); }
+// โหมดพิมพ์มุกเอง (Mission 5)
+UI.pdraft = {};
+const normPts = o => Object.keys(o || {}).filter(g => +o[g] > 0).sort().reduce((m, g) => (m[g] = +o[g], m), {});
+function curPts(mid, pid) { const k = dkey(mid, pid); if (UI.pdraft[k]) return UI.pdraft[k]; const r = resultOf(D, mid, pid); return r && r.pts ? Object.assign({}, r.pts) : {}; }
+function pdirty(mid, pid) { const k = dkey(mid, pid); if (!UI.pdraft[k]) return false; const r = resultOf(D, mid, pid); return JSON.stringify(normPts(UI.pdraft[k])) !== JSON.stringify(normPts(r && r.pts)); }
+function ptsSet(mid, pid, gid, v) { const k = dkey(mid, pid), c = Object.assign({}, curPts(mid, pid)); c[gid] = Math.max(0, Math.min(99, parseInt(v, 10) || 0)); UI.pdraft[k] = c; render(); }
+function ptsAdj(mid, pid, gid, d) { ptsSet(mid, pid, gid, (+curPts(mid, pid)[gid] || 0) + d); }
+async function savePts(mid, pid) {
+  if (!needBy()) return; const c = normPts(curPts(mid, pid)), ids = Object.keys(c).sort((a, b) => c[b] - c[a] || parseInt(a.split('-')[1]) - parseInt(b.split('-')[1])), M = MISSION_BY_ID[mid];
+  const msg = ids.length ? M.short + ' (' + poolLabel(poolDef(mid, pid)) + ')\n' + ids.map(g => groupLabel(g) + ' → ' + c[g] + ' มุก/คน (' + membersOf(D, mid, g).length + ' คน)').join('\n') + '\n\nบันทึกผลนี้?' : 'ล้างผลของ ' + M.short + ' (' + poolLabel(poolDef(mid, pid)) + ') ?';
+  if (!confirm(msg)) return;
+  UI.busy = true; const r = await apiPost('saveResult', { mission: mid, pool: pid, top: ids, pts: c, by }); UI.busy = false;
+  if (r && r.success) { delete UI.pdraft[dkey(mid, pid)]; toast(ids.length ? '✓ บันทึกแล้ว' : '✓ ล้างผลแล้ว'); await refresh(); } else toast('⚠️ ' + ((r && r.error) || 'บันทึกไม่สำเร็จ'));
+}
 function vAward() {
   const M = MISSION_BY_ID[UI.mission], st = starsFor(D.settings, M.id);
   let h = '<div class="mtabs">' + MISSIONS.map(m => { const done = m.pools.every(p => resultOf(D, m.id, p.id)); return `<button class="${UI.mission === m.id ? 'on' : ''}" onclick="UI.mission='${m.id}';render()">${done ? '✅ ' : ''}${esc(m.short)}<span class="time">${m.time}</span></button>`; }).join('') + '</div>';
   const rv = ((D.settings && D.settings.reveal) || []).indexOf(M.id) >= 0;
   h += `<div class="card" style="padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="mut" style="font-size:.85rem">${rv ? '✅ นักเรียนเห็นกลุ่มของภารกิจนี้แล้ว' : '🔒 นักเรียนยังไม่เห็นกลุ่มของภารกิจนี้ (ในมือถือ)'}</span><button class="btn sm ${rv ? 'alt' : 'gold'}" onclick="toggleReveal('${M.id}')">${rv ? '🔒 ซ่อนกลุ่ม' : '📢 เปิดให้นักเรียนดูกลุ่ม'}</button></div>`;
-  h += `<div class="card" style="padding:10px 14px"><b>${esc(M.name)}</b><div class="mut" style="font-size:.82rem">แตะกลุ่มตามลำดับผู้ชนะ: แตะแรก = อันดับ 1 (${st[0] || 0} มุก), แตะที่สอง = อันดับ 2 (${st[1] || 0} มุก)… แตะซ้ำเพื่อเอาออก · ทุกคนในกลุ่มที่ได้อันดับจะได้มุกเท่ากัน · กลุ่มที่ไม่ได้เลือก = 0 มุก</div></div>`;
+  const pc = pickCount(st), rs = st[pc] || 0, ord = Array.from({ length: pc }, (_, i) => (i + 1) + ' → ' + (st[i] || 0)).join(' · ');
+  h += `<div class="card" style="padding:10px 14px"><b>${esc(M.name)}</b><div class="mut" style="font-size:.82rem">` + (M.mode === 'points'
+    ? 'พิมพ์จำนวนมุกให้แต่ละกลุ่มเอง (กด − / + หรือพิมพ์เลข) · ทุกคนในกลุ่มได้มุกเท่ากัน · กลุ่มที่เป็น 0 = ไม่ได้มุก'
+    : `แตะกลุ่มตามลำดับผู้ชนะ ${pc} อันดับแรก (อันดับ ${ord} มุก) แตะซ้ำเพื่อเอาออก` + (rs > 0 ? ` · กลุ่มที่เหลือทุกกลุ่มได้ ${rs} มุก (ระบบใส่ให้เองตอนบันทึก)` : ' · กลุ่มที่ไม่ได้เลือก = 0 มุก')) + '</div></div>';
   M.pools.forEach(p => {
-    const ids = groupIds(D, M.id, p), top = curTop(M.id, p.id), saved = resultOf(D, M.id, p.id), dr = dirty(M.id, p.id);
+    const ids = groupIds(D, M.id, p), top = curTop(M.id, p.id), saved = resultOf(D, M.id, p.id), dr = M.mode === 'points' ? pdirty(M.id, p.id) : dirty(M.id, p.id);
     h += `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>${esc(M.short)} · ${esc(poolLabel(p))} <span class="mut" style="font-size:.8rem">(${ids.length} กลุ่ม)</span></h2>
       <div class="saved">${saved ? '✓ บันทึกแล้ว ' + fmtTime(saved.time) + (saved.by ? ' โดย ' + esc(saved.by) : '') : '<span class="mut">ยังไม่ได้ให้มุก</span>'}${dr ? ' <span class="gold">· มีการแก้ที่ยังไม่บันทึก</span>' : ''}</div></div>`;
     if (!ids.length) h += '<div class="mut">ยังไม่มีกลุ่มสำหรับ Mission นี้ (ยังไม่ได้จัดกลุ่ม)</div>';
+    if (M.mode === 'points') {
+      const pts = curPts(M.id, p.id);
+      h += '<div class="grid">' + ids.map(g => {
+        const v = +pts[g] || 0, n = membersOf(D, M.id, g).length, op = UI.open[M.id + g];
+        return `<div class="tile ${v > 0 ? 'r2' : ''}"><div class="nm">${esc(groupLabel(g))}</div><div class="ct">${n} คน</div>
+          <div style="display:flex;gap:6px;align-items:center;justify-content:center;margin:6px 0"><button class="btn alt sm" onclick="ptsAdj('${M.id}','${p.id}','${g}',-1)">−</button><input type="number" min="0" max="99" value="${v}" style="width:64px;text-align:center;font-size:1.3rem;font-weight:800" onchange="ptsSet('${M.id}','${p.id}','${g}',this.value)"><button class="btn alt sm" onclick="ptsAdj('${M.id}','${p.id}','${g}',1)">+</button></div>
+          <div class="mut" style="font-size:.75rem;text-align:center">💎 ต่อคน</div>
+          <div class="codes"><span onclick="UI.open['${M.id}${g}']=!UI.open['${M.id}${g}'];render()" style="text-decoration:underline">${op ? 'ซ่อนรหัส' : 'ดูรหัส'}</span>${op ? '<br>' + membersOf(D, M.id, g).map(s => s.code).join(' ') : ''}</div></div>`; }).join('') + '</div>';
+      const tot = ids.reduce((a, g) => a + (+pts[g] || 0) * membersOf(D, M.id, g).length, 0), any = Object.keys(normPts(pts)).length;
+      h += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="savePts('${M.id}','${p.id}')" ${dr ? '' : 'disabled'}>💾 ${any ? 'บันทึกผล (รวม ' + tot + ' มุก)' : 'ล้างผล'}</button>
+        ${dr ? `<button class="btn alt" onclick="delete UI.pdraft['${dkey(M.id, p.id)}'];render()">↺ ยกเลิกการแก้</button>` : ''}</div></div>`;
+      return;
+    }
+    const rs = restStars(M.id), need = needPicks(M.id, p.id);
     h += '<div class="grid">' + ids.map(g => {
       const i = top.indexOf(g), n = membersOf(D, M.id, g).length, op = UI.open[M.id + g];
       return `<div class="tile ${i >= 0 && i < 3 ? 'r' + (i + 1) : (i >= 3 ? 'r3' : '')}" onclick="tap('${M.id}','${p.id}','${g}')"><div class="nm">${esc(groupLabel(g))}</div><div class="ct">${n} คน</div>
-        ${i >= 0 ? `<div class="rk">${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}<small>+${st[i] || 0}💎</small></div>` : ''}
+        ${i >= 0 ? `<div class="rk">${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}<small>+${st[i] || 0}💎</small></div>` : (top.length >= need && rs > 0 ? `<div class="rk"><small>+${rs}💎</small></div>` : '')}
         <div class="codes"><span onclick="event.stopPropagation();UI.open['${M.id}${g}']=!UI.open['${M.id}${g}'];render()" style="text-decoration:underline">${op ? 'ซ่อนรหัส' : 'ดูรหัส'}</span>${op ? '<br>' + membersOf(D, M.id, g).map(s => s.code).join(' ') : ''}</div></div>`; }).join('') + '</div>';
-    const ppl = top.reduce((a, g) => a + membersOf(D, M.id, g).length, 0);
+    const ppl = (top.length >= need && rs > 0 ? ids : top).reduce((a, g) => a + membersOf(D, M.id, g).length, 0);
     h += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="saveTop('${M.id}','${p.id}')" ${(!dr) ? 'disabled' : ''}>💾 ${top.length ? 'บันทึกผล' : 'ล้างผล'}${top.length ? ' (' + ppl + ' คนได้มุก)' : ''}</button>
       ${dr ? `<button class="btn alt" onclick="delete UI.draft['${dkey(M.id, p.id)}'];render()">↺ ยกเลิกการแก้</button>` : ''}
       ${top.length ? `<button class="btn alt sm" onclick="UI.draft['${dkey(M.id, p.id)}']=[];render()">เคลียร์การเลือก</button>` : ''}</div></div>`;
@@ -379,14 +427,16 @@ function vAward() {
   return h;
 }
 function tap(mid, pid, gid) {
-  const k = dkey(mid, pid), cur = curTop(mid, pid).slice(), i = cur.indexOf(gid), max = starsFor(D.settings, mid).length;
-  if (i >= 0) cur.splice(i, 1); else { if (cur.length >= max) return toast('ให้มุกได้สูงสุด ' + max + ' อันดับ (แก้ได้ในตั้งค่า)'); cur.push(gid); }
+  const k = dkey(mid, pid), cur = curTop(mid, pid).slice(), i = cur.indexOf(gid), max = needPicks(mid, pid);
+  if (i >= 0) cur.splice(i, 1); else { if (cur.length >= max) return toast('เลือกได้ ' + max + ' อันดับ — กลุ่มที่เหลือระบบให้มุกเอง (แตะกลุ่มที่เลือกเพื่อเอาออกก่อนถ้าจะเปลี่ยน)'); cur.push(gid); }
   UI.draft[k] = cur; render();
 }
 async function saveTop(mid, pid) {
   if (!needBy()) return;
-  const top = curTop(mid, pid), st = starsFor(D.settings, mid), M = MISSION_BY_ID[mid];
-  const msg = top.length ? M.short + ' (' + poolLabel(poolDef(mid, pid)) + ')\n' + top.map((g, i) => (i + 1) + '. ' + groupLabel(g) + ' → ' + (st[i] || 0) + ' มุก/คน (' + membersOf(D, mid, g).length + ' คน)').join('\n') + '\n\nบันทึกผลนี้?' : 'ล้างผลของ ' + M.short + ' (' + poolLabel(poolDef(mid, pid)) + ') ? มุกที่เคยให้จะถูกถอนออก';
+  const picks = curTop(mid, pid), st = starsFor(D.settings, mid), M = MISSION_BY_ID[mid], ids = poolIds(mid, pid), need = needPicks(mid, pid), rs = restStars(mid);
+  if (picks.length && picks.length < need) return toast('เลือกให้ครบ ' + need + ' อันดับก่อนบันทึก (เลือกแล้ว ' + picks.length + ')');
+  const top = picks.length && rs > 0 ? picks.concat(ids.filter(g => picks.indexOf(g) < 0)) : picks;   // กลุ่มที่เหลือได้มุกเท่ากัน ใส่ต่อท้ายให้
+  const msg = top.length ? M.short + ' (' + poolLabel(poolDef(mid, pid)) + ')\n' + top.map((g, i) => (i < need ? (i + 1) + '. ' : '• ') + groupLabel(g) + ' → ' + (st[i] || 0) + ' มุก/คน (' + membersOf(D, mid, g).length + ' คน)').join('\n') + '\n\nบันทึกผลนี้?' : 'ล้างผลของ ' + M.short + ' (' + poolLabel(poolDef(mid, pid)) + ') ? มุกที่เคยให้จะถูกถอนออก';
   if (!confirm(msg)) return;
   UI.busy = true; const r = await apiPost('saveResult', { mission: mid, pool: pid, top, by }); UI.busy = false;
   if (r && r.success) { delete UI.draft[dkey(mid, pid)]; toast(top.length ? '✓ บันทึกแล้ว' : '✓ ล้างผลแล้ว'); await refresh(); } else toast('⚠️ ' + ((r && r.error) || 'บันทึกไม่สำเร็จ'));
@@ -409,14 +459,15 @@ function renderRows() { const sc = computeScores(D), q = UI.q.trim(), el = docum
 
 // ───────── ตั้งค่า ─────────
 function vSetup() {
-  const st = starsOf(D.settings), pr = presentOf(D.settings), tot = { '1': D.students.filter(s => s.level === '1').length, '4': D.students.filter(s => s.level === '4').length };
+  const pr = presentOf(D.settings), tot = { '1': D.students.filter(s => s.level === '1').length, '4': D.students.filter(s => s.level === '4').length };
   const sizes = MISSIONS.map(m => m.pools.map(p => { const ids = groupIds(D, m.id, p), ns = ids.map(g => membersOf(D, m.id, g).length); return ns.length ? `${esc(m.short)} ${esc(poolLabel(p))}: ${ids.length} กลุ่ม · ${Math.min(...ns)}–${Math.max(...ns)} คน` : ''; }).filter(Boolean).join('<br>')).filter(Boolean).join('<br>');
   return `<div class="card"><h2>👥 นักเรียนที่มาจริง</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">ถ้านักเรียนมาไม่ครบ ใส่จำนวนที่มา ระบบจะตัด "เลขลำดับท้าย" ออก (การ์ดแจกเรียงตามลำดับ) ขนาดกลุ่มจะลดลงเกือบเท่า ๆ กัน</div>
     <div class="two"><div><label>ม.1 ที่มา (จากทั้งหมด ${tot['1']})</label><input id="pr1" type="number" min="0" max="${tot['1']}" value="${Math.min(pr['1'], tot['1'])}"></div><div><label>ม.4 ที่มา (จากทั้งหมด ${tot['4']})</label><input id="pr4" type="number" min="0" max="${tot['4']}" value="${Math.min(pr['4'], tot['4'])}"></div></div>
     <button class="btn" style="margin-top:10px" onclick="savePresent()">บันทึกจำนวนที่มา</button><div class="mut" style="font-size:.8rem;margin-top:8px">${sizes}</div></div>
   <div class="card"><h2>🚫 รหัสที่ไม่มา (รายคน)</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">กรณีคนที่ไม่มาไม่ใช่ท้ายลำดับ ใส่รหัสคั่นด้วยเว้นวรรคหรือคอมมา เช่น <span class="code">107 220 381</span> ระบบจะไม่นับคนเหล่านี้ในกลุ่มและอันดับ</div>
     <input id="absIn" value="${esc(((D.settings.absent) || []).join(' '))}" placeholder="เว้นว่าง = ไม่มีใครขาดนอกเหนือจากท้ายลำดับ"><button class="btn" style="margin-top:10px" onclick="saveAbsent()">บันทึกรหัสที่ไม่มา</button></div>
-  <div class="card"><h2>💎 มุกต่ออันดับ</h2><div class="two"><div><label>อันดับ 1</label><input id="st0" type="number" min="0" value="${st[0] ?? 3}"></div><div><label>อันดับ 2</label><input id="st1" type="number" min="0" value="${st[1] ?? 2}"></div><div><label>อันดับ 3</label><input id="st2" type="number" min="0" value="${st[2] ?? 1}"></div><div><label>อันดับ 4 (เว้นว่าง = ไม่ใช้)</label><input id="st3" type="number" min="0" value="${st[3] ?? ''}"></div></div>
+  <div class="card"><h2>💎 มุกต่ออันดับ (แต่ละ Mission)</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">ช่อง "ที่เหลือ" = มุกของทุกกลุ่มที่ไม่ได้อยู่ในอันดับต้น ๆ · Mission 5 (แคทเทอรีนยิง) สตาฟพิมพ์มุกเองจึงไม่มีตารางนี้</div>
+    <table><tr><th>Mission</th><th>อันดับ 1</th><th>อันดับ 2</th><th>อันดับ 3</th><th>ที่เหลือ</th></tr>${MISSIONS.filter(m => m.mode !== 'points').map(m => { const st = starsFor(D.settings, m.id); return `<tr><td><b>${esc(m.short)}</b></td>${[0, 1, 2].map(i => `<td><input id="st_${m.id}_${i}" type="number" min="0" max="99" value="${st[i] ?? 0}" style="width:70px"></td>`).join('')}<td><input id="st_${m.id}_r" type="number" min="0" max="99" value="${st[3] ?? 0}" style="width:70px"></td></tr>`; }).join('')}</table>
     <button class="btn" style="margin-top:10px" onclick="saveStars()">บันทึกมุก</button><div class="mut" style="font-size:.8rem;margin-top:6px">มุกคำนวณจากผลจัดอันดับ จึงเปลี่ยนค่านี้ได้ทุกเมื่อ มุกของทุกคนจะคำนวณใหม่เอง</div></div>
   <div class="card"><h2>📥 นำเข้ารายชื่อ + กลุ่ม (CSV)</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">ใช้เมื่อมีการแก้ไขรายชื่อ/กลุ่ม (ไฟล์ CSV รูปแบบเดียวกับ STM_รหัสและกลุ่ม.csv) · การนำเข้าจะ <b>ทับรายชื่อเดิมทั้งหมด</b> แต่ไม่ลบผลมุก</div><input type="file" accept=".csv,text/csv" onchange="importCsv(this)"></div>
   <div class="card" style="border-color:#7a2236"><h2>🧹 ล้างผลทดสอบ</h2><div class="mut" style="font-size:.82rem;margin-bottom:6px">ลบผลมุกทุก Mission (ไม่ลบรายชื่อ) — ทำก่อนเริ่มค่ายจริง ถ้าทดลองใช้แล้ว</div><button class="btn danger" onclick="resetAll()">ล้างผลทั้งหมด</button></div>`;
@@ -431,9 +482,13 @@ async function saveAbsent() {
   const r = await apiPost('saveSettings', { by, data: { absent: codes } }); if (r && r.success) { toast('✓ บันทึกแล้ว (' + codes.length + ' รหัส)'); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
 }
 async function saveStars() {
-  if (!needBy()) return; const arr = [0, 1, 2, 3].map(i => document.getElementById('st' + i).value).filter(v => v !== '').map(Number);
-  if (!arr.length || arr.some(n => isNaN(n) || n < 0)) return toast('ใส่จำนวนมุกให้ถูกต้อง');
-  const r = await apiPost('saveSettings', { by, data: { stars: arr } }); if (r && r.success) { toast('✓ บันทึกแล้ว'); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
+  if (!needBy()) return; const data = {};
+  for (const m of MISSIONS.filter(m => m.mode !== 'points')) {
+    const v = [0, 1, 2].map(i => document.getElementById('st_' + m.id + '_' + i).value).concat(document.getElementById('st_' + m.id + '_r').value);
+    if (v.some(x => x === '' || isNaN(+x) || +x < 0)) return toast('ใส่จำนวนมุกให้ถูกต้อง (' + m.short + ')');
+    data['stars_' + m.id] = plateau(v.slice(0, 3).map(Number), +v[3]);
+  }
+  const r = await apiPost('saveSettings', { by, data }); if (r && r.success) { toast('✓ บันทึกแล้ว'); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
 }
 async function importCsv(inp) {
   const f = inp.files && inp.files[0]; if (!f) return; if (!needBy()) { inp.value = ''; return; }

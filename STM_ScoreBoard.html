@@ -147,18 +147,20 @@ const DEFAULT_ROSTER = [{"code":"951","level":"1","seq":1,"groups":{"m1":"all-4"
 
 // Mission ทั้งหมด · pools = กลุ่มที่ "จัดอันดับแยกกัน" (ม.1 / ม.4 แยกสนามกัน หรือรวมกัน) · groups = จำนวนกลุ่มเริ่มต้น (ปรับได้ตอนจัดกลุ่ม)
 const MISSIONS = [
-  { id: 'm1', name: 'Mission 1 · จิ๊กซอบอส',       short: 'จิ๊กซอบอส',   time: '09:15–09:45', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
-  { id: 'm2', name: 'Mission 2 · เรียงแก้ว',        short: 'เรียงแก้ว',    time: '10:00–10:30', pools: [{ id: 'l1', levels: ['1'], groups: 6 }, { id: 'l4', levels: ['4'], groups: 6 }] },
+  { id: 'm1', name: 'Mission 1 · Strategy Blocks',       short: 'Strategy Blocks',   time: '09:15–09:45', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
+  { id: 'm2', name: 'Mission 2 · Math Tower',        short: 'Math Tower',    time: '10:00–10:30', pools: [{ id: 'l1', levels: ['1'], groups: 6 }, { id: 'l4', levels: ['4'], groups: 6 }] },
   { id: 'm3', name: 'Mission 3 · Moto M.D.',       short: 'Moto M.D.',   time: '10:30–11:00', pools: [{ id: 'l1', levels: ['1'], groups: 8 }, { id: 'l4', levels: ['4'], groups: 8 }] },
   { id: 'm4', name: 'Mission 4 · GenWit',          short: 'GenWit',      time: '11:00–12:00', pools: [{ id: 'all', levels: ['1', '4'], groups: 8 }] },
-  { id: 'm5', name: 'STEM ใหญ่ · แคทเทอรีนยิง',     short: 'แคทเทอรีนยิง', time: '13:30–14:30', pools: [{ id: 'l1', levels: ['1'], groups: 5 }, { id: 'l4', levels: ['4'], groups: 5 }] },
-  { id: 'm6', name: 'กีฬาสี (ยังไม่กำหนดรายละเอียด)', short: 'กีฬาสี',      time: '14:45–15:30', pools: [{ id: 'all', levels: ['1', '4'], groups: 0 }] },
+  { id: 'm5', name: 'Mission 5 · STEM ใหญ่ · แคทเทอรีนยิง', short: 'แคทเทอรีนยิง', lock: 'Mission 5', mode: 'points', time: '13:30–14:30', pools: [{ id: 'l1', levels: ['1'], groups: 5 }, { id: 'l4', levels: ['4'], groups: 5 }] },
+  { id: 'm6', name: 'กีฬาสี 1 · ลูกโป่งน้ำ',      short: 'ลูกโป่งน้ำ',   lock: 'กีฬาสี 1', time: '14:45–15:00', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
+  { id: 'm7', name: 'กีฬาสี 2 · วอลเลย์บอลยักษ์',   short: 'วอลเลย์บอลยักษ์', lock: 'กีฬาสี 2', time: '15:00–15:15', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
+  { id: 'm8', name: 'กีฬาสี 3 · คลังแสงระเบิด',    short: 'คลังแสงระเบิด',  lock: 'กีฬาสี 3', time: '15:15–15:30', pools: [{ id: 'all', levels: ['1', '4'], groups: 4 }] },
 ];
 const MISSION_BY_ID = {}; MISSIONS.forEach(m => MISSION_BY_ID[m.id] = m);
 const SCHEDULE = [
-  ['08:00–08:30', 'ลงทะเบียน / พิธีเปิด'], ['08:30–09:15', 'นันทนาการ · อธิบายกติกา'], ['09:15–09:45', 'Mission 1 · จิ๊กซอบอส'], ['09:45–10:00', 'พักเบรก'],
-  ['10:00–10:30', 'Mission 2 · เรียงแก้ว'], ['10:30–11:00', 'Mission 3 · Moto M.D.'], ['11:00–12:00', 'Mission 4 · GenWit'], ['12:00–13:00', 'พักรับประทานอาหารกลางวัน'],
-  ['13:00–13:30', 'นันทนาการ ยืดเส้นยืดสาย'], ['13:30–14:30', 'STEM ใหญ่ · แคทเทอรีนยิง'], ['14:30–14:45', 'เบรกบ่าย'], ['14:45–15:30', 'กีฬาสี'], ['15:30–16:00', 'สรุปกิจกรรม / พิธีปิด'],
+  ['08:00–08:30', 'ลงทะเบียน / พิธีเปิด'], ['08:30–09:15', 'นันทนาการ · อธิบายกติกา'], ['09:15–09:45', 'Mission 1 · Strategy Blocks'], ['09:45–10:00', 'พักเบรก'],
+  ['10:00–10:30', 'Mission 2 · Math Tower'], ['10:30–11:00', 'Mission 3 · Moto M.D.'], ['11:00–12:00', 'Mission 4 · GenWit'], ['12:00–13:00', 'พักรับประทานอาหารกลางวัน'],
+  ['13:00–13:30', 'นันทนาการ ยืดเส้นยืดสาย'], ['13:30–14:30', 'STEM ใหญ่ · แคทเทอรีนยิง'], ['14:30–14:45', 'เบรกบ่าย'], ['14:45–15:00', 'กีฬาสี 1 · ลูกโป่งน้ำ'], ['15:00–15:15', 'กีฬาสี 2 · วอลเลย์บอลยักษ์'], ['15:15–15:30', 'กีฬาสี 3 · คลังแสงระเบิด'], ['15:30–16:00', 'สรุปกิจกรรม / พิธีปิด'],
 ];
 
 // ───────── helpers ─────────
@@ -171,10 +173,21 @@ function groupLabel(gid) {
   const m = /^(all|l1|l4)-(\d+)$/.exec(gid || ''); if (!m) return gid || '–';
   return (m[1] === 'all' ? '' : 'ม.' + m[1].slice(1) + ' · ') + 'กลุ่ม ' + m[2];
 }
-// Mission 4 (GenWit): อันดับ 1/2/3 = 5/4/3 มุก ที่เหลือทุกกลุ่มได้ 1 มุก (ตั้งใหม่ได้ที่ settings.stars_m4)
-const DEFAULT_STARS_M4 = [5, 4, 3].concat(new Array(13).fill(1));
-const starsFor = (settings, mid) => mid === 'm4' ? ((settings && Array.isArray(settings.stars_m4) && settings.stars_m4.length ? settings.stars_m4 : DEFAULT_STARS_M4).map(Number)) : starsOf(settings);
-const starsOf = settings => (settings && Array.isArray(settings.stars) && settings.stars.length ? settings.stars : DEFAULT_STARS).map(Number);
+// มุกต่ออันดับของแต่ละ Mission (ตั้งใหม่ได้ที่ settings.stars_<mid> = [อันดับ1, อันดับ2, …]) · อันดับที่เหลือทั้งหมดได้เท่าตัวสุดท้าย
+const plateau = (first, rest) => first.concat(new Array(16 - first.length).fill(rest));
+const DEFAULT_STARS_BY = {
+  m1: plateau([3, 2], 1),        // 3/2/1/1
+  m2: plateau([3, 2], 1),        // 3/2/1 ทุกกลุ่ม
+  m3: plateau([3, 2], 1),        // 3/2/1 ทุกกลุ่ม
+  m4: plateau([5, 4, 3], 1),     // GenWit 5/4/3/1 ทุกกลุ่ม
+  m6: plateau([3, 2], 1), m7: plateau([3, 2], 1), m8: plateau([3, 2], 1),   // กีฬาสี 3 เกม 3/2/1/1
+};
+// Mission 5 (mode 'points'): สตาฟพิมพ์จำนวนมุกให้แต่ละกลุ่มเอง → เก็บใน result.pts = { gid: จำนวนมุก }
+const starsFor = (settings, mid) => { const o = settings && settings['stars_' + mid]; return (Array.isArray(o) && o.length ? o : (DEFAULT_STARS_BY[mid] || DEFAULT_STARS)).map(Number); };
+// อันดับที่ต้อง "เลือกเอง" (ที่เหลือได้เท่ากันทั้งหมด จึงให้ระบบใส่ให้เอง) เช่น 3/2/1/1 → 2 อันดับ · 5/4/3/1 → 3 อันดับ
+function pickCount(st) { let i = st.length - 1; while (i > 0 && st[i - 1] === st[i]) i--; return st[st.length - 1] > 0 ? i : st.length; }
+// มุกที่กลุ่ม gid ได้จากผล r
+function gainOf(data, r, gid) { if (r.pts) return +r.pts[gid] || 0; const i = (r.top || []).indexOf(gid); return i < 0 ? 0 : (starsFor(data.settings, r.mission)[i] || 0); }
 function presentOf(settings) { const p = (settings && settings.present) || {}; return { '1': p['1'] == null ? 999 : +p['1'], '4': p['4'] == null ? 999 : +p['4'] }; }
 
 // ───────── data model ─────────
@@ -198,9 +211,9 @@ function computeScores(data) {
   act.forEach(s => by[s.code] = { code: s.code, level: s.level, seq: s.seq, total: 0, firsts: 0, detail: [] });
   (data.results || []).forEach(r => {
     (r.top || []).forEach((gid, i) => {
-      const st = starsFor(data.settings, r.mission)[i] || 0;
+      const st = gainOf(data, r, gid);
       act.forEach(s => {
-        if (s.groups && s.groups[r.mission] === gid) { const o = by[s.code]; o.total += st; if (i === 0) o.firsts++; o.detail.push({ mission: r.mission, pool: r.pool, gid, rank: i + 1, stars: st }); }
+        if (s.groups && s.groups[r.mission] === gid) { const o = by[s.code]; o.total += st; if (i === 0 && !r.pts) o.firsts++; o.detail.push({ mission: r.mission, pool: r.pool, gid, rank: i + 1, stars: st }); }
       });
     });
   });
@@ -243,7 +256,7 @@ function parseCsv(t) {
 function csvToStudents(text) {
   const rows = parseCsv(text).filter(r => r.some(x => x.trim())); if (rows.length < 2) throw new Error('ไฟล์ว่าง');
   const hd = rows[0].map(x => x.trim()), ix = n => hd.indexOf(n);
-  if (ix('code') < 0 || ix('level') < 0) throw new Error('หัวคอลัมน์ต้องมี code, level (และ seq, m1…m6)');
+  if (ix('code') < 0 || ix('level') < 0) throw new Error('หัวคอลัมน์ต้องมี code, level (และ seq, m1…m8)');
   const seen = new Set();
   return rows.slice(1).map((r, i) => {
     const s = { code: (r[ix('code')] || '').trim(), level: (r[ix('level')] || '').trim().replace(/^ม\./, ''), seq: parseInt(r[ix('seq')]) || i + 1, groups: {} };
@@ -351,8 +364,9 @@ window.addEventListener('resize', () => { if (UI.tab === 'rank') setTimeout(fitR
 document.addEventListener('fullscreenchange', () => { if (UI.tab === 'rank') setTimeout(fitRank, 200); });
 function flashHtml() {
   if (!flash || Date.now() - flashAt > 25000) return '';
-  const M = MISSION_BY_ID[flash.mission], st = starsFor(D.settings, flash.mission), p = poolDef(flash.mission, flash.pool); if (!M || !p) return '';
-  return `<div class="flash">🎉 <b>${esc(M.short)}</b> (${esc(poolLabel(p))}) · ` + flash.top.map((g, i) => ['🥇', '🥈', '🥉'][i] + ' ' + esc(groupLabel(g)) + ' +' + (st[i] || 0) + '💎').join(' &nbsp; ') + '</div>';
+  const M = MISSION_BY_ID[flash.mission], p = poolDef(flash.mission, flash.pool); if (!M || !p) return '';
+  const pc = flash.pts ? flash.top.length : Math.min(pickCount(starsFor(D.settings, flash.mission)), 3), shown = flash.top.slice(0, flash.pts ? 5 : pc);
+  return `<div class="flash">🎉 <b>${esc(M.short)}</b> (${esc(poolLabel(p))}) · ` + shown.map((g, i) => (flash.pts ? '' : ['🥇', '🥈', '🥉'][i] + ' ') + esc(groupLabel(g)) + ' +' + gainOf(D, flash, g) + '💎').join(' &nbsp; ') + '</div>';
 }
 const starIcons = n => n > 0 ? '💎'.repeat(Math.min(n, 30)) : '–';
 function lrow(o, cls) { return `<div class="lrow ${cls || ''} ${(cls === 's' ? o.levelRank : o.rank) <= 3 && o.total > 0 ? 'r' + (cls === 's' ? o.levelRank : o.rank) : ''}"><div class="rk">${o.total > 0 ? (cls === 's' ? o.levelRank : o.rank) : '–'}</div><div><div class="code">${o.code}</div><div class="sub">${LEVEL_LABEL[o.level]}${o.levelRank && o.total > 0 ? ' · อันดับในชั้น ' + o.levelRank : ''}</div></div><div class="st stars">${starIcons(o.total)}</div></div>`; }
@@ -385,8 +399,8 @@ window.addEventListener('resize', () => { if (UI.tab === 'all') setTimeout(fitAl
 function vRes() {
   return '<div class="mgrid">' + MISSIONS.map(m => m.pools.map(p => {
     const ids = groupIds(D, m.id, p); if (!ids.length) return '';
-    const r = resultOf(D, m.id, p.id), st = starsFor(D.settings, m.id);
-    return `<div class="card mres"><h2>${esc(m.short)} · ${esc(poolLabel(p))} <span class="mut" style="font-size:.8rem">${m.time}</span></h2>` + (r ? r.top.map((g, i) => `<div class="g"><b>${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)} ${esc(groupLabel(g))}</b> <span class="gold">+${st[i] || 0}💎</span><div class="codes">${membersOf(D, m.id, g).map(s => s.code).join(' · ')}</div></div>`).join('') : '<div class="mut">ยังไม่ประกาศผล</div>') + '</div>';
+    const r = resultOf(D, m.id, p.id), pc = pickCount(starsFor(D.settings, m.id));
+    return `<div class="card mres"><h2>${esc(m.short)} · ${esc(poolLabel(p))} <span class="mut" style="font-size:.8rem">${m.time}</span></h2>` + (r ? r.top.map((g, i) => `<div class="g"><b>${r.pts ? '' : (i < pc ? (['🥇', '🥈', '🥉'][i] || '#' + (i + 1)) + ' ' : '• ')}${esc(groupLabel(g))}</b> <span class="gold">+${gainOf(D, r, g)}💎</span><div class="codes">${membersOf(D, m.id, g).map(s => s.code).join(' · ')}</div></div>`).join('') : '<div class="mut">ยังไม่ประกาศผล</div>') + '</div>';
   }).join('')).join('') + '</div>';
 }
 // ───────── บอร์ดสะท้อนผล: ข้อความของนักเรียน หมุนเป็นหน้า ๆ ─────────
