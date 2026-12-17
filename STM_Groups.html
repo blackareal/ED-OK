@@ -50,6 +50,7 @@ input, select { background: #fff; border-color: #f3cba3; color: var(--text); }
 .modal { background: rgba(43,23,9,.55); }
 
 html, body { height: 100%; } body { display: flex; flex-direction: column; overflow: hidden; }
+.camp { background: #7c2d12; color: #ffe9b0; text-align: center; font-size: .8rem; font-weight: 700; padding: 4px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 16px; background: #fff1e2; border-bottom: 3px solid #f26a1b; }
 .bar .mt { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
 .bar .mt button { background: #fff; border: 1px solid #f3cba3; color: #7c2d12; border-radius: 10px; padding: 7px 12px; cursor: pointer; font-weight: 700; }
@@ -73,6 +74,7 @@ html, body { height: 100%; } body { display: flex; flex-direction: column; overf
 </style>
 </head>
 <body>
+<div class="camp">💎 ค่ายพัฒนากระบวนการด้านวิทยาศาสตร์ เทคโนโลยี วิศวกรรมศาสตร์ และคณิตศาสตร์ (STEM) · โรงเรียนมุกดาหาร · 20 ธันวาคม 2569</div>
 <div class="bar"><div class="mt" id="mt"></div>
   <span class="sync" id="sync"></span>
   <span id="cut" style="display:none;gap:6px;align-items:center;font-size:.8rem" class="mut">ม.1 มา <input id="p1" type="number" min="0" style="width:64px;padding:4px 6px" onchange="setCut()"> ม.4 มา <input id="p4" type="number" min="0" style="width:64px;padding:4px 6px" onchange="setCut()"></span>
@@ -84,7 +86,8 @@ html, body { height: 100%; } body { display: flex; flex-direction: column; overf
 // หลัง Deploy Apps Script ให้ใส่ URL (…/exec) ระหว่างเครื่องหมายคำพูด
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyXoy5q3FdZp14ED11gkXmDiQ9CmNiFjmMQz3FMUVL0WG35DtoyEGS9vjTYq4C41jZ8/exec';
 const hasUrl = () => /^https?:\/\//.test(SCRIPT_URL);
-const CAMP_TITLE = 'ค่าย STEM มุกดาหาร';
+const CAMP_TITLE = 'ค่ายพัฒนากระบวนการด้านวิทยาศาสตร์ เทคโนโลยี วิศวกรรมศาสตร์ และคณิตศาสตร์ (STEM)';
+const CAMP_SCHOOL = 'โรงเรียนมุกดาหาร · โครงการห้องเรียน EEP ม.1 และ ม.4';
 const CAMP_DATE = '20 ธันวาคม 2569';
 const LEVEL_LABEL = { '1': 'ม.1', '4': 'ม.4' };
 const DEFAULT_STARS = [3, 2, 1];
@@ -117,6 +120,9 @@ function groupLabel(gid) {
   const m = /^(all|l1|l4)-(\d+)$/.exec(gid || ''); if (!m) return gid || '–';
   return (m[1] === 'all' ? '' : 'ม.' + m[1].slice(1) + ' · ') + 'กลุ่ม ' + m[2];
 }
+// Mission 4 (GenWit): อันดับ 1/2/3 = 5/4/3 มุก ที่เหลือทุกกลุ่มได้ 1 มุก (ตั้งใหม่ได้ที่ settings.stars_m4)
+const DEFAULT_STARS_M4 = [5, 4, 3].concat(new Array(13).fill(1));
+const starsFor = (settings, mid) => mid === 'm4' ? ((settings && Array.isArray(settings.stars_m4) && settings.stars_m4.length ? settings.stars_m4 : DEFAULT_STARS_M4).map(Number)) : starsOf(settings);
 const starsOf = settings => (settings && Array.isArray(settings.stars) && settings.stars.length ? settings.stars : DEFAULT_STARS).map(Number);
 function presentOf(settings) { const p = (settings && settings.present) || {}; return { '1': p['1'] == null ? 999 : +p['1'], '4': p['4'] == null ? 999 : +p['4'] }; }
 
@@ -135,11 +141,11 @@ function membersOf(data, mid, gid) { return activeStudents(data).filter(s => s.g
 function resultOf(data, mid, pid) { return (data.results || []).find(r => r.mission === mid && r.pool === pid) || null; }
 
 function computeScores(data) {
-  const stars = starsOf(data.settings), act = activeStudents(data), by = {};
+  const act = activeStudents(data), by = {};
   act.forEach(s => by[s.code] = { code: s.code, level: s.level, seq: s.seq, total: 0, firsts: 0, detail: [] });
   (data.results || []).forEach(r => {
     (r.top || []).forEach((gid, i) => {
-      const st = stars[i] || 0;
+      const st = starsFor(data.settings, r.mission)[i] || 0;
       act.forEach(s => {
         if (s.groups && s.groups[r.mission] === gid) { const o = by[s.code]; o.total += st; if (i === 0) o.firsts++; o.detail.push({ mission: r.mission, pool: r.pool, gid, rank: i + 1, stars: st }); }
       });
@@ -246,6 +252,16 @@ function buildRoster(n1, n4, counts, seed, tries, climb) {
   return { students, stats: best.c };
 }
 function defaultCounts() { const c = {}; MISSIONS.forEach(m => m.pools.forEach(p => c[m.id + '.' + p.id] = p.groups)); return c; }
+
+// ───────── GENwit (ใช้ร่วม: Team / Control / Board) ─────────
+function gwRanking(groups) {   // คะแนนรวม → จำนวนข้อที่ถูก → เวลาตอบรวมน้อยกว่า = อันดับดีกว่า
+  const L = groups.slice().sort((a, b) => b.total - a.total || b.solved - a.solved || a.time - b.time);
+  let rk = 0; L.forEach((g, i) => { const p = L[i - 1]; if (!p || p.total !== g.total || p.solved !== g.solved || p.time !== g.time) rk = i + 1; g.rank = rk; });
+  return L;
+}
+const gwMmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+const gwFmt = n => Number(n || 0).toLocaleString('en-US');
+const GW_PAL = ['#ffc247', '#ff9a5c', '#ffd98a', '#f4845f', '#ffb877', '#f7a35c', '#ffcf6e', '#ee8a4a', '#ffbe55', '#ff8f6b', '#ffd27a', '#f08a4a'];
 
 const PAL = ['#ffc247', '#ff9a5c', '#ffd98a', '#f4845f', '#ffb877', '#f7a35c', '#ffcf6e', '#ee8a4a'];
 let D = { students: [], results: [], settings: {} }, UI = { mission: lsGet('gm') || 'm1', loaded: false, online: false, local: false, fallback: false };

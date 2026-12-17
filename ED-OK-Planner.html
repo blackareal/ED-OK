@@ -465,7 +465,7 @@ function renderHeader() {
   document.getElementById('mainNav').style.display = cur ? '' : 'none';
   document.querySelectorAll('.campOnly').forEach(e => { e.style.display = cur ? '' : 'none'; });
   const sel = document.getElementById('campSel');
-  sel.innerHTML = '<option value="">— เลือกค่าย —</option>' + S.camps.map(c => `<option value="${esc(c.id)}" ${c.id === S.camp ? 'selected' : ''}>${esc(c.name)}${c.school ? ' · ' + esc(c.school) : ''}</option>`).join('');
+  sel.innerHTML = '<option value="">— เลือกค่าย —</option>' + S.camps.map(c => `<option value="${esc(c.id)}" ${c.id === S.camp ? 'selected' : ''}>${esc(c.name)}${c.school ? ' · ' + esc(c.school) : ''}${c.date ? ' · ' + esc(rangeTh(c)) : ''}</option>`).join('');
   document.getElementById('sync').textContent = UI.online ? '● ซิงค์ล่าสุด ' + lastOk.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '○ ออฟไลน์ (แสดงข้อมูลที่เคยโหลด)';
   const n = unseenLog().length; const b = document.getElementById('feedBadge'); b.style.display = n ? 'inline' : 'none'; b.textContent = n;
 }
@@ -489,7 +489,7 @@ function render() {
 function vWelcome() {
   const list = S.camps.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   const cards = list.map(c => `<button class="card" style="text-align:left;cursor:pointer;width:100%;font:inherit" onclick="pickCamp('${esc(c.id)}')"><b>${esc(c.name)}</b><div class="meta" style="margin-top:4px"><span>${esc(rangeTh(c)) || 'ยังไม่ระบุวันที่'}</span>${campPlace(c) ? `<span>${esc(campPlace(c))}</span>` : ''}</div></button>`).join('');
-  return `<div style="text-align:center;padding:36px 8px 22px"><div style="font-size:2.6rem">🏕️</div><h2 style="font-size:1.7rem;margin:6px 0">ยินดีต้อนรับทีมงาน ED-OK</h2><p style="color:#6b7280;max-width:560px;margin:0 auto">พื้นที่วางแผนค่ายร่วมกัน เลือกค่ายจากเมนูด้านบนเพื่อดูกำหนดการ</p></div>${cards ? `<div style="max-width:640px;margin:0 auto">${cards}</div>` : ''}`;
+  return `<div style="text-align:center;padding:36px 8px 22px"><div style="font-size:2.6rem">🏕️</div><h2 style="font-size:1.7rem;margin:6px 0">ยินดีต้อนรับทีมงาน ED-OK</h2><p style="color:#6b7280;max-width:560px;margin:0 auto">พื้นที่วางแผนค่ายร่วมกัน เลือกค่ายเพื่อดูกำหนดการ</p></div>${cards ? `<div style="max-width:640px;margin:0 auto">${cards}</div>` : ''}`;
 }
 function pickCamp(id) { document.getElementById('campSel').value = id; switchCamp(id); }
 function isFresh(r) { return ms(r.updatedAt) > lastSeen && r.updatedBy && r.updatedBy !== me && r.updatedBy !== 'ระบบ'; }
