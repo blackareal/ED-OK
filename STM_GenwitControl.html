@@ -94,6 +94,8 @@ function presentOf(settings) { const p = (settings && settings.present) || {}; r
 
 // ───────── data model ─────────
 // data = { students:[{code,level,seq,groups:{m1:'all-2',…}}], results:[{mission,pool,top:[gid…],time,by}], settings:{stars,present} }
+// Mission ที่สตาฟกด "เปิดให้นักเรียนดูกลุ่ม" แล้ว (ถ้ามีผลประกาศแล้ว ถือว่าเปิดเอง)
+function revealed(data, mid) { return ((data.settings && data.settings.reveal) || []).indexOf(mid) >= 0 || (data.results || []).some(r => r.mission === mid); }
 function absentSet(settings) { return new Set(((settings && settings.absent) || []).map(String)); }
 // นักเรียนที่เล่นจริง = อยู่ในลำดับที่ "มา" (ตัดท้ายลำดับ) และไม่ได้อยู่ในรายชื่อ "ไม่มา" รายคน
 function activeStudents(data) { const pr = presentOf(data.settings), ab = absentSet(data.settings); return (data.students || []).filter(s => +s.seq <= pr[s.level] && !ab.has(s.code)); }
@@ -249,10 +251,11 @@ async function cmd(c, extra) {
 const selQ = () => { const el = document.getElementById('selq'); return el ? +el.value : 0; };
 let pickedQ = 0;
 function pick(q) { pickedQ = q; poll.sig = ''; render(); }
-function startQ() { const q = pickedQ || G.state.currentQ; if (!q) return toast('เลือกข้อก่อน'); const st = G.state; if (st.status === 1 && !confirm('ตอนนี้กำลังจับเวลาอยู่ เริ่มข้อใหม่เลยไหม?')) return; cmd('start', { q }); }
+function startQ() { ensureReveal(); const q = pickedQ || G.state.currentQ; if (!q) return toast('เลือกข้อก่อน'); const st = G.state; if (st.status === 1 && !confirm('ตอนนี้กำลังจับเวลาอยู่ เริ่มข้อใหม่เลยไหม?')) return; cmd('start', { q }); }
 function resetQ() { const q = pickedQ || G.state.currentQ; if (!q) return; if (confirm('ล้างคำตอบของข้อ ' + q + '?')) cmd('reset', { q }); }
 function saveSettings() { cmd('settings', { qCount: document.getElementById('sq').value, duration: Math.round(parseFloat(document.getElementById('sd').value) * 60), groups: document.getElementById('sg').value }); }
-function setRep(gid, code) { const cur = (G.reps || {})[gid]; cmd('setRep', { gid, code: cur === code ? '' : code }); }
+async function ensureReveal() { const a = await apiGet('getAll'); const cur = ((a && a.settings && a.settings.reveal) || []).slice(); if (a && a.settings && cur.indexOf('m4') < 0) { cur.push('m4'); await apiPost('saveSettings', { by, data: { reveal: cur } }); } }
+async function setRep(gid, code) { await ensureReveal(); const cur = (G.reps || {})[gid]; cmd('setRep', { gid, code: cur === code ? '' : code }); }
 function repCard() {
   const reps = G.reps || {}, n = G.state.groups;
   if (!STU.length) return '<div class="card"><h2>📲 เครื่องตัวแทนกลุ่ม</h2><div class="mut">กำลังโหลดรายชื่อรหัส…</div></div>';

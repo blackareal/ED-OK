@@ -99,6 +99,8 @@ function presentOf(settings) { const p = (settings && settings.present) || {}; r
 
 // ───────── data model ─────────
 // data = { students:[{code,level,seq,groups:{m1:'all-2',…}}], results:[{mission,pool,top:[gid…],time,by}], settings:{stars,present} }
+// Mission ที่สตาฟกด "เปิดให้นักเรียนดูกลุ่ม" แล้ว (ถ้ามีผลประกาศแล้ว ถือว่าเปิดเอง)
+function revealed(data, mid) { return ((data.settings && data.settings.reveal) || []).indexOf(mid) >= 0 || (data.results || []).some(r => r.mission === mid); }
 function absentSet(settings) { return new Set(((settings && settings.absent) || []).map(String)); }
 // นักเรียนที่เล่นจริง = อยู่ในลำดับที่ "มา" (ตัดท้ายลำดับ) และไม่ได้อยู่ในรายชื่อ "ไม่มา" รายคน
 function activeStudents(data) { const pr = presentOf(data.settings), ab = absentSet(data.settings); return (data.students || []).filter(s => +s.seq <= pr[s.level] && !ab.has(s.code)); }
@@ -267,6 +269,10 @@ function vRefMod() {
   <div class="mut" style="font-size:.8rem;margin:6px 0">ข้อความที่ซ่อนจะไม่ขึ้นบอร์ดบนจอ (รหัสผู้เขียนแสดงเฉพาะหน้านี้)</div>` +
     (L.length ? L.map(x => `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);${x.hidden ? 'opacity:.45' : ''}"><div>${esc(x.text)}<div class="mut" style="font-size:.72rem"><span class="code">${esc(x.code)}</span> · ${new Date(x.ts).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</div></div><button class="btn sm ${x.hidden ? 'alt' : 'danger'}" onclick="hideRef('${esc(x.id)}',${x.hidden ? 0 : 1})">${x.hidden ? 'แสดง' : 'ซ่อน'}</button></div>`).join('') : '<div class="mut">ยังไม่มีข้อความ</div>') + '</div>';
 }
+async function toggleReveal(mid) {
+  if (!needBy()) return; const cur = ((D.settings && D.settings.reveal) || []).slice(), i = cur.indexOf(mid); if (i >= 0) cur.splice(i, 1); else cur.push(mid);
+  const r = await apiPost('saveSettings', { by, data: { reveal: cur } }); if (r && r.success) { D.settings = Object.assign({}, D.settings, { reveal: cur }); toast(i >= 0 ? 'ซ่อนกลุ่มแล้ว' : '✓ เปิดให้นักเรียนดูกลุ่มแล้ว'); render(); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
+}
 // ───────── ให้มุก ─────────
 const dkey = (mid, pid) => mid + '|' + pid;
 function curTop(mid, pid) { const k = dkey(mid, pid); if (UI.draft[k]) return UI.draft[k]; const r = resultOf(D, mid, pid); return r ? r.top.slice() : []; }
@@ -274,6 +280,8 @@ function dirty(mid, pid) { const r = resultOf(D, mid, pid); return !!UI.draft[dk
 function vAward() {
   const M = MISSION_BY_ID[UI.mission], st = starsFor(D.settings, M.id);
   let h = '<div class="mtabs">' + MISSIONS.map(m => { const done = m.pools.every(p => resultOf(D, m.id, p.id)); return `<button class="${UI.mission === m.id ? 'on' : ''}" onclick="UI.mission='${m.id}';render()">${done ? '✅ ' : ''}${esc(m.short)}<span class="time">${m.time}</span></button>`; }).join('') + '</div>';
+  const rv = ((D.settings && D.settings.reveal) || []).indexOf(M.id) >= 0;
+  h += `<div class="card" style="padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="mut" style="font-size:.85rem">${rv ? '✅ นักเรียนเห็นกลุ่มของภารกิจนี้แล้ว' : '🔒 นักเรียนยังไม่เห็นกลุ่มของภารกิจนี้ (ในมือถือ)'}</span><button class="btn sm ${rv ? 'alt' : 'gold'}" onclick="toggleReveal('${M.id}')">${rv ? '🔒 ซ่อนกลุ่ม' : '📢 เปิดให้นักเรียนดูกลุ่ม'}</button></div>`;
   h += `<div class="card" style="padding:10px 14px"><b>${esc(M.name)}</b><div class="mut" style="font-size:.82rem">แตะกลุ่มตามลำดับผู้ชนะ: แตะแรก = อันดับ 1 (${st[0] || 0} มุก), แตะที่สอง = อันดับ 2 (${st[1] || 0} มุก)… แตะซ้ำเพื่อเอาออก · ทุกคนในกลุ่มที่ได้อันดับจะได้มุกเท่ากัน · กลุ่มที่ไม่ได้เลือก = 0 มุก</div></div>`;
   M.pools.forEach(p => {
     const ids = groupIds(D, M.id, p), top = curTop(M.id, p.id), saved = resultOf(D, M.id, p.id), dr = dirty(M.id, p.id);

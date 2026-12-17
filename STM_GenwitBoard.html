@@ -132,6 +132,8 @@ function presentOf(settings) { const p = (settings && settings.present) || {}; r
 
 // ───────── data model ─────────
 // data = { students:[{code,level,seq,groups:{m1:'all-2',…}}], results:[{mission,pool,top:[gid…],time,by}], settings:{stars,present} }
+// Mission ที่สตาฟกด "เปิดให้นักเรียนดูกลุ่ม" แล้ว (ถ้ามีผลประกาศแล้ว ถือว่าเปิดเอง)
+function revealed(data, mid) { return ((data.settings && data.settings.reveal) || []).indexOf(mid) >= 0 || (data.results || []).some(r => r.mission === mid); }
 function absentSet(settings) { return new Set(((settings && settings.absent) || []).map(String)); }
 // นักเรียนที่เล่นจริง = อยู่ในลำดับที่ "มา" (ตัดท้ายลำดับ) และไม่ได้อยู่ในรายชื่อ "ไม่มา" รายคน
 function activeStudents(data) { const pr = presentOf(data.settings), ab = absentSet(data.settings); return (data.students || []).filter(s => +s.seq <= pr[s.level] && !ab.has(s.code)); }
