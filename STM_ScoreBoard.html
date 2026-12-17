@@ -74,12 +74,17 @@ main { max-width: 1700px; padding: 16px 22px; }
 .mres div.g { padding: 6px 0; border-bottom: 1px solid var(--line); } .mres .codes { font-size: .85rem; color: var(--mut); }
 .sched div { display: grid; grid-template-columns: 150px 1fr; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 1.25rem; } .sched div.now { background: #ffe0c7; border-left: 6px solid #f26a1b; font-weight: 800; }
 #qrBox { text-align: center; } #qrBox canvas, #qrBox img, #qrBox svg { width: 300px; height: 300px; background: #fff; padding: 10px; border-radius: 10px; }
+
+.refwall { display: grid; gap: 14px; height: calc(100vh - 150px); } .refwall .rc { border-radius: 18px; padding: 16px 20px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; line-height: 1.35; overflow: hidden; border: 3px solid #fff; box-shadow: 0 3px 10px rgba(124,45,18,.18); word-break: break-word; }
+.refwall .rc.new { animation: pop .8s; } @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.rc.c0 { background: #ffe9b0; color: #5a3500; } .rc.c1 { background: #ffd3bd; color: #6b2410; } .rc.c2 { background: #fff1e2; color: #7c2d12; } .rc.c3 { background: #fbc9a0; color: #5a2308; } .rc.c4 { background: #ffe0c2; color: #6b3000; }
+.refhd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; } .refhd h2 { font-size: 1.6rem; color: #7c2d12; }
 </style>
 </head>
 <body>
 <div class="top"><div><h1>💎 STEM CAMP · MUKDAHAN</h1><div class="sub">ค่ายพัฒนากระบวนการด้านวิทยาศาสตร์ เทคโนโลยี วิศวกรรมศาสตร์ และคณิตศาสตร์ (STEM) · โรงเรียนมุกดาหาร · 20 ธันวาคม 2569</div></div>
 <div class="btns"><span class="sync" id="sync"></span><button class="btn alt sm" onclick="showQR()">📱 QR นักเรียน</button><button class="btn alt sm" id="fsBtn" onclick="fs()">⛶ เต็มจอ</button></div></div>
-<nav class="tabs"><button id="t-rank" onclick="tab('rank')">🏆 อันดับ</button><button id="t-all" onclick="tab('all')">👥 ทุกคน</button><button id="t-res" onclick="tab('res')">📣 ผลแต่ละภารกิจ</button><button id="t-sch" onclick="tab('sch')">🗓️ กำหนดการ</button></nav>
+<nav class="tabs"><button id="t-rank" onclick="tab('rank')">🏆 อันดับ</button><button id="t-all" onclick="tab('all')">👥 ทุกคน</button><button id="t-res" onclick="tab('res')">📣 ผลแต่ละภารกิจ</button><button id="t-sch" onclick="tab('sch')">🗓️ กำหนดการ</button><button id="t-ref" onclick="tab('ref')">💬 สะท้อนผล</button></nav>
 <main id="main"></main>
 <div class="modal" id="qrModal" onclick="this.classList.remove('show')"><div class="mbox" id="qrBox" onclick="event.stopPropagation()"></div></div>
 <script>
@@ -281,11 +286,12 @@ async function refresh() {
   render();
 }
 function render() {
-  ['rank', 'all', 'res', 'sch'].forEach(t => document.getElementById('t-' + t).classList.toggle('on', UI.tab === t));
+  ['rank', 'all', 'res', 'sch', 'ref'].forEach(t => document.getElementById('t-' + t).classList.toggle('on', UI.tab === t));
   const m = document.getElementById('main');
   if (!UI.loaded) { m.innerHTML = `<div class="card">${hasUrl() ? 'กำลังโหลด…' : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL ในไฟล์นี้'}</div>`; return; }
-  m.innerHTML = flashHtml() + (UI.tab === 'rank' ? vRank() : UI.tab === 'all' ? vAll() : UI.tab === 'res' ? vRes() : vSch());
-  document.body.classList.toggle('tight', UI.tab === 'rank');
+  m.innerHTML = flashHtml() + (UI.tab === 'rank' ? vRank() : UI.tab === 'all' ? vAll() : UI.tab === 'res' ? vRes() : UI.tab === 'ref' ? vRef() : vSch());
+  document.body.classList.toggle('tight', UI.tab === 'rank' || UI.tab === 'ref');
+  if (UI.tab === 'ref') fitRef();
   if (UI.tab === 'all') fitAll();
   if (UI.tab === 'rank') fitRank();
 }
@@ -337,6 +343,29 @@ function vRes() {
     return `<div class="card mres"><h2>${esc(m.short)} · ${esc(poolLabel(p))} <span class="mut" style="font-size:.8rem">${m.time}</span></h2>` + (r ? r.top.map((g, i) => `<div class="g"><b>${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)} ${esc(groupLabel(g))}</b> <span class="gold">+${st[i] || 0}💎</span><div class="codes">${membersOf(D, m.id, g).map(s => s.code).join(' · ')}</div></div>`).join('') : '<div class="mut">ยังไม่ประกาศผล</div>') + '</div>';
   }).join('')).join('') + '</div>';
 }
+// ───────── บอร์ดสะท้อนผล: ข้อความของนักเรียน หมุนเป็นหน้า ๆ ─────────
+let RF = { items: [], seen: {}, page: 0, per: 12, fresh: {} };
+async function pollRef() {
+  const r = await apiGet('refList'); if (!r || r.error) return;
+  const first = !Object.keys(RF.seen).length; r.items.forEach(x => { if (!RF.seen[x.id]) { RF.seen[x.id] = 1; if (!first) RF.fresh[x.id] = Date.now(); } });
+  const sig = r.items.map(x => x.id).join(','); const ch = sig !== RF.sig; RF.sig = sig; RF.items = r.items;
+  if (UI.tab === 'ref' && ch) { RF.page = 0; render(); }
+}
+function vRef() {
+  const n = RF.items.length;
+  if (!n) return '<div class="refhd"><h2>💬 สะท้อนผล</h2></div><div class="card" style="text-align:center;font-size:1.4rem;padding:40px">ยังไม่มีข้อความ — ให้นักเรียนสแกน QR ของตัวเองแล้วไปที่แท็บ “สะท้อนผล” แล้วพิมพ์ข้อความ ขึ้นจอได้เลย</div>';
+  const narrow = window.innerWidth < 900, per = RF.per = n > 8 ? 12 : n > 4 ? 8 : 4, pages = Math.ceil(n / per); if (RF.page >= pages) RF.page = 0;
+  const list = RF.items.slice(RF.page * per, RF.page * per + per), cols = narrow ? 2 : per === 12 ? 4 : per === 8 ? 4 : 2, rows = Math.ceil(per / cols);
+  return `<div class="refhd"><h2>💬 สะท้อนผล · ${n} ข้อความ</h2><span class="mut">${pages > 1 ? 'หน้า ' + (RF.page + 1) + '/' + pages + ' · หมุนอัตโนมัติ' : 'ข้อความใหม่ขึ้นก่อน'}</span></div>
+  <div class="refwall" id="refwall" style="grid-template-columns:repeat(${cols},1fr);${narrow ? 'height:auto;' : 'grid-template-rows:repeat(' + rows + ',1fr)'}">${list.map(x => `<div class="rc c${(x.id.charCodeAt(x.id.length - 1) || 0) % 5} ${RF.fresh[x.id] && Date.now() - RF.fresh[x.id] < 9000 ? 'new' : ''}">${esc(x.text)}</div>`).join('')}</div>`;
+}
+function fitRef() {
+  const w = document.getElementById('refwall'); if (!w) return;
+  w.querySelectorAll('.rc').forEach(c => { let fs = window.innerWidth < 900 ? 20 : 40; c.style.fontSize = fs + 'px'; while (fs > 13 && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1)) { fs -= 2; c.style.fontSize = fs + 'px'; } });
+}
+setInterval(() => { if (UI.tab === 'ref') { const pages = Math.ceil(RF.items.length / (RF.per || 12)); if (pages > 1) { RF.page = (RF.page + 1) % pages; render(); } } }, 12000);
+setInterval(pollRef, 5000); pollRef();
+window.addEventListener('resize', () => { if (UI.tab === 'ref') setTimeout(fitRef, 60); });
 function vSch() {
   const d = new Date(), cur = d.getHours() * 60 + d.getMinutes();
   return '<div class="card sched">' + SCHEDULE.map(([t, a]) => { const [s, e] = t.split('–').map(x => { const [h, m] = x.split(':'); return +h * 60 + +m; }); return `<div class="${cur >= s && cur < e ? 'now' : ''}"><span>${t}</span><span>${esc(a)}</span></div>`; }).join('') + '</div>';
@@ -344,7 +373,7 @@ function vSch() {
 function studentUrl() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.pathname = u.pathname.replace(/[^\/]*$/, 'STM_StudentView.html'); return u.toString(); }
 function showQR() {
   const qr = qrcode(0, 'M'); qr.addData(studentUrl()); qr.make();
-  document.getElementById('qrBox').innerHTML = `<h2>สแกนดูมุกของตัวเอง</h2>${qr.createImgTag(8, 4)}<div class="mut" style="font-size:.8rem;margin-top:8px;word-break:break-all">${esc(studentUrl())}</div><button class="btn alt sm" style="margin-top:10px" onclick="document.getElementById('qrModal').classList.remove('show')">ปิด</button>`;
+  document.getElementById('qrBox').innerHTML = `<h2>สแกนดูมุกของตัวเอง (ใช้บัตรรหัสที่มี QR ประจำตัวจะเข้าอัตโนมัติ)</h2>${qr.createImgTag(8, 4)}<div class="mut" style="font-size:.8rem;margin-top:8px;word-break:break-all">${esc(studentUrl())}</div><button class="btn alt sm" style="margin-top:10px" onclick="document.getElementById('qrModal').classList.remove('show')">ปิด</button>`;
   document.getElementById('qrModal').classList.add('show');
 }
 function fs() { if (!document.fullscreenElement) { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } else document.exitFullscreen(); }

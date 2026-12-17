@@ -50,7 +50,7 @@ tr.row { cursor: pointer; } tr.row:hover { background: #22243b; }
 </head>
 <body>
 <div class="top"><div><h1>💎 ให้มุก · หน้าสตาฟ</h1><div class="sub">ค่ายพัฒนากระบวนการด้านวิทยาศาสตร์ เทคโนโลยี วิศวกรรมศาสตร์ และคณิตศาสตร์ (STEM) · โรงเรียนมุกดาหาร · 20 ธันวาคม 2569</div></div><div class="sync" id="sync">กำลังโหลด…</div></div>
-<nav class="tabs"><button id="t-award" onclick="tab('award')">💎 ให้มุก</button><button id="t-players" onclick="tab('players')">👥 นักเรียน/อันดับ</button><button id="t-setup" onclick="tab('setup')">⚙️ ตั้งค่า</button></nav>
+<nav class="tabs"><button id="t-award" onclick="tab('award')">💎 ให้มุก</button><button id="t-players" onclick="tab('players')">👥 นักเรียน/อันดับ</button><button id="t-setup" onclick="tab('setup')">⚙️ ตั้งค่า</button><button id="t-ref" onclick="tab('ref')">💬 สะท้อนผล</button></nav>
 <main id="main"></main>
 <script>
 // ───────── ค่าย STEM มุกดาหาร · ระบบมุกรายบุคคล (ใช้ร่วมกัน: ScoreInput / ScoreBoard / StudentView / GroupBuilder) ─────────
@@ -248,13 +248,25 @@ async function refresh() {
 }
 function tab(t) { UI.tab = t; render(); }
 function render() {
-  ['award', 'players', 'setup'].forEach(t => document.getElementById('t-' + t).classList.toggle('on', UI.tab === t));
+  ['award', 'players', 'setup', 'ref'].forEach(t => document.getElementById('t-' + t).classList.toggle('on', UI.tab === t));
   const m = document.getElementById('main');
   if (!UI.loaded) { m.innerHTML = `<div class="card">${hasUrl() ? (UI.err ? '⚠️ ' + esc(UI.err) : 'กำลังโหลด…') : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL ในไฟล์นี้ (ดู README)'}</div>`; return; }
   if (!D.students.length) { m.innerHTML = `<div class="card"><h2>ยังไม่มีรายชื่อนักเรียนในระบบ</h2><p class="mut">ไปแท็บ ⚙️ ตั้งค่า → นำเข้า CSV (ปกติระบบนำเข้ารายชื่อเริ่มต้นให้เองเมื่อ Deploy)</p></div>` + (UI.tab === 'setup' ? vSetup() : ''); return; }
+  if (UI.tab === 'ref') { m.innerHTML = vRefMod(); if (!RM.loaded) loadRef(); return; }
   m.innerHTML = UI.tab === 'award' ? vAward() : UI.tab === 'players' ? vPlayers() : vSetup();
 }
 
+// ───────── สะท้อนผล: ซ่อน/แสดงข้อความ ─────────
+let RM = { items: [], loaded: false };
+async function loadRef() { const r = await apiGet('refAll'); if (r && r.items) { RM.items = r.items; RM.loaded = true; if (UI.tab === 'ref') render(); } else toast('⚠️ โหลดข้อความไม่ได้'); }
+async function hideRef(id, hid) { if (!needBy()) return; const r = await apiPost('refHide', { id, hidden: hid, by }); if (r && r.success) { const it = RM.items.find(x => x.id === id); if (it) it.hidden = !!hid; render(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ')); }
+async function resetRef() { if (!needBy()) return; const v = prompt('พิมพ์ RESET เพื่อลบข้อความสะท้อนผลทั้งหมด (ใช้ก่อนวันงานจริง)'); if (v !== 'RESET') return; const r = await apiPost('refReset', { confirm: 'RESET', by }); toast(r && r.success ? '✓ ล้างแล้ว' : '⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ')); loadRef(); }
+function vRefMod() {
+  const L = RM.items;
+  return `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between"><h2 style="margin:0">💬 ข้อความสะท้อนผล (${L.filter(x => !x.hidden).length} แสดงอยู่ / ${L.length} ทั้งหมด)</h2><span><button class="btn alt sm" onclick="RM.loaded=false;render()">⟳ โหลดใหม่</button> <button class="btn danger sm" onclick="resetRef()">🧹 ล้างทั้งหมด</button></span></div>
+  <div class="mut" style="font-size:.8rem;margin:6px 0">ข้อความที่ซ่อนจะไม่ขึ้นบอร์ดบนจอ (รหัสผู้เขียนแสดงเฉพาะหน้านี้)</div>` +
+    (L.length ? L.map(x => `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);${x.hidden ? 'opacity:.45' : ''}"><div>${esc(x.text)}<div class="mut" style="font-size:.72rem"><span class="code">${esc(x.code)}</span> · ${new Date(x.ts).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</div></div><button class="btn sm ${x.hidden ? 'alt' : 'danger'}" onclick="hideRef('${esc(x.id)}',${x.hidden ? 0 : 1})">${x.hidden ? 'แสดง' : 'ซ่อน'}</button></div>`).join('') : '<div class="mut">ยังไม่มีข้อความ</div>') + '</div>';
+}
 // ───────── ให้มุก ─────────
 const dkey = (mid, pid) => mid + '|' + pid;
 function curTop(mid, pid) { const k = dkey(mid, pid); if (UI.draft[k]) return UI.draft[k]; const r = resultOf(D, mid, pid); return r ? r.top.slice() : []; }

@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>STEM · มุกของฉัน</title>
 <style>
 :root { --bg:#12131f; --card:#1d1f33; --card2:#262944; --line:#34375a; --text:#f3f4fb; --mut:#9a9dc0; --pink:#ff3d8b; --gold:#ffd23f; --sky:#4cc9f0; --red:#ff5a5f; --ok:#35d0a0; }
@@ -33,7 +33,11 @@ label { display: block; font-size: .78rem; color: var(--mut); margin: 8px 0 3px;
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; z-index: 60; padding: 14px; }
 .modal.show { display: flex; } .mbox { background: var(--card); border: 1px solid var(--pink); border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; max-height: 90vh; overflow: auto; }
 
+body { padding-bottom: 78px; }
 main { max-width: 520px; padding: 14px; }
+.nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #171829; border-top: 2px solid var(--pink); z-index: 20; padding-bottom: env(safe-area-inset-bottom); }
+.nav button { flex: 1; background: none; border: none; color: var(--mut); padding: 7px 2px 6px; font-size: .68rem; font-weight: 700; cursor: pointer; line-height: 1.2; }
+.nav button .i { display: block; font-size: 1.35rem; } .nav button.on { color: var(--gold); background: #22243d; }
 .hero { text-align: center; background: linear-gradient(160deg,#2a1033,#40142e); border: 2px solid var(--pink); }
 .hero .big { font-size: 3.2rem; font-weight: 800; color: var(--gold); line-height: 1.1; } .hero .cd { font-size: 2.6rem; letter-spacing: 6px; }
 .mi { border-left: 4px solid var(--line); } .mi.got { border-left-color: var(--gold); } .mi.zero { border-left-color: #55597a; }
@@ -41,11 +45,28 @@ main { max-width: 520px; padding: 14px; }
 .key { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 10px; } .key button { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; font-size: 1.6rem; font-weight: 800; padding: 14px 0; cursor: pointer; }
 #disp { font-size: 2.6rem; text-align: center; letter-spacing: 12px; min-height: 3.4rem; border: 2px solid var(--pink); border-radius: 14px; padding: 6px; }
 .lb { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; padding: 5px 4px; border-bottom: 1px solid var(--line); } .lb.me { background: #4a1230; border-radius: 8px; }
+.seg { display: flex; gap: 6px; margin-bottom: 10px; } .seg button { flex: 1; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; font-weight: 700; cursor: pointer; } .seg button.on { background: var(--pink); border-color: var(--pink); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .pills button { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-weight: 700; font-size: .85rem; cursor: pointer; } .pills button.on { background: var(--pink); border-color: var(--pink); } .pills button.now { box-shadow: 0 0 0 2px var(--gold); }
+.gbig { text-align: center; border: 2px solid var(--pink); background: linear-gradient(160deg,#2a1033,#40142e); } .gbig .gn { font-size: 2.6rem; font-weight: 900; color: var(--gold); line-height: 1.1; }
+.mem { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-top: 10px; } .mem span { background: var(--card2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 0; text-align: center; font-size: 1.15rem; } .mem span.me { background: var(--pink); border-color: var(--pink); color: #fff; }
+.badge { display: inline-block; background: var(--gold); color: #2a2200; font-size: .7rem; font-weight: 800; padding: 1px 8px; border-radius: 99px; margin-left: 6px; }
+.qhead { text-align: center; } .qhead .no { color: var(--mut); font-size: .85rem; } .qhead .tt { font-size: 1.35rem; font-weight: 800; margin: 2px 0; }
+.timer { text-align: center; font-size: 3.2rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--gold); line-height: 1.1; } .timer.low { color: var(--red); animation: bl 1s infinite; } @keyframes bl { 50% { opacity: .45; } }
+.stt { text-align: center; color: var(--mut); min-height: 1.5em; font-weight: 700; } .stt.ok { color: var(--ok); } .stt.bad { color: #ff9aa0; }
+.lamps { display: flex; gap: 14px; justify-content: center; margin: 12px 0; } .lamp { width: 46px; height: 46px; border-radius: 50%; background: #2a2c48; border: 4px solid #444870; } .lamp.bad { background: var(--red); border-color: #ffc4c6; } .lamp.ok { background: var(--ok); border-color: #b8f5e2; }
+.code4 { display: flex; gap: 10px; justify-content: center; margin: 8px 0 14px; } .code4 div { width: 62px; height: 78px; border-radius: 12px; background: #12131f; border: 3px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 900; font-family: 'Courier New', monospace; } .code4 div.on { border-color: var(--pink); }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .pad button { background: var(--card2); border: 1px solid var(--line); border-radius: 14px; padding: 16px 0; font-size: 1.5rem; font-weight: 800; cursor: pointer; } .pad button:active { background: var(--pink); } .pad button:disabled { opacity: .35; }
+.pad .go { background: var(--ok); color: #05281d; }
+.tot { text-align: center; color: var(--mut); font-size: .85rem; margin-top: 10px; } .tot b { color: var(--gold); font-size: 1.1rem; }
+textarea { width: 100%; min-height: 110px; background: #12131f; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; color: inherit; resize: vertical; } textarea:focus { outline: 2px solid var(--pink); }
+.qp { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .qp button { background: var(--card2); border: 1px solid var(--line); border-radius: 99px; padding: 5px 11px; font-size: .8rem; cursor: pointer; }
+.myref { border-bottom: 1px solid var(--line); padding: 7px 2px; font-size: .92rem; } .myref small { color: var(--mut); }
 </style>
 </head>
 <body>
-<div class="top"><div><h1>💎 มุกของฉัน</h1><div class="sub">ค่ายพัฒนากระบวนการด้านวิทยาศาสตร์ เทคโนโลยี วิศวกรรมศาสตร์ และคณิตศาสตร์ (STEM) · โรงเรียนมุกดาหาร · 20 ธ.ค. 2569</div></div><div class="sync" id="sync"></div></div>
+<div class="top"><div><h1 id="ttl">💎 มุกของฉัน</h1><div class="sub">ค่ายพัฒนากระบวนการด้านวิทยาศาสตร์ เทคโนโลยี วิศวกรรมศาสตร์ และคณิตศาสตร์ (STEM) · โรงเรียนมุกดาหาร · 20 ธ.ค. 2569</div></div><div class="sync" id="sync"></div></div>
 <main id="main"></main>
+<nav class="nav" id="nav" style="display:none"></nav>
 <script>
 // ───────── ค่าย STEM มุกดาหาร · ระบบมุกรายบุคคล (ใช้ร่วมกัน: ScoreInput / ScoreBoard / StudentView / GroupBuilder) ─────────
 // หลัง Deploy Apps Script ให้ใส่ URL (…/exec) ระหว่างเครื่องหมายคำพูด
@@ -228,12 +249,25 @@ const gwMmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s
 const gwFmt = n => Number(n || 0).toLocaleString('en-US');
 const GW_PAL = ['#ffc247', '#ff9a5c', '#ffd98a', '#f4845f', '#ffb877', '#f7a35c', '#ffcf6e', '#ee8a4a', '#ffbe55', '#ff8f6b', '#ffd27a', '#f08a4a'];
 
-let D = { students: [], results: [], settings: {} }, UI = { loaded: false, online: false, code: lsGet('code') || '', typing: '', err: '' };
+const QP = new URLSearchParams(location.search);
+let D = { students: [], results: [], settings: {} }, G = null, OFF = 0;
+const qc = (QP.get('c') || '').replace(/\D/g, '').slice(0, 3);
+let UI = { loaded: false, online: false, code: qc || lsGet('code') || '', typing: '', err: '', tab: QP.get('t') || 'me', gm: null, lb: null, gcode: '', gmsg: null, gbusy: false, gsub: '', glastQ: -1 };
+const TABS = [['me', '💎', 'มุก'], ['board', '🏆', 'อันดับ'], ['grp', '👥', 'กลุ่ม'], ['gw', '🧩', 'GENwit'], ['ref', '💬', 'สะท้อนผล']];
+const jp = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; } };
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
 async function refresh() {
   const r = await apiGet('getAll');
   if (r && !r.error) { D = { students: r.students || [], results: r.results || [], settings: r.settings || {} }; UI.loaded = true; UI.online = true; } else UI.online = false;
   document.getElementById('sync').textContent = !hasUrl() ? '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL' : UI.online ? '● อัปเดตอัตโนมัติ' : '○ ออฟไลน์';
-  render();
+  if (UI.tab !== 'ref' && UI.tab !== 'gw') render(); else if (!UI.shown) render();
+  if (UI.tab === 'gw' && !G) pollGw();
+}
+async function pollGw() {
+  if (UI.tab !== 'gw' || !UI.code) return;
+  const r = await apiGet('gwState');
+  if (r && !r.error) { G = r; OFF = r.serverTime - Date.now(); if (r.state.currentQ !== UI.glastQ) { UI.glastQ = r.state.currentQ; UI.gcode = ''; UI.gmsg = null; } }
+  renderGw();
 }
 function press(d) { if (UI.typing.length < 3) UI.typing += d; UI.err = ''; if (UI.typing.length === 3) submit(); else render(); }
 function back() { UI.typing = UI.typing.slice(0, -1); UI.err = ''; render(); }
@@ -243,15 +277,23 @@ function submit() {
   if (activeStudents(D).indexOf(s) < 0) { UI.err = 'รหัส ' + c + ' ไม่ได้อยู่ในกลุ่มที่เล่นวันนี้'; UI.typing = ''; return render(); }
   UI.code = c; lsSet('code', c); UI.typing = ''; render();
 }
-function logout() { UI.code = ''; lsSet('code', ''); render(); }
-function render() {
-  const m = document.getElementById('main');
-  if (!UI.loaded) { m.innerHTML = `<div class="card">${hasUrl() ? 'กำลังโหลด…' : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL ในไฟล์นี้'}</div>`; return; }
-  if (!UI.code) { m.innerHTML = `<div class="card"><h2>ใส่รหัส 3 หลักของคุณ</h2><div class="mut" style="font-size:.85rem">รหัสอยู่บนการ์ดที่ได้รับ</div><div id="disp" class="code">${esc(UI.typing.padEnd(3, '•'))}</div>${UI.err ? `<div class="banner" style="margin-top:10px">${esc(UI.err)}</div>` : ''}
-    <div class="key">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button onclick="press('${d}')">${d}</button>`).join('')}<button onclick="back()">⌫</button><button onclick="press('0')">0</button><button onclick="UI.typing='';render()">C</button></div></div>`; return; }
-  const sc = computeScores(D), me = sc.by[UI.code];
-  if (!me) { logout(); return; }
-  const stu = D.students.find(s => s.code === UI.code);
+function logout() { UI.code = ''; lsSet('code', ''); history.replaceState(null, '', location.pathname); render(); }
+function setTab(t) { UI.tab = t; UI.shown = false; window.scrollTo(0, 0); render(); if (t === 'gw') pollGw(); }
+
+// ───────── เลือก Mission "ตอนนี้" ─────────
+function curMission(stu) {
+  const d = new Date(), ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  if (ymd === '2026-12-20') {
+    const cur = d.getHours() * 60 + d.getMinutes();
+    for (const m of MISSIONS) { const e = m.time.split('–')[1].split(':'); if (cur < (+e[0]) * 60 + (+e[1])) return m.id; }
+    return MISSIONS[MISSIONS.length - 1].id;
+  }
+  for (const m of MISSIONS) { const g = stu.groups && stu.groups[m.id]; if (g && !resultOf(D, m.id, g.split('-')[0])) return m.id; }
+  return 'm1';
+}
+
+// ───────── แต่ละแท็บ ─────────
+function vMe(sc, me, stu) {
   const nAll = sc.list.length, nLv = sc.list.filter(o => o.level === me.level).length;
   let h = `<div class="card hero"><div class="cd code">${me.code}</div><span class="chip l${me.level}">${LEVEL_LABEL[me.level]}</span><div class="big">${me.total} 💎</div>
     <div>อันดับรวม <b>${me.total > 0 ? me.rank : '–'}</b> / ${nAll} · ในชั้น ${LEVEL_LABEL[me.level]} <b>${me.total > 0 ? me.levelRank : '–'}</b> / ${nLv}</div><button class="btn alt sm" style="margin-top:8px" onclick="logout()">เปลี่ยนรหัส</button></div>`;
@@ -262,11 +304,114 @@ function render() {
     const status = !r ? '<span class="mut">รอประกาศผล</span>' : idx >= 0 ? `<span class="gold">อันดับ ${idx + 1} · +${st[idx] || 0} 💎</span>` : '<span class="mut">0 💎 (ไม่ติดอันดับ)</span>';
     h += `<div class="card mi ${idx >= 0 ? 'got' : r ? 'zero' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(m.short)}</b><span class="mut" style="font-size:.8rem">${m.time}</span></div><div class="gname">${esc(groupLabel(g))}</div><div style="font-size:.85rem">${nMem} คน · ${status}</div></div>`;
   });
-  const top = sc.list.slice(0, 10);
-  h += '<h2 style="margin:14px 4px 6px">🏆 10 อันดับแรก</h2><div class="card">' + top.map(o => `<div class="lb ${o.code === me.code ? 'me' : ''}"><b>${o.total > 0 ? o.rank : '–'}</b><span class="code">${o.code} <span class="chip l${o.level}">${LEVEL_LABEL[o.level]}</span></span><b class="gold">${o.total} 💎</b></div>`).join('') + '</div>';
+  return h;
+}
+function vBoard(sc, me) {
+  const lv = UI.lb || me.level, L = sc.list.filter(o => o.level === lv), top = L.slice(0, 15), inTop = top.some(o => o.code === me.code);
+  const row = o => `<div class="lb ${o.code === me.code ? 'me' : ''}"><b>${o.total > 0 ? o.levelRank : '–'}</b><span class="code">${o.code}</span><b class="gold">${o.total} 💎</b></div>`;
+  let h = `<div class="seg"><button class="${lv === '1' ? 'on' : ''}" onclick="UI.lb='1';render()">ม.1</button><button class="${lv === '4' ? 'on' : ''}" onclick="UI.lb='4';render()">ม.4</button></div>`;
+  h += `<div class="card"><h2>🏆 Top 15 · ${LEVEL_LABEL[lv]}</h2>${top.map(row).join('') || '<div class="mut">ยังไม่มีข้อมูล</div>'}`;
+  if (me.level === lv && !inTop) h += '<div class="mut" style="text-align:center;padding:4px">• • •</div>' + row(me);
+  h += `</div><div class="mut" style="font-size:.8rem;text-align:center">มุกเท่ากัน = อันดับเดียวกัน · อัปเดตอัตโนมัติ</div>`;
+  return h;
+}
+function vGrp(me, stu) {
+  const now = curMission(stu), sel = UI.gm || now, M = MISSION_BY_ID[sel], g = stu.groups && stu.groups[sel];
+  let h = '<div class="pills">' + MISSIONS.map(m => `<button class="${sel === m.id ? 'on' : ''} ${now === m.id ? 'now' : ''}" onclick="UI.gm='${m.id}';render()">${esc(m.short)}</button>`).join('') + '</div>';
+  h += `<div class="mut" style="margin:0 2px 8px">${esc(M.name)} · ${M.time}${sel === now ? '<span class="badge">ตอนนี้</span>' : ''}</div>`;
+  if (!g) return h + '<div class="card">ยังไม่ได้กำหนดกลุ่มสำหรับภารกิจนี้</div>';
+  const mem = membersOf(D, sel, g), pid = g.split('-')[0], r = resultOf(D, sel, pid), idx = r ? r.top.indexOf(g) : -1, st = starsFor(D.settings, sel);
+  const status = !r ? 'รอประกาศผล' : idx >= 0 ? `อันดับ ${idx + 1} · +${st[idx] || 0} 💎` : '0 💎 (ไม่ติดอันดับ)';
+  h += `<div class="card gbig"><div class="mut">กลุ่มของคุณ</div><div class="gn">${esc(groupLabel(g))}</div><div>${mem.length} คน · <span class="gold">${status}</span></div></div>`;
+  h += `<div class="card"><h2>เพื่อนร่วมกลุ่ม (รหัส)</h2><div class="mem">${mem.slice().sort((a, b) => a.code.localeCompare(b.code)).map(s => `<span class="code ${s.code === me.code ? 'me' : ''}">${s.code}</span>`).join('')}</div></div>`;
+  return h;
+}
+function vRef() {
+  const mine = jp(lsGet('my_ref'), []);
+  return `<div class="card"><h2>💬 สะท้อนผล</h2><div class="mut" style="font-size:.85rem;margin-bottom:6px">เขียนอะไรก็ได้ที่อยากบอก เช่น ได้เรียนรู้อะไร รู้สึกอย่างไร ประทับใจอะไร ข้อความจะขึ้นบนจอใหญ่ (ไม่แสดงรหัสของคุณ)</div>
+    <textarea id="rt" maxlength="140" placeholder="พิมพ์ข้อความที่นี่…" oninput="document.getElementById('rc').textContent=this.value.length"></textarea>
+    <div class="qp"><button onclick="qp('วันนี้ฉันได้เรียนรู้ว่า…')">ได้เรียนรู้…</button><button onclick="qp('ฉันภูมิใจที่…')">ภูมิใจที่…</button><button onclick="qp('ครั้งหน้าฉันอยากลอง…')">อยากลอง…</button><button onclick="qp('ขอบคุณเพื่อนที่…')">ขอบคุณเพื่อน…</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="mut" style="font-size:.8rem"><span id="rc">0</span>/140</span><button class="btn" id="rsend" onclick="sendRef()">ส่งขึ้นจอ 🚀</button></div></div>
+    ${mine.length ? '<div class="card"><h2>ข้อความที่ฉันส่ง</h2>' + mine.slice().reverse().map(x => `<div class="myref">${esc(x.t)}<br><small>${new Date(x.ts).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}</small></div>`).join('') + '</div>' : ''}`;
+}
+function qp(t) { const el = document.getElementById('rt'); el.value = (el.value ? el.value + ' ' : '') + t; el.focus(); document.getElementById('rc').textContent = el.value.length; }
+let refBusy = false, refId = '';
+async function sendRef() {
+  const el = document.getElementById('rt'), text = el.value.replace(/\s+/g, ' ').trim();
+  if (!text) return toast('ยังไม่ได้พิมพ์ข้อความ'); if (refBusy) return; refBusy = true; document.getElementById('rsend').disabled = true;
+  if (!refId) refId = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const r = await apiPost('refSubmit', { code: UI.code, text, id: refId });
+  refBusy = false;
+  if (r && r.ok) { refId = ''; const mine = jp(lsGet('my_ref'), []); mine.push({ t: text, ts: Date.now() }); lsSet('my_ref', JSON.stringify(mine.slice(-20))); toast('ส่งแล้ว! ข้อความจะขึ้นบนจอ 🎉'); UI.shown = false; render(); }
+  else { document.getElementById('rsend').disabled = false; if (r && r.error && !r.network) { refId = ''; toast('⚠️ ' + r.error); } else toast('⚠️ ส่งไม่สำเร็จ (เน็ตไม่ดี) กดส่งอีกครั้งได้'); }
+}
+// ───────── GENwit ─────────
+async function gwSend(gid) {
+  if (UI.gbusy || UI.gcode.length !== 4 || !G) return; UI.gbusy = true; renderGw();
+  if (!UI.gsub) UI.gsub = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const r = await apiPost('gwSubmit', { gid, q: G.state.currentQ, guess: UI.gcode, id: UI.gsub, dev: UI.code });
+  UI.gbusy = false;
+  if (r && r.ok) { UI.gsub = ''; UI.gmsg = r.correct ? { ok: true, t: '🎉 ถูกต้อง! อันดับที่ ' + r.rank + ' · +' + gwFmt(r.points) + ' คะแนน' } : { ok: false, t: '❌ ยังไม่ถูก — เหลือสิทธิ์ ' + r.attemptsLeft + ' ครั้ง' }; UI.gcode = ''; }
+  else if (r && r.error && !r.network) { UI.gsub = ''; UI.gmsg = { ok: false, t: '⚠️ ' + r.error }; UI.gcode = ''; }
+  else UI.gmsg = { ok: false, t: '⚠️ ส่งไม่สำเร็จ (เน็ตไม่ดี) — กดส่งอีกครั้งได้ ไม่เสียสิทธิ์ซ้ำ' };
+  await pollGw();
+}
+function gPress(d) { if (UI.gcode.length < 4) { UI.gcode += d; renderGw(true); } }
+function gBack() { UI.gcode = UI.gcode.slice(0, -1); renderGw(true); }
+let lastGsig = '';
+function renderGw(force) {
+  if (UI.tab !== 'gw') return;
+  const m = document.getElementById('main'), stu = D.students.find(s => s.code === UI.code); if (!stu) return;
+  const gid = stu.groups && stu.groups.m4;
+  const sig = JSON.stringify([G && G.state, G && G.title, G && G.reps, G && gid && (G.groups.find(g => g.gid === gid) || {}), UI.gcode, UI.gmsg, UI.gbusy]);
+  if (!force && sig === lastGsig && UI.shown) return; lastGsig = sig; UI.shown = true;
+  if (!gid) { m.innerHTML = '<div class="card">คุณไม่ได้อยู่ในกลุ่ม GENwit</div>'; return; }
+  if (!G) { m.innerHTML = '<div class="card">กำลังโหลด…</div>'; return; }
+  const st = G.state, q = st.currentQ, me = G.groups.find(g => g.gid === gid) || { cur: {}, total: 0 }, c = me.cur, rep = (G.reps || {})[gid], isRep = rep === UI.code;
+  const R = gwRanking(G.groups), mr = R.find(g => g.gid === gid) || {};
+  const left = st.status === 1 ? Math.max(0, Math.ceil((st.startedAt + st.duration * 1000 - (Date.now() + OFF)) / 1000)) : (q ? st.duration : 0);
+  const open = isRep && st.status === 1 && left > 0 && !c.correct && c.used < G.maxAttempts;
+  const status = !q ? 'รอครูเริ่มข้อแรก…' : st.status === 0 ? 'รอครูกดเริ่มข้อนี้…' : st.status === 2 || left <= 0 ? 'ปิดรับคำตอบแล้ว' : c.correct ? '✓ กลุ่มคุณตอบถูกแล้ว รอข้อต่อไป' : c.used >= G.maxAttempts ? 'ใช้สิทธิ์ครบแล้ว' : isRep ? 'ใส่รหัส 4 หลักแล้วกดส่ง' : 'ให้ตัวแทนกลุ่มเป็นคนกรอกคำตอบ';
+  const lamps = [0, 1, 2].map(i => i < c.used ? (c.correct && i === c.used - 1 ? 'ok' : 'bad') : '').map(x => `<div class="lamp ${x}"></div>`).join('');
+  let h = `<div class="card"><div class="qhead"><div class="no">กลุ่ม ${gid.split('-')[1]} · ${q ? 'ข้อ ' + q + ' / ' + st.qCount : 'GENwit'}</div><div class="tt">${esc(G.title || '—')}</div></div>
+    <div class="timer ${st.status === 1 && left <= 30 ? 'low' : ''}" id="tm">${q ? gwMmss(left) : '--:--'}</div><div class="stt ${UI.gmsg && UI.gmsg.ok ? 'ok' : (UI.gmsg ? 'bad' : '')}">${UI.gmsg ? esc(UI.gmsg.t) : status}</div><div class="lamps">${lamps}</div>`;
+  if (isRep) {
+    const boxes = [0, 1, 2, 3].map(i => `<div class="${i === UI.gcode.length ? 'on' : ''}">${UI.gcode[i] || ''}</div>`).join(''), dis = open && !UI.gbusy ? '' : 'disabled';
+    h += `<div class="mut" style="text-align:center;font-size:.8rem;margin-bottom:4px">📲 เครื่องนี้คือเครื่องตัวแทนกลุ่ม</div><div class="code4">${boxes}</div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button ${dis} onclick="gPress('${d}')">${d}</button>`).join('')}<button ${dis} onclick="gBack()">⌫</button><button ${dis} onclick="gPress('0')">0</button><button class="go" ${open && !UI.gbusy && UI.gcode.length === 4 ? '' : 'disabled'} onclick="gwSend('${gid}')">ส่ง</button></div>`;
+  } else h += `<div class="mut" style="text-align:center;margin-top:10px">${rep ? 'ตัวแทนกลุ่มที่ตอบคำถาม: รหัส <b class="code" style="color:#ffd23f">' + rep + '</b>' : 'ยังไม่ได้กำหนดเครื่องตัวแทนกลุ่ม — รอสตาฟแจ้ง'}</div>`;
+  h += `<div class="tot">ตอบได้สูงสุด ${G.maxAttempts} ครั้งต่อข้อ · ตอบถูกเร็ว ได้คะแนนมาก<br>คะแนนรวมของกลุ่มคุณ <b>${gwFmt(me.total)}</b>${mr.total > 0 ? ' · อันดับ <b>' + mr.rank + '</b> / ' + R.length : ''}</div></div>`;
   m.innerHTML = h;
 }
-render(); refresh(); setInterval(refresh, 7000);
+setInterval(() => {
+  if (UI.tab !== 'gw' || !G || G.state.status !== 1) return; const st = G.state, left = Math.max(0, Math.ceil((st.startedAt + st.duration * 1000 - (Date.now() + OFF)) / 1000)), el = document.getElementById('tm');
+  if (el) { el.textContent = gwMmss(left); el.classList.toggle('low', left <= 30); }
+  if (left === 0 && !G._ended) { G._ended = true; renderGw(true); } if (left > 0) G._ended = false;
+}, 400);
+
+// ───────── render หลัก ─────────
+function render() {
+  const m = document.getElementById('main'), nav = document.getElementById('nav');
+  if (!UI.loaded) { nav.style.display = 'none'; m.innerHTML = `<div class="card">${hasUrl() ? 'กำลังโหลด…' : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL ในไฟล์นี้'}</div>`; return; }
+  const stu = UI.code && D.students.find(s => s.code === UI.code);
+  if (UI.code && stu && activeStudents(D).indexOf(stu) < 0) { UI.err = 'รหัส ' + UI.code + ' ไม่ได้อยู่ในกลุ่มที่เล่นวันนี้'; UI.code = ''; }
+  else if (UI.code && !stu) { UI.err = 'ไม่พบรหัส ' + UI.code; UI.code = ''; }
+  if (!UI.code) {
+    nav.style.display = 'none';
+    m.innerHTML = `<div class="card"><h2>ใส่รหัส 3 หลักของคุณ</h2><div class="mut" style="font-size:.85rem">รหัสอยู่บนการ์ดที่ได้รับ (หรือสแกน QR บนการ์ดเพื่อเข้าอัตโนมัติ)</div><div id="disp" class="code">${esc(UI.typing.padEnd(3, '•'))}</div>${UI.err ? `<div class="banner" style="margin-top:10px">${esc(UI.err)}</div>` : ''}
+    <div class="key">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button onclick="press('${d}')">${d}</button>`).join('')}<button onclick="back()">⌫</button><button onclick="press('0')">0</button><button onclick="UI.typing='';render()">C</button></div></div>`; return;
+  }
+  if (qc && UI.code === qc) lsSet('code', qc);
+  nav.style.display = 'flex';
+  nav.innerHTML = TABS.map(t => `<button class="${UI.tab === t[0] ? 'on' : ''}" onclick="setTab('${t[0]}')"><span class="i">${t[1]}</span>${t[2]}</button>`).join('');
+  const sc = computeScores(D), me = sc.by[UI.code];
+  if (!me) { logout(); return; }
+  if (UI.tab === 'gw') { renderGw(true); return; }
+  if (UI.tab === 'ref') { if (!UI.shown) { m.innerHTML = vRef(); UI.shown = true; } return; }
+  UI.shown = false;
+  m.innerHTML = UI.tab === 'board' ? vBoard(sc, me) : UI.tab === 'grp' ? vGrp(me, stu) : vMe(sc, me, stu);
+}
+render(); refresh(); setInterval(refresh, 7000); setInterval(pollGw, 1500);
 </script>
 </body>
 </html>

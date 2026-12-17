@@ -230,13 +230,15 @@ const gwFmt = n => Number(n || 0).toLocaleString('en-US');
 const GW_PAL = ['#ffc247', '#ff9a5c', '#ffd98a', '#f4845f', '#ffb877', '#f7a35c', '#ffcf6e', '#ee8a4a', '#ffbe55', '#ff8f6b', '#ffd27a', '#f08a4a'];
 
 let G = null, OFF = 0, DSET = {}, by = lsGet('by') || '', busyCmd = false;
+let STU = [];
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
 function needBy() { if (by) return true; const v = (prompt('ชื่อสตาฟ') || '').trim().slice(0, 40); if (!v) return false; by = v; lsSet('by', v); return true; }
 async function poll() {
+  if (!STU.length) { const a = await apiGet('getAll'); if (a && a.students) STU = a.students; }
   const r = await apiGet('gwState');
   if (r && !r.error) { G = r; OFF = r.serverTime - Date.now(); document.getElementById('sync').textContent = '● ' + new Date().toLocaleTimeString('th-TH'); }
   else document.getElementById('sync').textContent = '○ ' + ((r && r.error) || 'ออฟไลน์');
-  const sig = JSON.stringify([G && G.state, G && G.groups, G && G.title, G && G.answer, pickedQ]);
+  const sig = JSON.stringify([G && G.state, G && G.groups, G && G.title, G && G.answer, pickedQ, G && G.reps, STU.length]);
   if (sig !== poll.sig && (!document.activeElement || !/^(INPUT|SELECT)$/.test(document.activeElement.tagName))) { poll.sig = sig; render(); }
 }
 async function cmd(c, extra) {
@@ -250,6 +252,18 @@ function pick(q) { pickedQ = q; poll.sig = ''; render(); }
 function startQ() { const q = pickedQ || G.state.currentQ; if (!q) return toast('เลือกข้อก่อน'); const st = G.state; if (st.status === 1 && !confirm('ตอนนี้กำลังจับเวลาอยู่ เริ่มข้อใหม่เลยไหม?')) return; cmd('start', { q }); }
 function resetQ() { const q = pickedQ || G.state.currentQ; if (!q) return; if (confirm('ล้างคำตอบของข้อ ' + q + '?')) cmd('reset', { q }); }
 function saveSettings() { cmd('settings', { qCount: document.getElementById('sq').value, duration: Math.round(parseFloat(document.getElementById('sd').value) * 60), groups: document.getElementById('sg').value }); }
+function setRep(gid, code) { const cur = (G.reps || {})[gid]; cmd('setRep', { gid, code: cur === code ? '' : code }); }
+function repCard() {
+  const reps = G.reps || {}, n = G.state.groups;
+  if (!STU.length) return '<div class="card"><h2>📲 เครื่องตัวแทนกลุ่ม</h2><div class="mut">กำลังโหลดรายชื่อรหัส…</div></div>';
+  let h = '<div class="card"><h2>📲 เครื่องตัวแทนกลุ่ม (ตอบแทนทั้งกลุ่ม)</h2><div class="mut" style="font-size:.8rem;margin-bottom:8px">ถามกลุ่มว่าจะใช้เครื่องของรหัสใด แล้วแตะรหัสนั้น (แตะซ้ำ = ยกเลิก) · กลุ่มที่กำหนดแล้ว จะตอบได้จากเครื่องนั้นเครื่องเดียว</div>';
+  for (let i = 1; i <= n; i++) {
+    const gid = 'all-' + i, mem = STU.filter(s => s.groups && s.groups.m4 === gid).sort((a, b) => a.code.localeCompare(b.code)), rep = reps[gid];
+    h += `<div style="margin-bottom:10px"><b>กลุ่ม ${i}</b> ${rep ? '<span class="gold">· ตัวแทน ' + rep + '</span>' : '<span class="mut">· ยังไม่กำหนด</span>'}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">` +
+      mem.map(s => `<button class="btn sm ${rep === s.code ? '' : 'alt'}" onclick="setRep('${gid}','${s.code}')"><span class="code">${s.code}</span></button>`).join('') + '</div></div>';
+  }
+  return h + '</div>';
+}
 function resetAll() { if (!needBy()) return; const v = prompt('พิมพ์ RESET เพื่อล้างคะแนน GENwit ทั้งหมด (ใช้ก่อนวันงานจริง)'); if (v === 'RESET') cmd('resetAll', { confirm: 'RESET' }); }
 async function saveToMission() {
   if (!needBy()) return;
@@ -274,6 +288,7 @@ function render() {
   <div class="card"><h2>ข้อ ${st.currentQ || '-'} — สถานะแต่ละกลุ่ม</h2><table><tr><th>กลุ่ม</th><th>สิทธิ์</th><th>ผล</th><th style="text-align:right">คะแนนรวม</th></tr>${G.groups.map(g => `<tr><td><b>กลุ่ม ${g.n}</b></td><td>${[0, 1, 2].map(i => `<span class="dot ${i < g.cur.used ? (g.cur.correct && i === g.cur.used - 1 ? 'ok' : 'bad') : ''}">${i < g.cur.used ? (g.cur.correct && i === g.cur.used - 1 ? '✓' : '✗') : '·'}</span>`).join('')}</td><td>${g.cur.correct ? 'อันดับ ' + g.cur.rank + ' · +' + gwFmt(g.cur.points) : '–'}</td><td style="text-align:right"><b>${gwFmt(g.total)}</b></td></tr>`).join('')}</table></div>
   <div class="card"><h2>อันดับรวม</h2><table>${R.map(g => `<tr><td>${g.total > 0 ? g.rank : '–'}</td><td><b>กลุ่ม ${g.n}</b></td><td>ถูก ${g.solved} ข้อ</td><td style="text-align:right"><b>${gwFmt(g.total)}</b></td></tr>`).join('')}</table>
     <div class="ctrl"><button class="btn gold" onclick="saveToMission()">💾 บันทึกอันดับ GenWit เป็น Mission 4 (ให้มุก)</button></div><div class="mut" style="font-size:.78rem;margin-top:6px">กดเมื่อจบทุกข้อ · กลุ่มอันดับ 1/2/3 ได้ 5/4/3 มุก ที่เหลือทุกกลุ่มได้ 1 มุก (ทุกคนในกลุ่ม) · กดซ้ำเพื่ออัปเดตได้</div></div>
+  ${repCard()}
   <div class="card"><h2>⚙️ ตั้งค่า</h2><div class="three"><div><label>จำนวนข้อ</label><select id="sq">${Array.from({ length: 9 }, (_, i) => `<option ${i + 1 === st.qCount ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></div><div><label>นาทีต่อข้อ</label><input id="sd" type="number" step="0.5" min="0.5" max="30" value="${st.duration / 60}"></div><div><label>จำนวนกลุ่ม</label><input id="sg" type="number" min="1" max="16" value="${st.groups}"></div></div>
     <div class="ctrl"><button class="btn" onclick="saveSettings()">บันทึกตั้งค่า</button><button class="btn danger" onclick="resetAll()">🧹 ล้างคะแนน GENwit ทั้งหมด</button></div></div>`;
 }
