@@ -51,6 +51,8 @@ input, select { background: #fff; border-color: #f3cba3; color: var(--text); }
 
 html, body { height: 100%; } body { display: flex; flex-direction: column; overflow: hidden; }
 .camp { background: #7c2d12; color: #ffe9b0; text-align: center; font-size: .8rem; font-weight: 700; padding: 4px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { position: fixed; top: 0; left: 0; right: 0; z-index: 30; box-shadow: 0 4px 14px rgba(124,45,18,.25); transform: translateY(-115%); transition: transform .25s; }
+.bar.show { transform: none; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 16px; background: #fff1e2; border-bottom: 3px solid #f26a1b; }
 .bar .mt { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
 .bar .mt button { background: #fff; border: 1px solid #f3cba3; color: #7c2d12; border-radius: 10px; padding: 7px 12px; cursor: pointer; font-weight: 700; }
@@ -298,7 +300,7 @@ function loadCsv(inp) {
   f.text().then(t => { try { D = { students: csvToStudents(t), results: [], settings: {} }; UI.local = true; UI.loaded = true; document.getElementById('sync').textContent = '📂 ใช้ข้อมูลจากไฟล์ (ออฟไลน์)'; render(); } catch (e) { alert(e.message); } inp.value = ''; });
 }
 function render() {
-  document.getElementById('mt').innerHTML = MISSIONS.map(m => `<button class="${UI.mission === m.id ? 'on' : ''}" onclick="pickMission('${m.id}')">${esc(m.short)}</button>`).join('');
+  document.getElementById('mt').innerHTML = MISSIONS.map(m => `<button class="${UI.mission === m.id ? 'on' : ''}" onclick="pickMission('${m.id}')">${MISSIONS.indexOf(m) + 1}</button>`).join('');
   const st = document.getElementById('stage');
   if (!UI.loaded) { st.innerHTML = `<div class="empty">${hasUrl() ? 'กำลังโหลด…' : '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL — กด "โหลดจากไฟล์ CSV" ด้านบน'}</div>`; return; }
   const M = MISSION_BY_ID[UI.mission], pools = M.pools.filter(p => groupIds(D, M.id, p).length && (D.students.some(s => s.groups && s.groups[M.id] && s.groups[M.id].indexOf(p.id + '-') === 0)));
@@ -346,6 +348,13 @@ function fit() {
 function fs() { if (!document.fullscreenElement) { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } else document.exitFullscreen(); }
 document.addEventListener('fullscreenchange', () => { const b = document.getElementById('fsBtn'); if (b) b.textContent = document.fullscreenElement ? '✕ ออกจากเต็มจอ' : '⛶ เต็มจอ'; setTimeout(fit, 150); });
 window.addEventListener('resize', () => setTimeout(fit, 80));
+// แถบควบคุม (ชื่อ Mission ต่าง ๆ) ซ่อนไว้ ไม่ให้นักเรียนเห็นกิจกรรมถัดไป — เลื่อนเมาส์ขึ้นขอบบน หรือกด M เพื่อเรียก (ซ่อนเองเมื่อไม่ใช้ 4 วินาที)
+let barT = null;
+function showBar() { const b = document.querySelector('.bar'); b.classList.add('show'); clearTimeout(barT); barT = setTimeout(() => { if (!b.matches(':hover')) b.classList.remove('show'); }, 4000); }
+document.addEventListener('mousemove', e => { if (e.clientY < 50) showBar(); });
+document.querySelector('.bar').addEventListener('mouseleave', () => { clearTimeout(barT); barT = setTimeout(() => document.querySelector('.bar').classList.remove('show'), 1500); });
+document.addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') showBar(); });
+showBar();
 document.addEventListener('keydown', e => { const i = MISSIONS.findIndex(m => m.id === UI.mission); if (e.key === 'ArrowRight' || e.key === ' ') pickMission(MISSIONS[(i + 1) % MISSIONS.length].id); else if (e.key === 'ArrowLeft') pickMission(MISSIONS[(i + MISSIONS.length - 1) % MISSIONS.length].id); else if (e.key === 'f' || e.key === 'F') fs(); });
 render(); refresh(); setInterval(refresh, 15000);
 </script>
