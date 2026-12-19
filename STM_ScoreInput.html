@@ -104,7 +104,12 @@ function starsText(n) { return n > 0 ? '💎'.repeat(Math.min(n, 12)) + (n > 12 
 function fmtTime(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); }
 function poolDef(mid, pid) { const m = MISSION_BY_ID[mid]; return m ? m.pools.find(p => p.id === pid) : null; }
 function poolLabel(p) { return p.id === 'all' ? 'ม.1 + ม.4' : 'ม.' + p.levels[0]; }
-function groupLabel(gid) {
+// กีฬาสี: 4 สี = กลุ่ม all-1..all-4 (ใช้สีเดิมทั้ง 3 เกม: m6 m7 m8)
+const SPORT_MISSIONS = ['m6', 'm7', 'm8'];
+const SPORT_COLORS = [{ id: 'blue', name: 'ฟ้า', hex: '#3aa7ff' }, { id: 'pink', name: 'ชมพู', hex: '#ff6fb1' }, { id: 'red', name: 'แดง', hex: '#e5383b' }, { id: 'brown', name: 'น้ำตาล', hex: '#9a6b3f' }];
+const sportColorOf = gid => { const m = /^all-(\d)$/.exec(gid || ''); return m ? SPORT_COLORS[+m[1] - 1] || null : null; };
+function groupLabel(gid, mid) {
+  if (mid && SPORT_MISSIONS.indexOf(mid) >= 0) { const c = sportColorOf(gid); if (c) return 'สี' + c.name; }
   const m = /^(all|l1|l4)-(\d+)$/.exec(gid || ''); if (!m) return gid || '–';
   return (m[1] === 'all' ? '' : 'ม.' + m[1].slice(1) + ' · ') + 'กลุ่ม ' + m[2];
 }
@@ -273,7 +278,7 @@ function needBy() { if (by) return true; const v = (prompt('ชื่อสต�
 
 async function refresh() {
   const r = await apiGet('getAll');
-  if (r && !r.error) { D = { students: r.students || [], results: r.results || [], settings: r.settings || {} }; UI.online = true; UI.loaded = true; lastOk = new Date(); }
+  if (r && !r.error) { D = { students: r.students || [], results: r.results || [], settings: r.settings || {}, colors: r.colors || {} }; UI.online = true; UI.loaded = true; lastOk = new Date(); }
   else { UI.online = false; if (r && r.error && !UI.loaded) UI.err = r.error; }
   document.getElementById('sync').textContent = !hasUrl() ? '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL' : UI.online ? '● ซิงค์ล่าสุด ' + lastOk.toLocaleTimeString('th-TH') : '○ ออฟไลน์';
   const ae = document.activeElement;
@@ -352,6 +357,26 @@ function gwView() {
 setInterval(() => { if (UI.tab !== 'gw' || !GW) return; const st = GW.state, el = document.getElementById('bigt'); if (el && st.status === 1) el.textContent = gwMmss(Math.max(0, Math.ceil((st.startedAt + st.duration * 1000 - (Date.now() + GWOFF)) / 1000))); }, 400);
 
 setInterval(gwPoll, 2000);
+// ───────── กีฬาสี: นักเรียนเลือกสี (ล็อก 3 เกม) ─────────
+async function toggleColorOpen() {
+  if (!needBy()) return; const on = !((D.settings && D.settings.colorOpen) ? 1 : 0);
+  const r = await apiPost('saveSettings', { by, data: { colorOpen: on ? 1 : 0 } });
+  if (r && r.success) { D.settings = Object.assign({}, D.settings, { colorOpen: on ? 1 : 0 }); toast(on ? '✓ เปิดให้นักเรียนเลือกสีแล้ว' : 'ปิดการเลือกสีแล้ว'); render(); refresh(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
+}
+async function colorAdminSet(code, color) {
+  if (!needBy()) return; code = String(code || '').trim(); if (!/^\d{3}$/.test(code)) return toast('ใส่รหัส 3 หลัก');
+  const r = await apiPost('colorAdmin', { code, color, by }); if (r && r.success) { toast(color ? '✓ กำหนดสีให้ ' + code : '✓ ล้างสีของ ' + code + ' (เลือกใหม่ได้)'); await refresh(); } else toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ'));
+}
+function vColorCard() {
+  const open = !!(D.settings && D.settings.colorOpen), cs = D.colors || {}, act = activeStudents(D), none = act.filter(s => !cs[s.code]);
+  const cnt = c => act.filter(s => cs[s.code] === c.id), chip = c => `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${c.hex};vertical-align:middle"></span>`;
+  return `<div class="card"><div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">🎨 เลือกสีกีฬาสี (ล็อกตลอด 3 เกม)</h2><button class="btn sm ${open ? 'alt' : 'gold'}" onclick="toggleColorOpen()">${open ? '⏹ ปิดการเลือกสี' : '📢 เปิดให้นักเรียนเลือกสี'}</button></div>
+  <div class="mut" style="font-size:.82rem;margin:6px 0">${open ? '✅ เปิดอยู่ — นักเรียนเปิดหน้ามือถือจะเห็นปุ่มเลือกสี (เลือกแล้วเปลี่ยนไม่ได้)' : '🔒 ยังไม่เปิด — นักเรียนยังเลือกสีไม่ได้'}</div>
+  <table><tr><th>สี</th><th>ม.1</th><th>ม.4</th><th>รวม</th></tr>${SPORT_COLORS.map(c => `<tr><td>${chip(c)} <b>${c.name}</b></td><td>${cnt(c).filter(s => s.level === '1').length}</td><td>${cnt(c).filter(s => s.level === '4').length}</td><td><b>${cnt(c).length}</b></td></tr>`).join('')}<tr><td class="mut">ยังไม่เลือก</td><td>${none.filter(s => s.level === '1').length}</td><td>${none.filter(s => s.level === '4').length}</td><td>${none.length}</td></tr></table>
+  ${none.length && none.length <= 40 ? `<div class="mut" style="font-size:.78rem;margin-top:6px">ยังไม่เลือก: <span class="code">${none.map(s => s.code).join(' ')}</span></div>` : ''}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin-top:10px"><div style="width:90px"><label>รหัส</label><input id="cc_code" inputmode="numeric" maxlength="3" placeholder="123"></div><div style="width:120px"><label>สี</label><select id="cc_col">${SPORT_COLORS.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+  <button class="btn sm" onclick="colorAdminSet(document.getElementById('cc_code').value,document.getElementById('cc_col').value)">กำหนดสีให้รหัสนี้</button><button class="btn alt sm" onclick="colorAdminSet(document.getElementById('cc_code').value,'')">ล้างสี (ให้เลือกใหม่)</button></div></div>`;
+}
 // ───────── สะท้อนผล: ซ่อน/แสดงข้อความ ─────────
 let RM = { items: [], loaded: false };
 async function loadRef() { const r = await apiGet('refAll'); if (r && r.items) { RM.items = r.items; RM.loaded = true; if (UI.tab === 'ref') render(); } else toast('⚠️ โหลดข้อความไม่ได้'); }
@@ -383,7 +408,7 @@ function ptsSet(mid, pid, gid, v) { const k = dkey(mid, pid), c = Object.assign(
 function ptsAdj(mid, pid, gid, d) { ptsSet(mid, pid, gid, (+curPts(mid, pid)[gid] || 0) + d); }
 async function savePts(mid, pid) {
   if (!needBy()) return; const c = normPts(curPts(mid, pid)), ids = Object.keys(c).sort((a, b) => c[b] - c[a] || parseInt(a.split('-')[1]) - parseInt(b.split('-')[1])), M = MISSION_BY_ID[mid];
-  const msg = ids.length ? M.short + ' (' + poolLabel(poolDef(mid, pid)) + ')\n' + ids.map(g => groupLabel(g) + ' → ' + c[g] + ' มุก/คน (' + membersOf(D, mid, g).length + ' คน)').join('\n') + '\n\nบันทึกผลนี้?' : 'ล้างผลของ ' + M.short + ' (' + poolLabel(poolDef(mid, pid)) + ') ?';
+  const msg = ids.length ? M.short + ' (' + poolLabel(poolDef(mid, pid)) + ')\n' + ids.map(g => groupLabel(g, mid) + ' → ' + c[g] + ' มุก/คน (' + membersOf(D, mid, g).length + ' คน)').join('\n') + '\n\nบันทึกผลนี้?' : 'ล้างผลของ ' + M.short + ' (' + poolLabel(poolDef(mid, pid)) + ') ?';
   if (!confirm(msg)) return;
   UI.busy = true; const r = await apiPost('saveResult', { mission: mid, pool: pid, top: ids, pts: c, by }); UI.busy = false;
   if (r && r.success) { delete UI.pdraft[dkey(mid, pid)]; toast(ids.length ? '✓ บันทึกแล้ว' : '✓ ล้างผลแล้ว'); await refresh(); } else toast('⚠️ ' + ((r && r.error) || 'บันทึกไม่สำเร็จ'));
@@ -397,6 +422,7 @@ function vAward() {
   h += `<div class="card" style="padding:10px 14px"><b>${esc(M.name)}</b><div class="mut" style="font-size:.82rem">` + (M.mode === 'points'
     ? 'พิมพ์จำนวนมุกให้แต่ละกลุ่มเอง (กด − / + หรือพิมพ์เลข) · ทุกคนในกลุ่มได้มุกเท่ากัน · กลุ่มที่เป็น 0 = ไม่ได้มุก'
     : `แตะกลุ่มตามลำดับผู้ชนะ ${pc} อันดับแรก (อันดับ ${ord} มุก) แตะซ้ำเพื่อเอาออก` + (rs > 0 ? ` · กลุ่มที่เหลือทุกกลุ่มได้ ${rs} มุก (ระบบใส่ให้เองตอนบันทึก)` : ' · กลุ่มที่ไม่ได้เลือก = 0 มุก')) + '</div></div>';
+  if (SPORT_MISSIONS.indexOf(M.id) >= 0) h += vColorCard();
   M.pools.forEach(p => {
     const ids = groupIds(D, M.id, p), top = curTop(M.id, p.id), saved = resultOf(D, M.id, p.id), dr = M.mode === 'points' ? pdirty(M.id, p.id) : dirty(M.id, p.id);
     h += `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2>${esc(M.short)} · ${esc(poolLabel(p))} <span class="mut" style="font-size:.8rem">(${ids.length} กลุ่ม)</span></h2>
@@ -406,7 +432,7 @@ function vAward() {
       const pts = curPts(M.id, p.id);
       h += '<div class="grid">' + ids.map(g => {
         const v = +pts[g] || 0, n = membersOf(D, M.id, g).length, op = UI.open[M.id + g];
-        return `<div class="tile ${v > 0 ? 'r2' : ''}"><div class="nm">${esc(groupLabel(g))}</div><div class="ct">${n} คน</div>
+        return `<div class="tile ${v > 0 ? 'r2' : ''}"><div class="nm">${esc(groupLabel(g, M.id))}</div><div class="ct">${n} คน</div>
           <div style="display:flex;gap:6px;align-items:center;justify-content:center;margin:6px 0"><button class="btn alt sm" onclick="ptsAdj('${M.id}','${p.id}','${g}',-1)">−</button><input type="number" min="0" max="99" value="${v}" style="width:64px;text-align:center;font-size:1.3rem;font-weight:800" onchange="ptsSet('${M.id}','${p.id}','${g}',this.value)"><button class="btn alt sm" onclick="ptsAdj('${M.id}','${p.id}','${g}',1)">+</button></div>
           <div class="mut" style="font-size:.75rem;text-align:center">💎 ต่อคน</div>
           <div class="codes"><span onclick="UI.open['${M.id}${g}']=!UI.open['${M.id}${g}'];render()" style="text-decoration:underline">${op ? 'ซ่อนรหัส' : 'ดูรหัส'}</span>${op ? '<br>' + membersOf(D, M.id, g).map(s => s.code).join(' ') : ''}</div></div>`; }).join('') + '</div>';
@@ -418,7 +444,7 @@ function vAward() {
     const rs = restStars(M.id), need = needPicks(M.id, p.id);
     h += '<div class="grid">' + ids.map(g => {
       const i = top.indexOf(g), n = membersOf(D, M.id, g).length, op = UI.open[M.id + g];
-      return `<div class="tile ${i >= 0 && i < 3 ? 'r' + (i + 1) : (i >= 3 ? 'r3' : '')}" onclick="tap('${M.id}','${p.id}','${g}')"><div class="nm">${esc(groupLabel(g))}</div><div class="ct">${n} คน</div>
+      return `<div class="tile ${i >= 0 && i < 3 ? 'r' + (i + 1) : (i >= 3 ? 'r3' : '')}" onclick="tap('${M.id}','${p.id}','${g}')"><div class="nm">${esc(groupLabel(g, M.id))}</div><div class="ct">${n} คน</div>
         ${i >= 0 ? `<div class="rk">${['🥇', '🥈', '🥉'][i] || '#' + (i + 1)}<small>+${st[i] || 0}💎</small></div>` : (top.length >= need && rs > 0 ? `<div class="rk"><small>+${rs}💎</small></div>` : '')}
         <div class="codes"><span onclick="event.stopPropagation();UI.open['${M.id}${g}']=!UI.open['${M.id}${g}'];render()" style="text-decoration:underline">${op ? 'ซ่อนรหัส' : 'ดูรหัส'}</span>${op ? '<br>' + membersOf(D, M.id, g).map(s => s.code).join(' ') : ''}</div></div>`; }).join('') + '</div>';
     const ppl = (top.length >= need && rs > 0 ? ids : top).reduce((a, g) => a + membersOf(D, M.id, g).length, 0);
@@ -438,7 +464,7 @@ async function saveTop(mid, pid) {
   const picks = curTop(mid, pid), st = starsFor(D.settings, mid), M = MISSION_BY_ID[mid], ids = poolIds(mid, pid), need = needPicks(mid, pid), rs = restStars(mid);
   if (picks.length && picks.length < need) return toast('เลือกให้ครบ ' + need + ' อันดับก่อนบันทึก (เลือกแล้ว ' + picks.length + ')');
   const top = picks.length && rs > 0 ? picks.concat(ids.filter(g => picks.indexOf(g) < 0)) : picks;   // กลุ่มที่เหลือได้มุกเท่ากัน ใส่ต่อท้ายให้
-  const msg = top.length ? M.short + ' (' + poolLabel(poolDef(mid, pid)) + ')\n' + top.map((g, i) => (i < need ? (i + 1) + '. ' : '• ') + groupLabel(g) + ' → ' + (st[i] || 0) + ' มุก/คน (' + membersOf(D, mid, g).length + ' คน)').join('\n') + '\n\nบันทึกผลนี้?' : 'ล้างผลของ ' + M.short + ' (' + poolLabel(poolDef(mid, pid)) + ') ? มุกที่เคยให้จะถูกถอนออก';
+  const msg = top.length ? M.short + ' (' + poolLabel(poolDef(mid, pid)) + ')\n' + top.map((g, i) => (i < need ? (i + 1) + '. ' : '• ') + groupLabel(g, mid) + ' → ' + (st[i] || 0) + ' มุก/คน (' + membersOf(D, mid, g).length + ' คน)').join('\n') + '\n\nบันทึกผลนี้?' : 'ล้างผลของ ' + M.short + ' (' + poolLabel(poolDef(mid, pid)) + ') ? มุกที่เคยให้จะถูกถอนออก';
   if (!confirm(msg)) return;
   UI.busy = true; const r = await apiPost('saveResult', { mission: mid, pool: pid, top, by }); UI.busy = false;
   if (r && r.success) { delete UI.draft[dkey(mid, pid)]; toast(top.length ? '✓ บันทึกแล้ว' : '✓ ล้างผลแล้ว'); await refresh(); } else toast('⚠️ ' + ((r && r.error) || 'บันทึกไม่สำเร็จ'));
@@ -455,7 +481,7 @@ function vPlayers() {
 }
 function rowsHtml(list) {
   return list.map(o => `<tr class="row" onclick="UI.exp=UI.exp==='${o.code}'?'':'${o.code}';renderRows()"><td>${o.rank}</td><td class="code">${o.code}</td><td><span class="chip l${o.level}">${LEVEL_LABEL[o.level]}</span></td><td>${o.total} 💎</td></tr>` +
-    (UI.exp === o.code ? `<tr><td colspan="4" style="background:#181a2c"><div class="mut" style="font-size:.8rem">อันดับในชั้น ${o.levelRank} · กลุ่มของ ${o.code}</div>${MISSIONS.map(m => { const s = (D.students.find(x => x.code === o.code) || {}).groups || {}, d = o.detail.find(x => x.mission === m.id); return `<div style="font-size:.85rem">${esc(m.short)}: ${esc(groupLabel(s[m.id]))}${d ? ' → อันดับ ' + d.rank + ' (+' + d.stars + '💎)' : ' <span class="mut">(ยังไม่ได้มุก/0)</span>'}</div>`; }).join('')}</td></tr>` : '')).join('');
+    (UI.exp === o.code ? `<tr><td colspan="4" style="background:#181a2c"><div class="mut" style="font-size:.8rem">อันดับในชั้น ${o.levelRank} · กลุ่มของ ${o.code}</div>${MISSIONS.map(m => { const s = (D.students.find(x => x.code === o.code) || {}).groups || {}, d = o.detail.find(x => x.mission === m.id); return `<div style="font-size:.85rem">${esc(m.short)}: ${esc(groupLabel(s[m.id], m.id))}${d ? ' → อันดับ ' + d.rank + ' (+' + d.stars + '💎)' : ' <span class="mut">(ยังไม่ได้มุก/0)</span>'}</div>`; }).join('')}</td></tr>` : '')).join('');
 }
 function renderRows() { const sc = computeScores(D), q = UI.q.trim(), el = document.getElementById('rows'); if (el) el.innerHTML = rowsHtml(sc.list.filter(o => !q || o.code.indexOf(q) >= 0)); }
 

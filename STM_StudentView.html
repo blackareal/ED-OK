@@ -105,7 +105,12 @@ function starsText(n) { return n > 0 ? '💎'.repeat(Math.min(n, 12)) + (n > 12 
 function fmtTime(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); }
 function poolDef(mid, pid) { const m = MISSION_BY_ID[mid]; return m ? m.pools.find(p => p.id === pid) : null; }
 function poolLabel(p) { return p.id === 'all' ? 'ม.1 + ม.4' : 'ม.' + p.levels[0]; }
-function groupLabel(gid) {
+// กีฬาสี: 4 สี = กลุ่ม all-1..all-4 (ใช้สีเดิมทั้ง 3 เกม: m6 m7 m8)
+const SPORT_MISSIONS = ['m6', 'm7', 'm8'];
+const SPORT_COLORS = [{ id: 'blue', name: 'ฟ้า', hex: '#3aa7ff' }, { id: 'pink', name: 'ชมพู', hex: '#ff6fb1' }, { id: 'red', name: 'แดง', hex: '#e5383b' }, { id: 'brown', name: 'น้ำตาล', hex: '#9a6b3f' }];
+const sportColorOf = gid => { const m = /^all-(\d)$/.exec(gid || ''); return m ? SPORT_COLORS[+m[1] - 1] || null : null; };
+function groupLabel(gid, mid) {
+  if (mid && SPORT_MISSIONS.indexOf(mid) >= 0) { const c = sportColorOf(gid); if (c) return 'สี' + c.name; }
   const m = /^(all|l1|l4)-(\d+)$/.exec(gid || ''); if (!m) return gid || '–';
   return (m[1] === 'all' ? '' : 'ม.' + m[1].slice(1) + ' · ') + 'กลุ่ม ' + m[2];
 }
@@ -275,7 +280,7 @@ const jp = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; 
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
 async function refresh() {
   const r = await apiGet('getAll');
-  if (r && !r.error) { D = { students: r.students || [], results: r.results || [], settings: r.settings || {} }; UI.loaded = true; UI.online = true; } else UI.online = false;
+  if (r && !r.error) { D = { students: r.students || [], results: r.results || [], settings: r.settings || {}, colors: r.colors || {} }; UI.loaded = true; UI.online = true; } else UI.online = false;
   document.getElementById('sync').textContent = !hasUrl() ? '⚠️ ยังไม่ได้ตั้ง SCRIPT_URL' : UI.online ? '● อัปเดตอัตโนมัติ' : '○ ออฟไลน์';
   if (UI.tab !== 'ref' && UI.tab !== 'gw') render(); else if (!UI.shown) render();
   if (UI.tab === 'gw' && !G) pollGw();
@@ -309,6 +314,25 @@ function curMission(stu) {
   return 'm1';
 }
 
+// ───────── เลือกสีกีฬาสี ─────────
+function colorBanner() {
+  const mine = (D.colors || {})[UI.code], open = !!(D.settings && D.settings.colorOpen);
+  if (mine) { const c = SPORT_COLORS.find(x => x.id === mine); return c ? `<div class="card" style="border:2px solid ${c.hex};display:flex;align-items:center;gap:10px"><span style="width:26px;height:26px;border-radius:50%;background:${c.hex};flex:none"></span><div><b>สีของคุณ: ${c.name}</b><div class="mut" style="font-size:.78rem">ใช้สีนี้ตลอดกีฬาสีทั้ง 3 เกม</div></div></div>` : ''; }
+  return open ? '<div class="card" style="border:2px solid var(--gold);text-align:center"><div style="font-size:1.2rem;font-weight:800">🎨 ถึงเวลาเลือกสีของคุณ</div><div class="mut" style="font-size:.85rem;margin:4px 0 10px">เลือกสีเดียวกับป้ายชื่อของคุณ · เลือกแล้วเปลี่ยนไม่ได้</div><button class="btn gold" onclick="UI.pickColor=true;render()">เลือกสี</button></div>' : '';
+}
+function vColor() {
+  return `<div class="card" style="text-align:center"><h2>🎨 เลือกสีของคุณ</h2><div class="mut" style="font-size:.85rem;margin-bottom:10px">เลือกสีเดียวกับ <b>ป้ายชื่อ</b> ของคุณ · เลือกแล้วเปลี่ยนไม่ได้ตลอดกีฬาสี 3 เกม</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${SPORT_COLORS.map(c => `<button onclick="pickColor('${c.id}')" style="background:${c.hex};color:#fff;border:0;border-radius:16px;padding:28px 0;font-size:1.5rem;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.4);cursor:pointer">${c.name}</button>`).join('')}</div>
+    <button class="btn alt sm" style="margin-top:12px" onclick="UI.pickColor=false;render()">ยกเลิก</button></div>`;
+}
+let colorBusy = false;
+async function pickColor(id) {
+  const c = SPORT_COLORS.find(x => x.id === id); if (colorBusy) return;
+  if (!confirm('เลือกสี' + c.name + ' ใช่ไหม?\nเลือกแล้วเปลี่ยนไม่ได้ตลอดกีฬาสี 3 เกม')) return;
+  colorBusy = true; const r = await apiPost('colorPick', { code: UI.code, color: id }); colorBusy = false;
+  if (r && r.ok) { D.colors = Object.assign({}, D.colors, { [UI.code]: r.color }); UI.pickColor = false; toast('✓ ตั้งสี' + c.name + ' แล้ว'); await refresh(); render(); }
+  else { toast('⚠️ ' + ((r && r.error) || 'ไม่สำเร็จ')); if (r && r.color) { D.colors = Object.assign({}, D.colors, { [UI.code]: r.color }); UI.pickColor = false; render(); } }
+}
 // ───────── แต่ละแท็บ ─────────
 function vMe(sc, me, stu) {
   const nAll = sc.list.length, nLv = sc.list.filter(o => o.level === me.level).length;
@@ -320,7 +344,7 @@ function vMe(sc, me, stu) {
     if (!revealed(D, m.id)) { h += `<div class="card mi" style="text-align:center;padding:22px 14px;font-size:1.25rem;font-weight:800;color:var(--mut)">${esc(m.lock || 'Mission ' + (MISSIONS.indexOf(m) + 1))}</div>`; return; }
     const pid = g.split('-')[0], r = resultOf(D, m.id, pid), gain = r ? gainOf(D, r, g) : 0, idx = r ? r.top.indexOf(g) : -1, pcn = pickCount(starsFor(D.settings, m.id)), nMem = membersOf(D, m.id, g).length;
     const status = !r ? '<span class="mut">รอประกาศผล</span>' : gain > 0 ? `<span class="gold">${!r.pts && idx >= 0 && idx < pcn ? 'อันดับ ' + (idx + 1) + ' · ' : ''}+${gain} 💎</span>` : '<span class="mut">0 💎</span>';
-    h += `<div class="card mi ${gain > 0 ? 'got' : r ? 'zero' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(m.short)}</b><span class="mut" style="font-size:.8rem">${m.time}</span></div><div class="gname">${esc(groupLabel(g))}</div><div style="font-size:.85rem">${nMem} คน · ${status}</div></div>`;
+    h += `<div class="card mi ${gain > 0 ? 'got' : r ? 'zero' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(m.short)}</b><span class="mut" style="font-size:.8rem">${m.time}</span></div><div class="gname">${esc(groupLabel(g, m.id))}</div><div style="font-size:.85rem">${nMem} คน · ${status}</div></div>`;
   });
   return h;
 }
@@ -341,7 +365,7 @@ function vGrp(me, stu) {
   if (!revealed(D, sel)) return h + '<div class="card gbig"><div style="font-size:2.4rem">🔒</div><div style="font-size:1.15rem;font-weight:800;margin:6px 0">ยังไม่ถึงเวลา</div><div class="mut">สตาฟจะประกาศกลุ่มของภารกิจนี้ที่หน้าจอใหญ่<br>เมื่อถึงเวลาแล้วหน้านี้จะแสดงกลุ่มของคุณเอง</div></div>';
   const mem = membersOf(D, sel, g), pid = g.split('-')[0], r = resultOf(D, sel, pid), idx = r ? r.top.indexOf(g) : -1, gain = r ? gainOf(D, r, g) : 0, pcn = pickCount(starsFor(D.settings, sel));
   const status = !r ? 'รอประกาศผล' : gain > 0 ? (!r.pts && idx >= 0 && idx < pcn ? 'อันดับ ' + (idx + 1) + ' · ' : '') + '+' + gain + ' 💎' : '0 💎';
-  h += `<div class="card gbig"><div class="mut">กลุ่มของคุณ</div><div class="gn">${esc(groupLabel(g))}</div><div>${mem.length} คน · <span class="gold">${status}</span></div></div>`;
+  h += `<div class="card gbig"><div class="mut">กลุ่มของคุณ</div><div class="gn">${esc(groupLabel(g, sel))}</div><div>${mem.length} คน · <span class="gold">${status}</span></div></div>`;
   h += `<div class="card"><h2>เพื่อนร่วมกลุ่ม (รหัส)</h2><div class="mem">${mem.slice().sort((a, b) => a.code.localeCompare(b.code)).map(s => `<span class="code ${s.code === me.code ? 'me' : ''}">${s.code}</span>`).join('')}</div></div>`;
   return h;
 }
@@ -429,7 +453,8 @@ function render() {
   if (UI.tab === 'gw') { renderGw(true); return; }
   if (UI.tab === 'ref') { if (!UI.shown) { m.innerHTML = vRef(); UI.shown = true; } return; }
   UI.shown = false;
-  m.innerHTML = UI.tab === 'board' ? vBoard(sc, me) : UI.tab === 'grp' ? vGrp(me, stu) : vMe(sc, me, stu);
+  if (UI.pickColor && !(D.colors || {})[UI.code] && D.settings && D.settings.colorOpen) { m.innerHTML = vColor(); return; }
+  m.innerHTML = colorBanner() + (UI.tab === 'board' ? vBoard(sc, me) : UI.tab === 'grp' ? vGrp(me, stu) : vMe(sc, me, stu));
 }
 render(); refresh(); setInterval(refresh, 7000); setInterval(pollGw, 1500);
 </script>

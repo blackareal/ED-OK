@@ -121,7 +121,12 @@ function starsText(n) { return n > 0 ? '💎'.repeat(Math.min(n, 12)) + (n > 12 
 function fmtTime(ts) { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); }
 function poolDef(mid, pid) { const m = MISSION_BY_ID[mid]; return m ? m.pools.find(p => p.id === pid) : null; }
 function poolLabel(p) { return p.id === 'all' ? 'ม.1 + ม.4' : 'ม.' + p.levels[0]; }
-function groupLabel(gid) {
+// กีฬาสี: 4 สี = กลุ่ม all-1..all-4 (ใช้สีเดิมทั้ง 3 เกม: m6 m7 m8)
+const SPORT_MISSIONS = ['m6', 'm7', 'm8'];
+const SPORT_COLORS = [{ id: 'blue', name: 'ฟ้า', hex: '#3aa7ff' }, { id: 'pink', name: 'ชมพู', hex: '#ff6fb1' }, { id: 'red', name: 'แดง', hex: '#e5383b' }, { id: 'brown', name: 'น้ำตาล', hex: '#9a6b3f' }];
+const sportColorOf = gid => { const m = /^all-(\d)$/.exec(gid || ''); return m ? SPORT_COLORS[+m[1] - 1] || null : null; };
+function groupLabel(gid, mid) {
+  if (mid && SPORT_MISSIONS.indexOf(mid) >= 0) { const c = sportColorOf(gid); if (c) return 'สี' + c.name; }
   const m = /^(all|l1|l4)-(\d+)$/.exec(gid || ''); if (!m) return gid || '–';
   return (m[1] === 'all' ? '' : 'ม.' + m[1].slice(1) + ' · ') + 'กลุ่ม ' + m[2];
 }
@@ -310,9 +315,9 @@ function render() {
     const ids = groupIds(D, M.id, p), mixed = p.levels.length > 1;
     h += `<div class="pool" data-pool="${p.id}">` + (mixed ? '' : `<div class="plabel"><span class="chip l${p.levels[0]}">นักเรียน ${poolLabel(p)}</span> · ${ids.length} กลุ่ม</div>`) +
       `<div class="cols" style="grid-template-columns:repeat(${ids.length},1fr)">` + ids.map((g, i) => {
-        const mem = membersOf(D, M.id, g), col = PAL[i % PAL.length];
+        const mem = membersOf(D, M.id, g), col = (SPORT_MISSIONS.indexOf(M.id) >= 0 && sportColorOf(g)) ? sportColorOf(g).hex : PAL[i % PAL.length];
         const subs = p.levels.map(lv => ({ lv, list: mem.filter(s => s.level === lv) }));
-        return `<div class="gc" style="border-color:${col}"><div class="gh" style="background:${col}"><span class="gn">${esc(groupLabel(g).replace(/^ม\.\d · /, ''))}</span><small>${mem.length} คน</small></div><div class="gb">` +
+        return `<div class="gc" style="border-color:${col}"><div class="gh" style="background:${col}"><span class="gn">${esc(groupLabel(g, M.id).replace(/^ม\.\d · /, ''))}</span><small>${mem.length} คน</small></div><div class="gb">` +
           subs.map(s => `<div class="sub">${mixed ? `<span class="sl l${s.lv}">${LEVEL_LABEL[s.lv]}</span>` : ''}${s.list.map(x => `<span class="cc l${s.lv}">${x.code}</span>`).join('')}</div>`).join('') + '</div></div>';
       }).join('') + '</div></div>';
   });
