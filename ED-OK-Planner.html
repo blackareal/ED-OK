@@ -75,6 +75,26 @@
   .dmyhid { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
   .dmyp { font-size: .78rem; color: #7a3a0a; min-height: 1.1em; margin-top: 2px; }
   .docp h1 { font-size: 1.3rem; } .docp h3 { margin-top: 14px; color: #7a1f12; }
+  /* ปฏิทินหน้าแรก */
+  .calbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .calbar select, .calbar .btn { width: auto; }
+  .calttl { font-size: 1.25rem; font-weight: 700; color: #7a1f12; margin-right: auto; }
+  .calcats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .calcat { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d1d5db; background: #fff; border-radius: 100px; padding: 3px 12px; cursor: pointer; font-size: .85rem; }
+  .calcat i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .calcat.off { opacity: .45; text-decoration: line-through; }
+  .calwrap { background: #fff; border: 1px solid #d1d5db; border-radius: 12px; overflow: hidden; margin-bottom: 18px; }
+  .calhd { display: grid; grid-template-columns: repeat(7, 1fr); background: #f8e3d3; font-size: .78rem; font-weight: 700; color: #7a1f12; text-align: center; padding: 6px 0; }
+  .calwk { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid #e5e7eb; position: relative; }
+  .cc { border-right: 1px solid #f1f1f1; cursor: pointer; }
+  .cc.om { background: #faf7f4; } .cc.td { background: #fff3e6; } .cc:hover { background: #fff8f0; }
+  .cn { font-size: .8rem; text-align: center; padding: 3px 0 0; pointer-events: none; z-index: 1; }
+  .cn.red { color: #d03a2f; } .cn.om { opacity: .45; }
+  .cn b { display: inline-block; min-width: 22px; border-radius: 100px; }
+  .cn.td b { background: #d9640f; color: #fff; }
+  .cb { z-index: 1; font-size: .72rem; line-height: 19px; height: 19px; margin: 1px 2px; padding: 0 5px; border-radius: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .cb.cl { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; } .cb.cr { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .cb.nc { cursor: default; }
   @media (max-width: 860px) {
     .grid { grid-template-columns: 1fr; gap: 6px; }
     .gh { display: none; }
@@ -95,17 +115,21 @@
     <select id="campSel" onchange="switchCamp(this.value)" aria-label="เลือกค่าย"></select>
     <button class="chip needEdit" onclick="openNewCamp()">+ ค่ายใหม่</button>
     <button class="chip needEdit campOnly" onclick="openEditCamp()" title="แก้ชื่อ / วันที่ของค่ายนี้">✏️ วันที่/ชื่อค่าย</button>
+    <button class="chip campOnly" onclick="switchCamp('')" title="กลับหน้าแรก (ปฏิทิน)">🏠 หน้าแรก</button>
+    <button class="chip needEdit" onclick="window.open('SplitFee.html','_blank')" title="ระบบคิดเงินค่าวิทยากร">💰 คิดเงิน</button>
     <button class="chip" id="admBtn" onclick="loginClick()">🔑 เข้าสู่ระบบ</button>
     <span class="sync" id="sync">กำลังโหลด…</span>
   </div>
 </header>
 <div class="banner" id="banner"><span>มีการอัปเดตใหม่จากเพื่อนร่วมทีม</span><button class="btn sm" onclick="applyStale()">โหลดตอนนี้</button></div>
 <nav id="mainNav">
+  <button id="tab-home" onclick="switchCamp('')">🏠 หน้าแรก / ปฏิทิน</button>
   <button id="tab-schedule" onclick="showTab('schedule')">🗓️ กำหนดการ</button>
   <button id="tab-team" class="needEdit" onclick="showTab('team')">👥 ทีมงาน</button>
   <button id="tab-people" onclick="showTab('people')" style="display:none">📇 แฟ้มทีมงาน ED-OK</button>
   <button id="tab-feed" class="needEdit" onclick="showTab('feed')">🔔 ความเคลื่อนไหว<span class="badge" id="feedBadge" style="display:none"></span></button>
   <button id="tab-doc" class="needEdit" onclick="showTab('doc')">🖨️ พิมพ์ / ส่งออก</button>
+  <button id="tab-fee" class="needEdit" onclick="window.open('SplitFee.html','_blank')">💰 ระบบคิดเงิน ↗</button>
 </nav>
 <main id="main"></main>
 
@@ -436,6 +460,7 @@ function startCamp(id) {
 }
 function startTeam() {
   const t = T(), { fs } = t;
+  if (typeof calSubscribe === 'function') calSubscribe(t);
   unsubs.push(fs.onSnapshot(t.col('camps'), snap => {
     S.camps = snap.docs.map(d => d.data()).filter(live).sort((a, b) => String(a.created).localeCompare(String(b.created)));
     const ok = S.camps.some(c => c.id === campId);
@@ -483,7 +508,7 @@ function render() {
   ['schedule', 'team', 'people', 'feed', 'doc'].forEach(t => document.getElementById('tab-' + t).classList.toggle('on', UI.tab === t));
   const m = document.getElementById('main');
   if (!UI.loaded) { m.innerHTML = '<p style="color:#6b7280">กำลังโหลด…</p>'; return; }
-  if (!S.camp) { m.innerHTML = vWelcome(); return; }
+  if (!S.camp) { m.innerHTML = typeof vHome === 'function' ? vHome() : vWelcome(); return; }
   m.innerHTML = UI.tab === 'schedule' ? vSchedule() : UI.tab === 'team' ? vTeam() : UI.tab === 'people' ? vPeople() : UI.tab === 'feed' ? vFeed() : vDoc();
 }
 function vWelcome() {
@@ -1017,6 +1042,182 @@ showTab('schedule');
   renderHeader();
   try { await fbInit(); } catch (e) { document.getElementById('sync').textContent = '⚠️ เชื่อมต่อ Firebase ไม่ได้'; console.error(e); }
 })();
+</script>
+
+<div class="modal" id="evModal"><div class="mbox" style="max-width:460px">
+  <h3 id="evTitleH">เพิ่มงานในปฏิทิน</h3>
+  <input type="hidden" id="evId">
+  <label>ชื่องาน</label><input id="evTitle" maxlength="200">
+  <div style="display:flex;gap:8px"><div style="flex:1"><label>เริ่ม</label><input type="date" id="evStart" onchange="evPrev()"></div><div style="flex:1"><label>สิ้นสุด (เว้นว่าง = วันเดียว)</label><input type="date" id="evEnd" onchange="evPrev()"></div></div>
+  <div class="dmyp" id="evP"></div>
+  <label>หมวด</label><select id="evCat"></select>
+  <label>ผูกกับค่ายใน Planner (ถ้ามี)</label><select id="evCamp" onchange="evPickCamp()"></select>
+  <label>บันทึก</label><textarea id="evNote" rows="2"></textarea>
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+    <button class="btn danger" id="evDel" onclick="evDelete()">ลบ</button>
+    <button class="btn alt" id="evOpenCamp" onclick="evOpenCamp()">เปิดค่าย</button>
+    <button class="btn alt" onclick="closeModal('evModal')">ยกเลิก</button>
+    <button class="btn" onclick="evSave()">บันทึก</button>
+  </div>
+</div></div>
+<div class="modal" id="catModal"><div class="mbox" style="max-width:460px">
+  <h3>จัดการหมวดปฏิทิน</h3>
+  <div id="catList"></div>
+  <label>เพิ่มหมวดใหม่</label>
+  <div style="display:flex;gap:8px"><input type="color" id="catNewC" value="#3b82f6" style="width:54px;padding:2px"><input id="catNewN" placeholder="ชื่อหมวด" maxlength="40"><button class="btn" onclick="catAdd()">เพิ่ม</button></div>
+  <div style="margin-top:14px;text-align:right"><button class="btn alt" onclick="closeModal('catModal')">ปิด</button></div>
+</div></div>
+
+<script>
+/* ───────── ปฏิทินหน้าแรก (ปฏิทินกลางของทีม) ─────────
+   เก็บใน Firestore: calendar/{id} และ calCats/{id} (อ่าน/เขียนได้เฉพาะ editor/แอดมิน — ดู firestore.rules)
+   ค่ายและวันหยุดไทยดึง/คำนวณอัตโนมัติ แสดงให้ทุกคนที่เปิดหน้าเว็บ */
+const TH_MO = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const TH_DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const CAL = { y: new Date().getFullYear(), m: new Date().getMonth(), events: [], cats: [], hide: {}, seeded: false };
+try { CAL.hide = JSON.parse(ls.get('calhide') || '{}') || {}; } catch (e) {}
+const cIso = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
+const addD = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dowOf = s => new Date(s + 'T00:00:00Z').getUTCDay();
+const todayIso = () => { const d = new Date(); return cIso(d.getFullYear(), d.getMonth(), d.getDate()); };
+const diffD = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+// วันหยุดไทย: วันที่คงที่ทุกปี + วันพระ/วันหยุดพิเศษเฉพาะปี (เพิ่มปีใหม่ได้ที่ HLUNAR/HSPECIAL) · วันตรงเสาร์-อาทิตย์ → ชดเชยวันทำการถัดไป
+const HFIX = [['01-01', 'วันขึ้นปีใหม่'], ['04-06', 'วันจักรี'], ['04-13', 'วันสงกรานต์'], ['04-14', 'วันสงกรานต์'], ['04-15', 'วันสงกรานต์'], ['05-01', 'วันแรงงานแห่งชาติ'], ['05-04', 'วันฉัตรมงคล'], ['06-03', 'วันเฉลิมฯ พระราชินี'], ['07-28', 'วันเฉลิมฯ ร.10'], ['08-12', 'วันแม่แห่งชาติ'], ['10-13', 'วันนวมินทรมหาราช'], ['10-23', 'วันปิยมหาราช'], ['12-05', 'วันพ่อแห่งชาติ'], ['12-10', 'วันรัฐธรรมนูญ'], ['12-31', 'วันสิ้นปี']];
+const HLUNAR = { 2026: [['03-03', 'วันมาฆบูชา'], ['05-31', 'วันวิสาขบูชา'], ['07-29', 'วันอาสาฬหบูชา'], ['07-30', 'วันเข้าพรรษา']] };
+const HSPECIAL = { 2026: [['01-02', 'วันหยุดพิเศษ (ครม.)']] };
+const _hc = {};
+function holidays(y) {
+  if (_hc[y]) return _hc[y];
+  const m = {}, sp = (HSPECIAL[y] || []).map(x => y + '-' + x[0]);
+  const base = [].concat(HFIX, HLUNAR[y] || [], HSPECIAL[y] || []).map(x => [y + '-' + x[0], x[1]]).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  base.forEach(x => { m[x[0]] = x[1]; });
+  base.forEach(([d, n]) => { if (sp.includes(d)) return; if (dowOf(d) === 0 || dowOf(d) === 6) { let x = addD(d, 1); while (dowOf(x) === 0 || dowOf(x) === 6 || m[x]) x = addD(x, 1); m[x] = 'ชดเชย' + n; } });
+  return (_hc[y] = m);
+}
+const holidayName = s => { const y = +s.slice(0, 4); return holidays(y)[s] || holidays(y - 1)[s] || ''; };
+
+const PSEUDO = [{ id: 'camp', name: 'ค่าย ED-OK', color: '#d9640f' }, { id: 'holiday', name: 'วันหยุดไทย', color: '#c0392b' }];
+const DEFCATS = [{ id: 'c_school', name: 'งานโรงเรียน', color: '#3b82f6' }, { id: 'c_meet', name: 'ประชุม/อบรม', color: '#c9a227' }, { id: 'c_personal', name: 'ส่วนตัว', color: '#b04a6b' }, { id: 'c_urgent', name: 'สำคัญ', color: '#8e44ad' }];
+const allCats = () => PSEUDO.concat(CAL.cats);
+const catOf = id => allCats().find(c => c.id === id) || { id, name: 'อื่น ๆ', color: '#6b7280' };
+const txtOn = hex => { const n = parseInt(String(hex).slice(1), 16) || 0, r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 160 ? '#1f2937' : '#fff'; };
+
+function calSubscribe(t) {
+  const { fs } = t; CAL.events = []; CAL.cats = [];
+  if (!canEdit()) { calRefresh(); return; }
+  unsubs.push(fs.onSnapshot(t.col('calendar'), snap => { CAL.events = snap.docs.map(d => d.data()).filter(live); calRefresh(); }, e => console.error('calendar', e)));
+  unsubs.push(fs.onSnapshot(t.col('calCats'), snap => {
+    CAL.cats = snap.docs.map(d => d.data()).filter(live).sort((a, b) => String(a.created || a.id).localeCompare(String(b.created || b.id)));
+    if (snap.empty && !snap.metadata.fromCache && !CAL.seeded) { CAL.seeded = true; DEFCATS.forEach((c, i) => fs.setDoc(t.doc('calCats', c.id), { ...c, created: '0' + i, deleted: 0 }).catch(() => {})); }
+    calRefresh();
+  }, e => console.error('calCats', e)));
+}
+function calRefresh() { if (!S.camp && UI.loaded) { const m = document.getElementById('main'); if (m) m.innerHTML = vHome(); } }
+function calItems(from, to) {
+  const out = [];
+  if (!CAL.hide.camp) S.camps.forEach(c => { if (!c.date) return; const e = c.endDate && c.endDate >= c.date ? c.endDate : c.date; if (e >= from && c.date <= to) out.push({ key: 'c:' + c.id, title: c.name, start: c.date, end: e, cat: 'camp', camp: c.id }); });
+  if (!CAL.hide.holiday) for (let d = from; d <= to; d = addD(d, 1)) { const n = holidayName(d); if (n) out.push({ key: 'h:' + d, title: n, start: d, end: d, cat: 'holiday', nc: 1 }); }
+  CAL.events.forEach(ev => { if (CAL.hide[ev.cat] || !ev.start) return; const e = ev.end && ev.end >= ev.start ? ev.end : ev.start; if (e >= from && ev.start <= to) out.push({ key: 'e:' + ev.id, title: ev.title, start: ev.start, end: e, cat: ev.cat }); });
+  return out;
+}
+function calMonthHtml() {
+  const { y, m } = CAL, first = cIso(y, m, 1), gs = addD(first, -dowOf(first)), nd = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), weeks = Math.ceil((dowOf(first) + nd) / 7);
+  const items = calItems(gs, addD(gs, weeks * 7 - 1)), tdy = todayIso();
+  let h = `<div class="calhd">${TH_DOW.map((d, i) => `<div style="${i === 0 ? 'color:#d03a2f' : ''}">${d}</div>`).join('')}</div>`;
+  for (let w = 0; w < weeks; w++) {
+    const ws = addD(gs, w * 7), we = addD(ws, 6), lanes = [], placed = [];
+    items.filter(i => i.end >= ws && i.start <= we).sort((a, b) => a.start !== b.start ? (a.start < b.start ? -1 : 1) : a.end !== b.end ? (a.end > b.end ? -1 : 1) : a.title.localeCompare(b.title)).forEach(i => {
+      const s = i.start < ws ? 0 : diffD(ws, i.start), e = i.end > we ? 6 : diffD(ws, i.end);
+      let l = lanes.findIndex(x => x < s); if (l < 0) { l = lanes.length; lanes.push(e); } else lanes[l] = e;
+      placed.push({ i, s, e, l, cl: i.start < ws, cr: i.end > we });
+    });
+    const rows = Math.max(lanes.length, 2);
+    let c = '', n = '';
+    for (let k = 0; k < 7; k++) {
+      const d = addD(ws, k), om = +d.slice(5, 7) - 1 !== m, red = k === 0 || !!holidayName(d);
+      c += `<div class="cc ${om ? 'om' : ''} ${d === tdy ? 'td' : ''}" style="grid-column:${k + 1};grid-row:1 / span ${rows + 1}" onclick="calDay('${d}')"></div>`;
+      n += `<div class="cn ${red ? 'red' : ''} ${om ? 'om' : ''} ${d === tdy ? 'td' : ''}" style="grid-column:${k + 1};grid-row:1"><b>${+d.slice(8)}</b></div>`;
+    }
+    const bars = placed.map(p => { const ct = catOf(p.i.cat); return `<div class="cb ${p.cl ? 'cl' : ''} ${p.cr ? 'cr' : ''} ${p.i.nc ? 'nc' : ''}" title="${esc(p.i.title)}" style="grid-column:${p.s + 1} / span ${p.e - p.s + 1};grid-row:${p.l + 2};background:${ct.color};color:${txtOn(ct.color)}" onclick="calBar('${esc(p.i.key)}')">${esc(p.i.title)}</div>`; }).join('');
+    h += `<div class="calwk" style="grid-template-rows:24px repeat(${rows},21px)">${c}${n}${bars}</div>`;
+  }
+  return h;
+}
+function vHome() {
+  const ed = canEdit(), yrs = []; for (let y = CAL.y - 3; y <= CAL.y + 5; y++) yrs.push(y);
+  const chips = allCats().map(c => `<span class="calcat ${CAL.hide[c.id] ? 'off' : ''}" onclick="calToggle('${esc(c.id)}')"><i style="background:${c.color}"></i>${esc(c.name)}</span>`).join('');
+  const list = S.camps.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const cards = list.map(c => `<button class="card" style="text-align:left;cursor:pointer;width:100%;font:inherit" onclick="pickCamp('${esc(c.id)}')"><b>${esc(c.name)}</b><div class="meta" style="margin-top:4px"><span>${esc(rangeTh(c)) || 'ยังไม่ระบุวันที่'}</span>${campPlace(c) ? `<span>${esc(campPlace(c))}</span>` : ''}</div></button>`).join('');
+  return `<div class="calbar"><div class="calttl">📅 ${TH_MO[CAL.m]} ${CAL.y + 543}</div>
+    <button class="btn alt sm" onclick="calNav(-1)">◀</button>
+    <select onchange="CAL.m=+this.value;calRefresh()">${TH_MO.map((n, i) => `<option value="${i}" ${i === CAL.m ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <select onchange="CAL.y=+this.value;calRefresh()">${yrs.map(y => `<option value="${y}" ${y === CAL.y ? 'selected' : ''}>${y + 543}</option>`).join('')}</select>
+    <button class="btn alt sm" onclick="calNav(1)">▶</button>
+    <button class="btn alt sm" onclick="calToday()">วันนี้</button>
+    ${ed ? '<button class="btn sm" onclick="evOpen()">+ เพิ่มงาน</button><button class="btn alt sm" onclick="catOpen()">⚙️ หมวด</button>' : ''}</div>
+    <div class="calcats">${chips}</div>
+    <div class="calwrap">${calMonthHtml()}</div>
+    ${ed ? '' : '<div class="tip">เข้าสู่ระบบด้วย Google ที่ได้รับสิทธิ์ เพื่อดู/เพิ่มงานในปฏิทินของทีม (ตอนนี้เห็นเฉพาะค่ายและวันหยุด)</div>'}
+    <h2 style="margin-top:6px">🏕️ ค่ายทั้งหมด</h2>${cards ? `<div style="max-width:640px">${cards}</div>` : '<div class="tip">ยังไม่มีค่าย — กด "+ ค่ายใหม่" ด้านบน</div>'}`;
+}
+function calNav(d) { CAL.m += d; if (CAL.m < 0) { CAL.m = 11; CAL.y--; } if (CAL.m > 11) { CAL.m = 0; CAL.y++; } calRefresh(); }
+function calToday() { const d = new Date(); CAL.y = d.getFullYear(); CAL.m = d.getMonth(); calRefresh(); }
+function calToggle(id) { CAL.hide[id] = !CAL.hide[id]; ls.set('calhide', JSON.stringify(CAL.hide)); calRefresh(); }
+function calDay(d) { if (canEdit()) evOpen('', d); }
+function calBar(key) {
+  if (key.startsWith('c:')) return pickCamp(key.slice(2));
+  if (key.startsWith('e:')) { if (canEdit()) evOpen(key.slice(2)); }
+}
+
+// ── งานในปฏิทิน ──
+function evPrev() { const a = document.getElementById('evStart').value, b = document.getElementById('evEnd').value; document.getElementById('evP').textContent = a ? '= ' + thDate(a) + (b && b !== a ? ' – ' + thDate(b) : '') : ''; }
+function evOpen(id, date) {
+  if (needName()) return;
+  const ev = id ? CAL.events.find(x => x.id === id) : null; if (id && !ev) return;
+  document.getElementById('evTitleH').textContent = ev ? 'แก้งานในปฏิทิน' : 'เพิ่มงานในปฏิทิน';
+  document.getElementById('evId').value = ev ? ev.id : '';
+  document.getElementById('evTitle').value = ev ? ev.title : '';
+  document.getElementById('evStart').value = ev ? ev.start : (date || todayIso());
+  document.getElementById('evEnd').value = ev && ev.end && ev.end !== ev.start ? ev.end : '';
+  document.getElementById('evNote').value = ev ? (ev.note || '') : '';
+  const cs = CAL.cats; document.getElementById('evCat').innerHTML = cs.map(c => `<option value="${esc(c.id)}" ${ev && ev.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('') + (ev && ev.cat && !cs.some(c => c.id === ev.cat) ? `<option value="${esc(ev.cat)}" selected>อื่น ๆ</option>` : '');
+  document.getElementById('evCamp').innerHTML = '<option value="">— ไม่ผูก —</option>' + S.camps.map(c => `<option value="${esc(c.id)}" ${ev && ev.campId === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  document.getElementById('evDel').style.display = ev ? '' : 'none';
+  evCampBtn(); evPrev(); openModal('evModal');
+}
+function evCampBtn() { document.getElementById('evOpenCamp').style.display = document.getElementById('evCamp').value ? '' : 'none'; }
+function evPickCamp() {
+  const c = S.camps.find(x => x.id === document.getElementById('evCamp').value); evCampBtn();
+  if (!c) return;
+  if (!document.getElementById('evTitle').value.trim()) document.getElementById('evTitle').value = c.name;
+  if (c.date) { document.getElementById('evStart').value = c.date; document.getElementById('evEnd').value = c.endDate && c.endDate !== c.date ? c.endDate : ''; evPrev(); }
+}
+function evOpenCamp() { const id = document.getElementById('evCamp').value; if (id) { closeModal('evModal'); pickCamp(id); } }
+async function evSave() {
+  const title = document.getElementById('evTitle').value.trim(), start = document.getElementById('evStart').value; let end = document.getElementById('evEnd').value || start;
+  if (!title) return toast('ใส่ชื่องานก่อนนะครับ'); if (!start) return toast('เลือกวันที่เริ่ม'); if (end < start) return toast('วันสิ้นสุดต้องไม่ก่อนวันเริ่ม');
+  const id = document.getElementById('evId').value || uid('ev'), cat = document.getElementById('evCat').value || 'c_school';
+  const o = { id, title: clip(title, 200), start, end, cat, campId: document.getElementById('evCamp').value || '', note: clip(document.getElementById('evNote').value, 2000), updatedBy: me, updatedAt: nowIso(), deleted: 0 };
+  try { await fbInit(); const t = T(); await t.fs.setDoc(t.doc('calendar', id), o); closeModal('evModal'); toast('บันทึกแล้ว'); } catch (e) { toast('⚠️ ' + errMsg(e)); }
+}
+async function evDelete() {
+  const id = document.getElementById('evId').value; if (!id || !confirm('ลบงานนี้?')) return;
+  try { await fbInit(); const t = T(); await t.fs.setDoc(t.doc('calendar', id), { deleted: 1, updatedBy: me, updatedAt: nowIso() }, { merge: true }); closeModal('evModal'); } catch (e) { toast('⚠️ ' + errMsg(e)); }
+}
+
+// ── หมวด ──
+function catOpen() {
+  if (needName()) return;
+  document.getElementById('catList').innerHTML = CAL.cats.map(c => `<div style="display:flex;gap:8px;margin-bottom:6px"><input type="color" value="${esc(c.color)}" style="width:54px;padding:2px" onchange="catSet('${esc(c.id)}','color',this.value)"><input value="${esc(c.name)}" maxlength="40" onchange="catSet('${esc(c.id)}','name',this.value)"><button class="btn danger sm" onclick="catDel('${esc(c.id)}')">ลบ</button></div>`).join('') || '<div class="tip">ยังไม่มีหมวด</div>';
+  openModal('catModal');
+}
+async function catSet(id, k, v) { v = String(v).trim(); if (!v) return; try { await fbInit(); const t = T(); await t.fs.setDoc(t.doc('calCats', id), { [k]: clip(v, 40) }, { merge: true }); } catch (e) { toast('⚠️ ' + errMsg(e)); } }
+async function catDel(id) { if (!confirm('ลบหมวดนี้? (งานในหมวดนี้จะแสดงเป็นสีเทา "อื่น ๆ")')) return; try { await fbInit(); const t = T(); await t.fs.setDoc(t.doc('calCats', id), { deleted: 1 }, { merge: true }); setTimeout(catOpen, 400); } catch (e) { toast('⚠️ ' + errMsg(e)); } }
+async function catAdd() {
+  const name = document.getElementById('catNewN').value.trim(), color = document.getElementById('catNewC').value; if (!name) return toast('ใส่ชื่อหมวดก่อน');
+  const id = uid('c_'); try { await fbInit(); const t = T(); await t.fs.setDoc(t.doc('calCats', id), { id, name: clip(name, 40), color, created: nowIso(), deleted: 0 }); document.getElementById('catNewN').value = ''; setTimeout(catOpen, 400); } catch (e) { toast('⚠️ ' + errMsg(e)); }
+}
 </script>
 </body>
 </html>
