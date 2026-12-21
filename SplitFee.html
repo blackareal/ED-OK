@@ -44,7 +44,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
-function newForm(){return{kind:'pool',title:'',amount:'',payer:'',who:null}}
+function newForm(){return{kind:'pool',title:'',amount:'',payer:'',who:null,multi:false,pay:{}}}
+const paySum=pay=>Object.values(pay||{}).reduce((a,v)=>a+(+v||0),0);
 
 /* ─── คำนวณ ───
  รับสุทธิ = ส่วนแบ่งเท่ากัน + คืนจากกองกลาง + (จ่ายล่วงหน้าแบบหารบางคน) − (ส่วนที่ต้องหารแบบบางคน) */
@@ -56,7 +57,11 @@ function calc(S){
   const remain=income-poolSum;
   const share=N?remain/N:0;
   const row={};P.forEach(id=>row[id]={share,refund:0,paid:0,owe:0});
-  poolExp.forEach(e=>{if(e.payer&&row[e.payer])row[e.payer].refund+=+e.amount||0});
+  let selfPaid=0;
+  poolExp.forEach(e=>{
+    if(e.payers){let s=0;Object.keys(e.payers).forEach(id=>{const v=+e.payers[id]||0;if(row[id]){row[id].refund+=v;s+=v}});selfPaid+=(+e.amount||0)-s}
+    else if(e.payer&&row[e.payer])row[e.payer].refund+=+e.amount||0;
+    else selfPaid+=+e.amount||0});
   S.exp.filter(e=>e.kind==='side').forEach(e=>{
     const w=(e.who||[]).filter(id=>row[id]);if(!w.length)return;
     const a=+e.amount||0;
@@ -65,7 +70,7 @@ function calc(S){
   });
   let sumFloor=0;
   P.forEach(id=>{const r=row[id];r.net=r.share+r.refund+r.paid-r.owe;r.pay=Math.floor(r.net+1e-9);sumFloor+=r.pay});
-  const total=income; // เงินทั้งหมดที่ต้องจ่ายออกเท่ากับรายรับ
+  const total=income-selfPaid; // เงินที่ต้องจ่ายให้คน = รายรับ − ค่าใช้จ่ายที่กองกลางจ่ายเอง
   const leftover=Math.round((total-sumFloor)*100)/100;
   return{income,poolSum,remain,share,row,leftover,total,sumFloor};
 }
@@ -116,24 +121,29 @@ function vExp(){
   return `<div class="card"><h2>${S.editing?'✏️ แก้ไขรายจ่าย':'🧾 เพิ่มรายจ่าย'}</h2>
   <div class="chips"><span class="chip ${!side?'on':''}" onclick="F.kind='pool';render()">หักจากกองกลาง (หารทุกคน)</span><span class="chip ${side?'on':''}" onclick="F.kind='side';render()">หารเฉพาะบางคน</span></div>
   <div class="mut" style="margin-bottom:6px">${side?'จ่ายโดยใครคนหนึ่ง แล้วคนที่ร่วมรายการนี้หารเท่ากันคืนให้ (ไม่แตะกองกลาง)':'หักออกจากกองกลางก่อน คืนเงินให้คนที่สำรองจ่าย แล้วที่เหลือหารทุกคน'}</div>
-  <div class="row"><input type="text" id="et" placeholder="รายการ เช่น ค่าที่พัก" value="${esc(f.title)}" oninput="F.title=this.value"><input type="number" inputmode="decimal" id="ea" placeholder="จำนวนเงิน" value="${esc(f.amount)}" oninput="F.amount=this.value"></div>
-  <div class="mut">ใครสำรองจ่าย</div>
-  <select id="ep" onchange="F.payer=this.value"><option value="">${side?'— เลือก —':'— กองกลางจ่ายเอง (ไม่ต้องคืนใคร) —'}</option>${ppl.map(p=>`<option value="${p.id}" ${f.payer===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+  ${!side?`<div class="chips"><span class="chip ${f.multi?'on':''}" onclick="F.multi=!F.multi;render()">⛽ หลายคนสำรองจ่าย ยอดไม่เท่ากัน (เช่น ค่าน้ำมัน)</span></div>`:''}
+  <div class="row"><input type="text" id="et" placeholder="รายการ" value="${esc(f.title)}" oninput="F.title=this.value">${(!side&&f.multi)?'':`<input type="number" inputmode="decimal" id="ea" placeholder="จำนวนเงิน" value="${esc(f.amount)}" oninput="F.amount=this.value">`}</div>
+  ${(!side&&f.multi)?`<div class="mut">ใส่ยอดที่แต่ละคนจ่าย (เว้นว่างถ้าไม่ได้จ่าย)</div>
+  ${ppl.map(p=>`<div class="row"><span style="flex:1.2">${esc(p.name)}</span><input type="number" inputmode="decimal" placeholder="0" value="${esc((f.pay||{})[p.id]||'')}" oninput="F.pay[${JSON.stringify(p.id).replace(/"/g,'&quot;')}]=this.value;document.getElementById('psum').textContent=fmt(paySum(F.pay))"></div>`).join('')}
+  <div class="tot b"><span>รวมรายการนี้</span><span><span id="psum">${fmt(paySum(f.pay))}</span> บาท</span></div>`:`<div class="mut">ใครสำรองจ่าย</div>
+  <select id="ep" onchange="F.payer=this.value"><option value="">${side?'— เลือก —':'— กองกลางจ่ายเอง (ไม่ต้องคืนใคร) —'}</option>${ppl.map(p=>`<option value="${p.id}" ${f.payer===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`}
   ${side?`<div class="mut" style="margin-top:8px">ใครร่วมหารรายการนี้ <a href="#" onclick="F.who=S.people.map(p=>p.id);render();return false">ทุกคน</a> · <a href="#" onclick="F.who=[];render();return false">ล้าง</a></div>
   <div class="chips">${ppl.map(p=>`<span class="chip ${f.who.includes(p.id)?'on':''}" onclick="togW('${p.id}')">${esc(p.name)}</span>`).join('')}</div>`:''}
   <div class="row" style="margin-top:8px"><button class="btn" onclick="saveE()">${S.editing?'บันทึกการแก้ไข':'+ เพิ่มรายจ่าย'}</button>${S.editing?'<button class="btn alt" onclick="cancelE()">ยกเลิก</button>':''}</div></div>
   <div class="card"><h2>รายการทั้งหมด</h2>
-  ${S.exp.map(e=>`<div class="item"><div><span class="tag ${e.kind}">${e.kind==='pool'?'กองกลาง':'บางคน'}</span> ${esc(e.title)||'รายจ่าย'}<div class="mut">จ่ายโดย ${e.payer?esc(nm(e.payer)):'กองกลาง'}${e.kind==='side'?' · หาร '+(e.who||[]).length+' คน: '+(e.who||[]).map(nm).map(esc).join(', '):''}</div></div>
+  ${S.exp.map(e=>`<div class="item"><div><span class="tag ${e.kind}">${e.kind==='pool'?'กองกลาง':'บางคน'}</span> ${esc(e.title)||'รายจ่าย'}<div class="mut">จ่ายโดย ${e.payers?Object.keys(e.payers).map(id=>esc(nm(id))+' '+fmt(e.payers[id])).join(', '):e.payer?esc(nm(e.payer)):'กองกลาง'}${e.kind==='side'?' · หาร '+(e.who||[]).length+' คน: '+(e.who||[]).map(nm).map(esc).join(', '):''}</div></div>
   <div class="r">${fmt(e.amount)}<br><button class="btn alt sm" onclick="editE('${e.id}')">แก้</button> <button class="btn bad sm" onclick="delE('${e.id}')">ลบ</button></div></div>`).join('')||'<div class="mut">ยังไม่มีรายจ่าย</div>'}</div>`;
 }
 function togW(id){const i=F.who.indexOf(id);i>=0?F.who.splice(i,1):F.who.push(id);render()}
 function saveE(){
-  const a=+F.amount;if(!(a>0)){alert('ใส่จำนวนเงิน');return}
+  const multi=F.kind==='pool'&&F.multi;
+  const a=multi?paySum(F.pay):+F.amount;if(!(a>0)){alert(multi?'ใส่ยอดที่แต่ละคนจ่ายอย่างน้อย 1 คน':'ใส่จำนวนเงิน');return}
   if(F.kind==='side'){if(!F.payer){alert('เลือกคนที่สำรองจ่าย');return}if(!F.who.length){alert('เลือกคนที่ร่วมหาร');return}}
-  const o={id:S.editing||uid(),kind:F.kind,title:F.title.trim(),amount:a,payer:F.payer,who:F.kind==='side'?F.who.slice():null};
+  const o={id:S.editing||uid(),kind:F.kind,title:F.title.trim(),amount:a,payer:multi?'':F.payer,who:F.kind==='side'?F.who.slice():null};
+  if(multi){o.payers={};Object.keys(F.pay).forEach(id=>{const v=+F.pay[id];if(v>0)o.payers[id]=v})}
   if(S.editing){const i=S.exp.findIndex(x=>x.id===S.editing);S.exp[i]=o;S.editing=null}else S.exp.push(o);
   F=newForm();save();render()}
-function editE(id){const e=S.exp.find(x=>x.id===id);S.editing=id;F={kind:e.kind,title:e.title,amount:e.amount,payer:e.payer,who:e.who?e.who.slice():null};render()}
+function editE(id){const e=S.exp.find(x=>x.id===id);S.editing=id;F={kind:e.kind,title:e.title,amount:e.amount,payer:e.payer,who:e.who?e.who.slice():null,multi:!!e.payers,pay:Object.assign({},e.payers||{})};render()}
 function cancelE(){S.editing=null;F=newForm();render()}
 function delE(id){if(!confirm('ลบรายการนี้?'))return;S.exp=S.exp.filter(x=>x.id!==id);save();render()}
 
@@ -164,7 +174,7 @@ function vSum(){
 function buildText(c,rows,hold){
   let t=`สรุปหารเงินค่าวิทยากร${S.camp?' – '+S.camp:''}\nรายรับรวม ${fmt(c.income)} บาท\n`;
   const pe=S.exp.filter(e=>e.kind==='pool');
-  if(pe.length){t+=`\nหักกองกลางก่อน:\n`+pe.map(e=>`• ${e.title||'รายจ่าย'} ${fmt(e.amount)}${e.payer?' (คืน '+nm(e.payer)+')':''}`).join('\n')+`\n`}
+  if(pe.length){t+=`\nหักกองกลางก่อน:\n`+pe.map(e=>`• ${e.title||'รายจ่าย'} ${fmt(e.amount)}${e.payers?' (คืน '+Object.keys(e.payers).map(id=>nm(id)+' '+fmt(e.payers[id])).join(', ')+')':e.payer?' (คืน '+nm(e.payer)+')':''}`).join('\n')+`\n`}
   t+=`เหลือหาร ${S.people.length} คน = ${fmt(c.remain)} → คนละ ${fmt(c.share)}\n`;
   const se=S.exp.filter(e=>e.kind==='side');
   if(se.length){t+=`\nรายการหารเฉพาะบางคน:\n`+se.map(e=>`• ${e.title||'รายจ่าย'} ${fmt(e.amount)} (${nm(e.payer)} สำรอง; หาร ${(e.who||[]).map(nm).join(', ')})`).join('\n')+`\n`}
