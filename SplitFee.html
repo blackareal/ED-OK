@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หารเงินค่าวิทยากร</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1d2433;--mut:#6b7385;--pri:#2f6fed;--ok:#18a058;--bad:#d03050;--line:#e3e6ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans Thai","Sarabun",system-ui,sans-serif;padding-bottom:70px}
+header{background:var(--pri);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5}
+header input{background:transparent;border:0;border-bottom:1px dashed #fff8;color:#fff;font-size:1.1rem;font-weight:700;width:100%;padding:2px 0}
+header input::placeholder{color:#fffa}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);z-index:5}
+nav button{flex:1;border:0;background:none;padding:10px 2px;font:inherit;font-size:.8rem;color:var(--mut)}
+nav button.on{color:var(--pri);font-weight:700;border-top:3px solid var(--pri);margin-top:-1px}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:1rem;margin:0 0 8px}
+input,select,button{font:inherit}
+input[type=text],input[type=number],select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.row>*{flex:1}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}
+.btn.alt{background:#eef1f8;color:var(--ink)}.btn.bad{background:#fde8ec;color:var(--bad)}.btn.sm{padding:5px 10px;font-size:.85rem;flex:none}
+.mut{color:var(--mut);font-size:.85rem}
+.item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}.item .r{text-align:right;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:.9rem;user-select:none}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.tag{font-size:.72rem;padding:1px 8px;border-radius:999px;background:#eef1f8;color:var(--mut)}
+.tag.pool{background:#e6f6ee;color:var(--ok)}.tag.side{background:#fff3e0;color:#b26a00}
+table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+.big{font-size:1.3rem;font-weight:700}.pos{color:var(--ok)}.neg{color:var(--bad)}
+.tot{display:flex;justify-content:space-between;padding:3px 0}.tot.b{font-weight:700;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+pre{white-space:pre-wrap;background:#f1f3f9;border-radius:8px;padding:10px;font:inherit;font-size:.9rem;margin:0}
+.warn{background:#fff3e0;color:#8a5200;border-radius:8px;padding:8px;font-size:.85rem;margin-bottom:8px}
+</style></head><body>
+<header><input id="camp" placeholder="ชื่อค่าย / งาน (แตะเพื่อพิมพ์)" oninput="S.camp=this.value;save()"></header>
+<main id="m"></main>
+<nav id="nav"></nav>
+<script>
+const KEY='split_v1';
+let S={camp:'',people:[],income:[],exp:[],holder:'',remain:'',editing:null};
+let TAB=0, F=newForm();
+try{const t=localStorage.getItem(KEY);if(t)S=Object.assign(S,JSON.parse(t))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
+function newForm(){return{kind:'pool',title:'',amount:'',payer:'',who:null}}
+
+/* ─── คำนวณ ───
+ รับสุทธิ = ส่วนแบ่งเท่ากัน + คืนจากกองกลาง + (จ่ายล่วงหน้าแบบหารบางคน) − (ส่วนที่ต้องหารแบบบางคน) */
+function calc(S){
+  const P=S.people.map(p=>p.id),N=P.length;
+  const income=S.income.reduce((a,x)=>a+(+x.amount||0),0);
+  const poolExp=S.exp.filter(e=>e.kind==='pool');
+  const poolSum=poolExp.reduce((a,e)=>a+(+e.amount||0),0);
+  const remain=income-poolSum;
+  const share=N?remain/N:0;
+  const row={};P.forEach(id=>row[id]={share,refund:0,paid:0,owe:0});
+  poolExp.forEach(e=>{if(e.payer&&row[e.payer])row[e.payer].refund+=+e.amount||0});
+  S.exp.filter(e=>e.kind==='side').forEach(e=>{
+    const w=(e.who||[]).filter(id=>row[id]);if(!w.length)return;
+    const a=+e.amount||0;
+    if(e.payer&&row[e.payer])row[e.payer].paid+=a;
+    w.forEach(id=>row[id].owe+=a/w.length);
+  });
+  let sumFloor=0;
+  P.forEach(id=>{const r=row[id];r.net=r.share+r.refund+r.paid-r.owe;r.pay=Math.floor(r.net+1e-9);sumFloor+=r.pay});
+  const total=income; // เงินทั้งหมดที่ต้องจ่ายออกเท่ากับรายรับ
+  const leftover=Math.round((total-sumFloor)*100)/100;
+  return{income,poolSum,remain,share,row,leftover,total,sumFloor};
+}
+
+function render(){
+  document.getElementById('camp').value=S.camp||'';
+  document.getElementById('nav').innerHTML=['👥 คน','💰 รายรับ','🧾 รายจ่าย','📊 สรุป'].map((t,i)=>`<button class="${TAB===i?'on':''}" onclick="TAB=${i};render()">${t}</button>`).join('');
+  document.getElementById('m').innerHTML=[vPeople,vIncome,vExp,vSum][TAB]();
+  window.scrollTo(0,0);
+}
+const nm=id=>{const p=S.people.find(x=>x.id===id);return p?p.name:'-'};
+
+function vPeople(){
+  return `<div class="card"><h2>👥 วิทยากรที่ร่วมหาร (${S.people.length} คน)</h2>
+  <div class="row"><input type="text" id="pn" placeholder="ชื่อ" onkeydown="if(event.key==='Enter')addP()"><button class="btn sm" onclick="addP()">เพิ่ม</button></div>
+  ${S.people.map(p=>`<div class="item"><span>${esc(p.name)}</span><span><button class="btn alt sm" onclick="renP('${p.id}')">แก้ชื่อ</button> <button class="btn bad sm" onclick="delP('${p.id}')">ลบ</button></span></div>`).join('')||'<div class="mut">ยังไม่มีรายชื่อ</div>'}</div>
+  <div class="card"><h2>🗂 จัดการข้อมูล</h2><div class="row"><button class="btn alt" onclick="exportJ()">⬇ สำรองข้อมูล</button><button class="btn alt" onclick="document.getElementById('imp').click()">⬆ นำเข้า</button></div>
+  <input type="file" id="imp" accept=".json" style="display:none" onchange="importJ(this)">
+  <div class="row"><button class="btn bad" onclick="newCamp()">เริ่มค่ายใหม่ (ล้างรายรับ/รายจ่าย เก็บรายชื่อ)</button></div>
+  <div class="mut">ข้อมูลเก็บในเครื่องนี้ (เบราว์เซอร์) ควรกด "สำรองข้อมูล" เก็บไว้</div></div>`;
+}
+function addP(){const i=document.getElementById('pn'),v=i.value.trim();if(!v)return;S.people.push({id:uid(),name:v});save();render()}
+function renP(id){const p=S.people.find(x=>x.id===id),v=prompt('ชื่อใหม่',p.name);if(v&&v.trim()){p.name=v.trim();save();render()}}
+function delP(id){
+  const used=S.exp.some(e=>e.payer===id||(e.who||[]).includes(id));
+  if(!confirm(used?'คนนี้อยู่ในรายจ่ายแล้ว ลบแล้วจะถูกเอาออกจากรายการเหล่านั้น ยืนยัน?':'ลบคนนี้?'))return;
+  S.people=S.people.filter(p=>p.id!==id);S.exp.forEach(e=>{if(e.payer===id)e.payer='';if(e.who)e.who=e.who.filter(x=>x!==id)});
+  if(S.holder===id)S.holder='';save();render()}
+function newCamp(){if(!confirm('ล้างรายรับและรายจ่ายทั้งหมด (เก็บรายชื่อคนไว้)?'))return;S.income=[];S.exp=[];S.camp='';S.holder='';S.remain='';save();render()}
+function exportJ(){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='split_'+(S.camp||'camp')+'.json';a.click()}
+function importJ(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(S,JSON.parse(r.result));save();render()}catch(e){alert('ไฟล์ไม่ถูกต้อง')}};r.readAsText(f)}
+
+function vIncome(){
+  const c=calc(S);
+  return `<div class="card"><h2>💰 รายรับ (เงินค่าวิทยากรที่ได้รับ)</h2>
+  <div class="row"><input type="text" id="it" placeholder="รายการ เช่น ค่าวิทยากรรวม"><input type="number" inputmode="decimal" id="ia" placeholder="จำนวนเงิน"></div>
+  <div class="row"><button class="btn" onclick="addI()">+ เพิ่มรายรับ</button></div>
+  ${S.income.map(x=>`<div class="item"><span>${esc(x.title)||'รายรับ'}</span><span class="r">${fmt(x.amount)} <button class="btn bad sm" onclick="delI('${x.id}')">ลบ</button></span></div>`).join('')||'<div class="mut">ยังไม่มีรายรับ</div>'}
+  <div class="tot b"><span>รวมรายรับ</span><span>${fmt(c.income)} บาท</span></div></div>`;
+}
+function addI(){const t=document.getElementById('it').value.trim(),a=+document.getElementById('ia').value;if(!(a>0)){alert('ใส่จำนวนเงิน');return}S.income.push({id:uid(),title:t,amount:a});save();render()}
+function delI(id){S.income=S.income.filter(x=>x.id!==id);save();render()}
+
+function vExp(){
+  const f=F, ppl=S.people;
+  if(!f.who)f.who=ppl.map(p=>p.id);
+  const side=f.kind==='side';
+  return `<div class="card"><h2>${S.editing?'✏️ แก้ไขรายจ่าย':'🧾 เพิ่มรายจ่าย'}</h2>
+  <div class="chips"><span class="chip ${!side?'on':''}" onclick="F.kind='pool';render()">หักจากกองกลาง (หารทุกคน)</span><span class="chip ${side?'on':''}" onclick="F.kind='side';render()">หารเฉพาะบางคน</span></div>
+  <div class="mut" style="margin-bottom:6px">${side?'จ่ายโดยใครคนหนึ่ง แล้วคนที่ร่วมรายการนี้หารเท่ากันคืนให้ (ไม่แตะกองกลาง)':'หักออกจากกองกลางก่อน คืนเงินให้คนที่สำรองจ่าย แล้วที่เหลือหารทุกคน'}</div>
+  <div class="row"><input type="text" id="et" placeholder="รายการ เช่น ค่าที่พัก" value="${esc(f.title)}" oninput="F.title=this.value"><input type="number" inputmode="decimal" id="ea" placeholder="จำนวนเงิน" value="${esc(f.amount)}" oninput="F.amount=this.value"></div>
+  <div class="mut">ใครสำรองจ่าย</div>
+  <select id="ep" onchange="F.payer=this.value"><option value="">${side?'— เลือก —':'— กองกลางจ่ายเอง (ไม่ต้องคืนใคร) —'}</option>${ppl.map(p=>`<option value="${p.id}" ${f.payer===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+  ${side?`<div class="mut" style="margin-top:8px">ใครร่วมหารรายการนี้ <a href="#" onclick="F.who=S.people.map(p=>p.id);render();return false">ทุกคน</a> · <a href="#" onclick="F.who=[];render();return false">ล้าง</a></div>
+  <div class="chips">${ppl.map(p=>`<span class="chip ${f.who.includes(p.id)?'on':''}" onclick="togW('${p.id}')">${esc(p.name)}</span>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:8px"><button class="btn" onclick="saveE()">${S.editing?'บันทึกการแก้ไข':'+ เพิ่มรายจ่าย'}</button>${S.editing?'<button class="btn alt" onclick="cancelE()">ยกเลิก</button>':''}</div></div>
+  <div class="card"><h2>รายการทั้งหมด</h2>
+  ${S.exp.map(e=>`<div class="item"><div><span class="tag ${e.kind}">${e.kind==='pool'?'กองกลาง':'บางคน'}</span> ${esc(e.title)||'รายจ่าย'}<div class="mut">จ่ายโดย ${e.payer?esc(nm(e.payer)):'กองกลาง'}${e.kind==='side'?' · หาร '+(e.who||[]).length+' คน: '+(e.who||[]).map(nm).map(esc).join(', '):''}</div></div>
+  <div class="r">${fmt(e.amount)}<br><button class="btn alt sm" onclick="editE('${e.id}')">แก้</button> <button class="btn bad sm" onclick="delE('${e.id}')">ลบ</button></div></div>`).join('')||'<div class="mut">ยังไม่มีรายจ่าย</div>'}</div>`;
+}
+function togW(id){const i=F.who.indexOf(id);i>=0?F.who.splice(i,1):F.who.push(id);render()}
+function saveE(){
+  const a=+F.amount;if(!(a>0)){alert('ใส่จำนวนเงิน');return}
+  if(F.kind==='side'){if(!F.payer){alert('เลือกคนที่สำรองจ่าย');return}if(!F.who.length){alert('เลือกคนที่ร่วมหาร');return}}
+  const o={id:S.editing||uid(),kind:F.kind,title:F.title.trim(),amount:a,payer:F.payer,who:F.kind==='side'?F.who.slice():null};
+  if(S.editing){const i=S.exp.findIndex(x=>x.id===S.editing);S.exp[i]=o;S.editing=null}else S.exp.push(o);
+  F=newForm();save();render()}
+function editE(id){const e=S.exp.find(x=>x.id===id);S.editing=id;F={kind:e.kind,title:e.title,amount:e.amount,payer:e.payer,who:e.who?e.who.slice():null};render()}
+function cancelE(){S.editing=null;F=newForm();render()}
+function delE(id){if(!confirm('ลบรายการนี้?'))return;S.exp=S.exp.filter(x=>x.id!==id);save();render()}
+
+function vSum(){
+  const c=calc(S);
+  if(!S.people.length)return '<div class="card">เพิ่มรายชื่อก่อนที่แท็บ 👥 คน</div>';
+  const hold=S.holder||'';
+  const rem=S.remain||hold||S.people[0].id;
+  const warn=c.remain<0?'<div class="warn">⚠️ รายจ่ายกองกลางมากกว่ารายรับ</div>':'';
+  const rows=S.people.map(p=>{const r=c.row[p.id];const extra=(p.id===rem?c.leftover:0);return{p,r,extra,final:r.pay+extra}});
+  const txt=buildText(c,rows,hold);
+  return `${warn}<div class="card"><h2>📊 ขั้นตอนการหาร</h2>
+  <div class="tot"><span>รายรับรวม</span><span>${fmt(c.income)}</span></div>
+  <div class="tot"><span>− หักกองกลาง (คืนคนสำรองจ่าย/ค่าใช้จ่ายร่วม)</span><span>${fmt(c.poolSum)}</span></div>
+  <div class="tot b"><span>เหลือหารเท่ากัน ${S.people.length} คน</span><span>${fmt(c.remain)}</span></div>
+  <div class="tot"><span>ตกคนละ</span><span class="big">${fmt(c.share)}</span></div></div>
+  <div class="card"><h2>👤 ยอดรับของแต่ละคน</h2><div style="overflow-x:auto"><table>
+  <tr><th>ชื่อ</th><th>หารเท่า</th><th>+คืน</th><th>+สำรอง</th><th>−หารบางคน</th><th>รับสุทธิ</th></tr>
+  ${rows.map(({p,r,final})=>`<tr><td>${esc(p.name)}</td><td>${fmt(r.share)}</td><td>${fmt(r.refund)}</td><td>${fmt(r.paid)}</td><td>${fmt(r.owe)}</td><td><b class="${final>=0?'pos':'neg'}">${fmt(final)}</b></td></tr>`).join('')}</table></div>
+  <div class="mut" style="margin-top:6px">"รับสุทธิ" ปัดลงเป็นบาทเต็ม เศษรวม ${fmt(c.leftover)} บาท ให้คนที่เลือกด้านล่าง</div></div>
+  <div class="card"><h2>⚙️ ตั้งค่า</h2>
+  <div class="mut">ใครถือเงินก้อนนี้ (คนโอน/จ่ายให้ทุกคน)</div>
+  <select onchange="S.holder=this.value;save();render()"><option value="">— ไม่ระบุ —</option>${S.people.map(p=>`<option value="${p.id}" ${hold===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+  <div class="mut" style="margin-top:8px">เศษสตางค์/บาทที่เหลือ ให้ใคร</div>
+  <select onchange="S.remain=this.value;save();render()">${S.people.map(p=>`<option value="${p.id}" ${rem===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+  <div class="card"><h2>📋 ข้อความสรุป (ส่งเข้า LINE)</h2><pre id="txt">${esc(txt)}</pre><div class="row" style="margin-top:8px"><button class="btn" onclick="copyT()">คัดลอก</button></div></div>`;
+}
+function buildText(c,rows,hold){
+  let t=`สรุปหารเงินค่าวิทยากร${S.camp?' – '+S.camp:''}\nรายรับรวม ${fmt(c.income)} บาท\n`;
+  const pe=S.exp.filter(e=>e.kind==='pool');
+  if(pe.length){t+=`\nหักกองกลางก่อน:\n`+pe.map(e=>`• ${e.title||'รายจ่าย'} ${fmt(e.amount)}${e.payer?' (คืน '+nm(e.payer)+')':''}`).join('\n')+`\n`}
+  t+=`เหลือหาร ${S.people.length} คน = ${fmt(c.remain)} → คนละ ${fmt(c.share)}\n`;
+  const se=S.exp.filter(e=>e.kind==='side');
+  if(se.length){t+=`\nรายการหารเฉพาะบางคน:\n`+se.map(e=>`• ${e.title||'รายจ่าย'} ${fmt(e.amount)} (${nm(e.payer)} สำรอง; หาร ${(e.who||[]).map(nm).join(', ')})`).join('\n')+`\n`}
+  t+=`\nยอดที่แต่ละคนได้รับ:\n`+rows.map(({p,final})=>`• ${p.name}: ${fmt(final)} บาท${p.id===hold?' (ผู้ถือเงิน)':''}`).join('\n');
+  if(c.leftover)t+=`\n(ปัดเศษ ${fmt(c.leftover)} บาท รวมอยู่ในยอดของ ${nm(S.remain||hold||S.people[0].id)})`;
+  return t}
+function copyT(){const t=document.getElementById('txt').innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('คัดลอกแล้ว')).catch(()=>{const r=document.createRange();r.selectNode(document.getElementById('txt'));getSelection().removeAllRanges();getSelection().addRange(r);alert('เลือกข้อความแล้ว กดคัดลอกเอง')})}
+if(typeof document!=='undefined'&&document.getElementById('m'))render();
+</script></body></html>
