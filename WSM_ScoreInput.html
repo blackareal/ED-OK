@@ -209,7 +209,7 @@
 <!-- TAB: บันทึกผลการแข่งขัน -->
 <div class="tab active" id="tab-award">
   <p class="section-title">🎖️ บันทึกผลการแข่งขัน</p>
-  <div class="notice">💡 เลือกกิจกรรม → (ฐานหมุน: เลือกรอบ จะเห็นเฉพาะ 2 ทีมที่แข่งฐานนั้น) → แต่ละทีมเลือกสินทรัพย์ + กรอกมูลค่า (บาท) → ยืนยันบันทึก</div>
+  <div class="notice">💡 เลือกกิจกรรม → ฐานหมุน: เลือกรอบ → กดทีมที่ชนะ (ชนะ ฿100,000 เลือกสินทรัพย์ก่อน · แพ้ ฿80,000 เลือกจาก 2 อย่างที่เหลือ) → ยืนยันบันทึก · กิจกรรมอื่น: เลือกสินทรัพย์ + กรอกมูลค่าเอง</div>
 
   <div class="card" style="margin-bottom:16px;">
     <label>🎮 กิจกรรมที่บันทึกผล</label>
@@ -355,10 +355,10 @@ const ROUNDS = [
 
 // ── กิจกรรมที่ให้รางวัล · st = เลขฐาน (ฐานหมุน: บันทึกทีละคู่ตามรอบ) ──
 const GAMES = [
-  { id: 'st1',    name: 'ฐาน 1 จิ๊กซอบอส',      time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 1 },
-  { id: 'st2',    name: 'ฐาน 2 NUMBER SURVIVAL', time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 2 },
-  { id: 'st3',    name: 'ฐาน 3',                 time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 3 },
-  { id: 'st4',    name: 'ฐาน 4 เรียงแก้ว',        time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 4 },
+  { id: 'st1',    name: 'ฐาน 1 Strategy Blokus', time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 1 },
+  { id: 'st2',    name: 'ฐาน 2 Number Survival', time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 2 },
+  { id: 'st3',    name: 'ฐาน 3 Binary Code',      time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 3 },
+  { id: 'st4',    name: 'ฐาน 4 Math Tower',      time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 4 },
   { id: 'box',    name: 'Box ปริศนา',             time: '24 ธ.ค. 10:30–10:50' },
   { id: 'rocket', name: 'STEM จรวดแอลกอฮอล์',     time: '24 ธ.ค. 14:15–15:15' },
   { id: 'sport',  name: 'กีฬาสี / แจกโจทย์',       time: '24 ธ.ค. 15:15–16:15' },
@@ -510,6 +510,9 @@ function currentGame() {
 
 // ฐานหมุน: เลือกรอบ → เห็นเฉพาะ 2 ทีมที่แข่งฐานนั้นในรอบนั้น · กิจกรรมอื่น: ทุกทีม
 let awardRound = 0;
+// ฐานหมุน (แข่งกัน 2 ทีม): ทีมชนะ ฿100,000 / ทีมแพ้ ฿80,000 · ทีมชนะเลือกสินทรัพย์ก่อน ทีมแพ้เลือกจาก 2 อย่างที่เหลือ
+const WIN_VALUE = 100000, LOSE_VALUE = 80000;
+let pairWinner = null, manualPair = false;
 function matchOf(game, round) {
   const r = ROUNDS.find(x => x.n === round);
   return r && game && game.st ? r.pairs[game.st] : null;
@@ -522,7 +525,7 @@ function visibleTeams(game) {
   return TEAMS;
 }
 function setAwardRound(n) {
-  awardRound = n;
+  awardRound = n; pairWinner = null; manualPair = false;
   Object.keys(awardSelection).forEach(k => delete awardSelection[k]);
   renderAwardGrid();
 }
@@ -530,6 +533,7 @@ function setAwardRound(n) {
 function onGameChange() {
   // เริ่มกิจกรรมใหม่ทุกครั้งที่เปลี่ยนกิจกรรม (ล้างการเลือกสินทรัพย์/มูลค่าเดิม)
   Object.keys(awardSelection).forEach(k => delete awardSelection[k]);
+  pairWinner = null; manualPair = false;
   const g = currentGame();
   // เลือกรอบให้อัตโนมัติตามรอบปัจจุบันที่ตั้งไว้ (ถ้ามี)
   awardRound = g && g.st ? (state.settings.currentRound >= 1 && state.settings.currentRound <= 4 ? state.settings.currentRound : 1) : 0;
@@ -552,6 +556,8 @@ function renderAwardGrid() {
       (teams.length ? `<div class="notice" style="margin-bottom:12px;">⚔️ ${game.name} · รอบ ${awardRound}: ${teams.map(t => t.name).join('  VS  ')}</div>` : '');
   }
 
+  if (game.st && !manualPair && teams.length === 2) { grid.innerHTML = head + renderPair(game, teams, doneOf); updateAwardStatus(); return; }
+
   grid.innerHTML = head + teams.map(t => {
     const sel = awardSelection[t.id] || {};
     const assetBtns = ALL_TYPES.map(type => `
@@ -572,6 +578,51 @@ function renderAwardGrid() {
   }).join('') + (!teams.length ? '<div class="rc-status">เลือกรอบเพื่อดูคู่ที่แข่งขัน</div>' : '');
 
   updateAwardStatus();
+}
+
+
+// ── โหมดคู่แข่ง: เลือกผู้ชนะ → มูลค่าตั้งให้อัตโนมัติ → ผู้ชนะเลือกก่อน ผู้แพ้เลือกจาก 2 อย่างที่เหลือ ──
+function renderPair(game, teams, doneOf) {
+  const w = pairWinner && teams.find(t => t.id === pairWinner), l = w && teams.find(t => t.id !== w.id);
+  const winBtns = teams.map(t => `<button class="sm-opt-btn ${pairWinner === t.id ? 'selected' : ''}" style="border-color:${t.hex};${pairWinner === t.id ? 'background:' + t.hex + ';color:#0f172a;' : 'color:' + t.hex + ';'}font-weight:800;padding:12px 18px;" onclick="setPairWinner('${t.id}')">🏆 ${t.id} ชนะ</button>`).join('');
+  let body = '';
+  if (!w) body = '<div class="rc-status" style="margin:12px 0 0;">👆 เลือกทีมที่ชนะก่อน</div>';
+  else {
+    const wa = awardSelection[w.id]?.asset, la = awardSelection[l.id]?.asset;
+    const btn = (team, type, disabled) => `<button class="sm-opt-btn ${awardSelection[team.id]?.asset === type ? 'selected' : ''}" ${disabled ? 'disabled style="opacity:.3;cursor:not-allowed"' : ''} onclick="pairAsset('${team.id}','${type}')">${assetLabel(type)}</button>`;
+    body = `
+      <div class="sm-team-row" style="flex-direction:column;align-items:stretch;gap:8px;margin-top:12px;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span class="sm-team-name" style="color:${w.hex}">${w.name}</span>
+          <span style="font-weight:800;color:#facc15;">ชนะ · ฿${WIN_VALUE.toLocaleString('th-TH')}</span>${doneOf(w) ? '<span class="rc-status" style="color:#22c55e;margin:0;">✅ บันทึกฐานนี้แล้ว</span>' : ''}</div>
+        <div class="sm-opts">${ALL_TYPES.map(t => btn(w, t, false)).join('')}</div>
+        <div class="rc-status" style="margin:0;">เลือกก่อน</div>
+      </div>
+      <div class="sm-team-row" style="flex-direction:column;align-items:stretch;gap:8px;margin-top:10px;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span class="sm-team-name" style="color:${l.hex}">${l.name}</span>
+          <span style="font-weight:800;color:#94a3b8;">แพ้ · ฿${LOSE_VALUE.toLocaleString('th-TH')}</span>${doneOf(l) ? '<span class="rc-status" style="color:#22c55e;margin:0;">✅ บันทึกฐานนี้แล้ว</span>' : ''}</div>
+        <div class="sm-opts">${ALL_TYPES.map(t => btn(l, t, t === wa)).join('')}</div>
+        <div class="rc-status" style="margin:0;">${wa ? 'เลือกได้เฉพาะ 2 อย่างที่ผู้ชนะไม่ได้เลือก' : 'รอผู้ชนะเลือกสินทรัพย์ก่อน'}</div>
+      </div>`;
+  }
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;">${winBtns}</div>${body}
+    <div style="margin-top:12px;"><button class="sm-opt-btn" onclick="manualPair=true;pairWinner=null;Object.keys(awardSelection).forEach(k=>delete awardSelection[k]);renderAwardGrid()">✏️ กำหนดมูลค่าเอง (เช่น เสมอ)</button></div>`;
+}
+function setPairWinner(id) {
+  const teams = visibleTeams(currentGame()), other = teams.find(t => t.id !== id);
+  pairWinner = id;
+  Object.keys(awardSelection).forEach(k => delete awardSelection[k]);
+  awardSelection[id] = { value: WIN_VALUE }; awardSelection[other.id] = { value: LOSE_VALUE };
+  renderAwardGrid();
+}
+function pairAsset(teamId, asset) {
+  const price = priceForType(asset);
+  if (!price) { alert('รอราคา ' + assetLabel(asset) + ' โหลดก่อนนะครับ'); return; }
+  awardSelection[teamId] = { ...(awardSelection[teamId] || {}), asset };
+  if (teamId === pairWinner) {   // ผู้ชนะเปลี่ยนสินทรัพย์ → ถ้าผู้แพ้เลือกซ้ำไว้ให้เลือกใหม่
+    const other = visibleTeams(currentGame()).find(t => t.id !== teamId);
+    if (awardSelection[other.id]?.asset === asset) delete awardSelection[other.id].asset;
+  }
+  renderAwardGrid();
 }
 
 function selectAwardAsset(teamId, asset) {
@@ -950,7 +1001,7 @@ function renderRoundControl() {
   const ctrl = document.getElementById('round-ctrl'); if (!ctrl) return;
   const lbl = ['ยังไม่เริ่ม', ...ROUNDS.map(r => 'รอบ ' + r.n + ' · ' + r.time), 'จบฐานแล้ว'];
   ctrl.innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<button class="sm-opt-btn ${cur === n ? 'selected' : ''}" onclick="setRound(${n})">${lbl[n]}</button>`).join('');
-  const nm = ['', 'จิ๊กซอบอส', 'NUMBER SURVIVAL', '', 'เรียงแก้ว'];
+  const nm = ['', 'Strategy Blokus', 'Number Survival', 'Binary Code', 'Math Tower'];
   const chip = id => { const t = teamById(id); return `<span style="color:${t.hex};font-weight:700">${id}</span>`; };
   const rv = n => !!(state.settings['reveal' + n] || cur >= n);
   document.getElementById('round-table').innerHTML = `<table class="gw-table"><tr><th>รอบ</th>${[1,2,3,4].map(st => `<th>ฐาน ${st}<br>${nm[st]}</th>`).join('')}<th>นักเรียนเห็น?</th></tr>` +
