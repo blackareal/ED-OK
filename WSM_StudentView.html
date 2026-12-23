@@ -71,7 +71,7 @@
 
 <main>
   <div id="pick" style="display:none">
-    <div class="card"><h2>เลือกสีของทีมคุณ</h2><div class="mut" style="margin-bottom:12px">ดูสีจากป้ายชื่อที่ติดอยู่ หรือสแกน QR ของสีทีมตัวเอง</div><div class="picker" id="picker"></div></div>
+    <div class="card"><h2>เลือกสีของทีมคุณ</h2><div class="mut" style="margin-bottom:12px">ดูสีจากป้ายชื่อที่ติดอยู่ แล้วกดเลือกสีของตัวเอง (เครื่องจะจำไว้ ไม่ต้องเลือกซ้ำ)</div><div class="picker" id="picker"></div></div>
   </div>
 
   <div id="app" style="display:none">
@@ -152,8 +152,9 @@ function init() {
 }
 function showPicker() {
   document.getElementById('pick').style.display = '';
-  document.getElementById('picker').innerHTML = TEAMS.map(t => `<button style="--c:${t.hex}" onclick="setTeam('${t.id}')">${t.emoji}<br>${t.id}</button>`).join('');
+  document.getElementById('picker').innerHTML = TEAMS.map(t => `<button style="--c:${t.hex}" onclick="pickTeam('${t.id}')">${t.emoji}<br>${t.id}</button>`).join('');
 }
+function pickTeam(id) { if (confirm('ยืนยันว่าเป็นทีมสี' + id + ' ?\n(เลือกตามสีป้ายชื่อของตัวเอง)')) setTeam(id); }
 function setTeam(id) {
   me = T(id); try { localStorage.setItem('wsm_team', id); } catch (e) {}
   document.getElementById('pick').style.display = 'none';

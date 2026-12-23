@@ -389,6 +389,7 @@ table.gw-mx th { color: #c3e8cf; font-weight: 600; } table.gw-mx td.tn { text-al
     <div class="camp-sub">โรงเรียนวังสามหมอวิทยาคาร · สวนพฤกษศาสตร์ภูผาฝอยลม อ.หนองแสง จ.อุดรธานี · 24–25 ธันวาคม 2569 · 🎅 Merry Christmas</div>
   </div>
   <div class="header-right">
+    <button class="header-fullscreen-btn" id="qrBtn" onclick="qrOpen()" aria-label="QR ให้นักเรียนสแกน" title="โชว์ QR ให้นักเรียนสแกนเลือกสีทีม" style="font-size:1rem;">📱</button>
     <button class="header-fullscreen-btn" id="fullscreenBtn" onclick="toggleFullscreen()" aria-label="เต็มหน้าจอ" title="เต็มหน้าจอ">⛶</button>
     <div class="clock-wrap">
       <div class="clock" id="clock">--:--:--</div>
@@ -481,6 +482,12 @@ table.gw-mx th { color: #c3e8cf; font-weight: 600; } table.gw-mx td.tn { text-al
       </div>
     </div>
   </div>
+</div>
+
+<div class="gw-qr-modal" id="gw-qr-modal" onclick="qrClose()">
+  <div class="cap">📱 สแกน แล้วเลือกสีทีมของตัวเอง (กดที่ไหนก็ได้เพื่อปิด)</div>
+  <div class="big" id="gw-qr-big"></div>
+  <div class="url" id="gw-qr-url"></div>
 </div>
 
 <footer id="page-ticker" class="show">
@@ -1031,6 +1038,12 @@ function switchTab(name) {
 async function init() {
   await refresh();
 }
+// ── QR กลาง: นักเรียนสแกนแล้วเลือกสีทีมเอง ──
+const STUDENT_URL_FALLBACK = 'https://blackareal.github.io/ED-OK/WSM_StudentView.html';
+function studentUrl() { return /^https?:/.test(location.protocol) ? new URL('WSM_StudentView.html', location.href).href : STUDENT_URL_FALLBACK; }
+function qrOpen() { const qr = qrcode(0, 'M'); qr.addData(studentUrl()); qr.make(); document.getElementById('gw-qr-big').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); document.getElementById('gw-qr-url').textContent = studentUrl(); document.getElementById('gw-qr-modal').classList.add('show'); }
+function qrClose() { document.getElementById('gw-qr-modal').classList.remove('show'); }
+
 // ❄️ หิมะตก (ธีมคริสต์มาส)
 (function () {
   const el = document.getElementById('snow'); if (!el) return;
