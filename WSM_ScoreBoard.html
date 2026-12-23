@@ -376,6 +376,11 @@ table.gw-mx th { color: #c3e8cf; font-weight: 600; } table.gw-mx td.tn { text-al
   radial-gradient(circle at 56px 7px, #38bdf8 4.5px, transparent 5.5px) 0 0/64px 14px, #0a2518;
   animation: xl 1.6s ease-in-out infinite alternate; }
 @keyframes xl { from { filter: brightness(.7); } to { filter: brightness(1.35); } }
+#sleigh-lane { position: relative; height: 0; z-index: 60; pointer-events: none; }
+#sleigh { position: absolute; top: 2px; left: 0; white-space: nowrap; font-size: 2.1rem; line-height: 1; letter-spacing: 2px;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); animation: fly 26s linear infinite; animation-delay: 3s; transform: translateX(105vw); }
+#sleigh small { font-size: 1rem; vertical-align: super; opacity: .9; }
+@keyframes fly { 0% { transform: translateX(105vw) translateY(0); } 25% { transform: translateX(70vw) translateY(-4px); } 50% { transform: translateX(35vw) translateY(3px); } 75% { transform: translateX(0vw) translateY(-3px); } 100% { transform: translateX(-35vw) translateY(0); } }
 #snow { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
 #snow i { position: absolute; top: -6vh; color: #fff; opacity: .75; font-style: normal; animation: fall linear infinite; text-shadow: 0 0 4px rgba(255,255,255,.6); }
 @keyframes fall { to { transform: translate3d(var(--dx), 108vh, 0) rotate(360deg); } }
@@ -385,7 +390,7 @@ table.gw-mx th { color: #c3e8cf; font-weight: 600; } table.gw-mx td.tn { text-al
 
 <header id="page-header">
   <div>
-    <div class="camp-name">🎄 ค่ายวิทยาศาสตร์สิ่งแวดล้อมและดูดาว</div>
+    <div class="camp-name">🎅🎄 ค่ายวิทยาศาสตร์สิ่งแวดล้อมและดูดาว</div>
     <div class="camp-sub">โรงเรียนวังสามหมอวิทยาคาร · สวนพฤกษศาสตร์ภูผาฝอยลม อ.หนองแสง จ.อุดรธานี · 24–25 ธันวาคม 2569 · 🎅 Merry Christmas</div>
   </div>
   <div class="header-right">
@@ -398,6 +403,7 @@ table.gw-mx th { color: #c3e8cf; font-weight: 600; } table.gw-mx td.tn { text-al
   </div>
 </header>
 <div id="xmas-lights"></div>
+<div id="sleigh-lane"><div id="sleigh">🦌🦌🦌🛷🎅 <small>✨</small></div></div>
 <div id="snow"></div>
 
 <div class="tab-nav">
