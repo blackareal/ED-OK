@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบคะแนน · ค่ายวังสามหมอ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Sarabun', 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #1e3a5f, #0f172a);
+    padding: 16px 24px;
+    border-bottom: 1px solid #334155;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  header h1 { font-size: 1.3rem; color: #93c5fd; font-weight: 700; }
+
+  .btc-color { color: #f97316; }
+  .gold-color { color: #eab308; }
+  .land-color { color: #22c55e; }
+
+  nav { display: flex; background: #1e293b; border-bottom: 1px solid #334155; overflow-x: auto; }
+  nav button {
+    padding: 14px 20px; background: none; border: none; color: #94a3b8;
+    cursor: pointer; font-size: 0.9rem; white-space: nowrap; border-bottom: 3px solid transparent;
+    transition: all .2s;
+  }
+  nav button.active { color: #93c5fd; border-bottom-color: #3b82f6; font-weight: 600; }
+  nav button:hover:not(.active) { color: #e2e8f0; background: #0f172a; }
+
+  .tab { display: none; padding: 24px; max-width: 900px; margin: 0 auto; }
+  .tab.active { display: block; }
+
+  .section-title { font-size: 1.1rem; font-weight: 700; color: #93c5fd; margin-bottom: 16px; }
+
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+
+  label { display: block; font-size: 0.85rem; color: #94a3b8; margin-bottom: 6px; margin-top: 12px; }
+  label:first-child { margin-top: 0; }
+  input, select {
+    width: 100%; padding: 10px 14px; background: #0f172a; border: 1px solid #334155;
+    border-radius: 8px; color: #e2e8f0; font-size: 0.95rem; outline: none;
+  }
+  input:focus, select:focus { border-color: #3b82f6; }
+
+  .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all .2s; }
+  .btn-primary { background: #3b82f6; color: white; }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-success { background: #16a34a; color: white; }
+  .btn-success:hover { background: #15803d; }
+  .btn-danger { background: #dc2626; color: white; font-size: 0.75rem; padding: 6px 12px; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .reward-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  .reward-option {
+    border: 2px solid #334155; border-radius: 12px; padding: 16px; text-align: center;
+    cursor: pointer; transition: all .2s; background: #0f172a;
+  }
+  .reward-option:hover { border-color: #475569; background: #1e293b; }
+  .reward-option.selected { border-color: #3b82f6; background: #1e3a5f; }
+  .reward-option .icon { font-size: 2rem; margin-bottom: 8px; }
+  .reward-option .name { font-weight: 700; margin-bottom: 4px; }
+  .reward-option .current-price { font-size: 0.8rem; color: #94a3b8; }
+  .reward-option .current-price span { font-weight: 700; }
+
+  .wallet-grid { display: flex; flex-direction: column; gap: 16px; }
+  .wallet-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; overflow: hidden; }
+  .wallet-header { background: #0f172a; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .wallet-name { font-weight: 700; font-size: 1rem; }
+  .wallet-total { font-size: 0.9rem; }
+  .wallet-items { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .wallet-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #0f172a; border-radius: 8px; gap: 8px; }
+  .wallet-item-left { display: flex; align-items: center; gap: 10px; }
+  .wallet-item-icon { font-size: 1.3rem; }
+  .wallet-item-name { font-weight: 600; font-size: 0.9rem; }
+  .wallet-item-detail { font-size: 0.75rem; color: #64748b; }
+  .wallet-item-right { text-align: right; }
+  .wallet-item-current { font-weight: 700; font-size: 0.95rem; }
+  .wallet-item-change { font-size: 0.75rem; }
+  .positive { color: #22c55e; }
+  .negative { color: #ef4444; }
+  .neutral { color: #94a3b8; }
+  .wallet-empty { color: #64748b; font-size: 0.85rem; padding: 8px 0; }
+
+
+  .history-list { display: flex; flex-direction: column; gap: 6px; }
+  .history-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #0f172a; border-radius: 8px; font-size: 0.85rem; }
+  .history-time { color: #64748b; min-width: 70px; }
+  .history-text { flex: 1; }
+  .btn-del-history { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 1rem; padding: 0 4px; }
+
+  .row { display: flex; gap: 12px; }
+  .row > * { flex: 1; }
+
+  .notice { background: #1e3a5f; border: 1px solid #3b82f6; border-radius: 8px; padding: 10px 14px; font-size: 0.85rem; color: #93c5fd; margin-bottom: 16px; }
+
+  @media (max-width: 600px) {
+    .reward-options { grid-template-columns: 1fr; }
+    .row { flex-direction: column; }
+    header { flex-direction: column; align-items: flex-start; }
+  }
+
+  .confirm-box { background: #0f172a; border: 1px solid #3b82f6; border-radius: 10px; padding: 16px; margin-top: 16px; display: none; }
+  .confirm-box.show { display: block; }
+  .confirm-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.9rem; }
+  .confirm-row .key { color: #94a3b8; }
+  .confirm-row .val { font-weight: 700; }
+
+  .sched-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .sched-table th, .sched-table td {
+    border: 1px solid #334155; padding: 8px 6px; text-align: center;
+  }
+  .sched-table th { background: #0f172a; color: #94a3b8; font-size: 0.72rem; }
+  .sched-table td.rnd-lbl { background: #0f172a; color: #93c5fd; font-weight: 700; }
+
+  /* ── ควบคุมรอบกิจกรรม + ภารกิจเซลฟี่ (แจ้ง/เปิดให้นักเรียนเห็น) — ย้ายไปอยู่ในแท็บ "ตั้งค่า" แล้ว ── */
+  .rc-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rc-btn {
+    padding: 7px 14px; border-radius: 100px; border: 1px solid #334155; background: #0f172a;
+    color: #94a3b8; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all .15s;
+  }
+  .rc-btn:hover { border-color: #475569; color: #e2e8f0; }
+  .rc-btn.active { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .rc-btn.active.end { background: #7c3aed; border-color: #7c3aed; }
+  .rc-btn.active.locked { background: #dc2626; border-color: #dc2626; }
+  .rc-status { font-size: 0.78rem; color: #64748b; margin-top: 10px; }
+
+  /* ── คะแนนเริ่มต้น (Start Mission) — แจก ฿100,000 ให้ทุกทีม ทีมละเลือกสินทรัพย์เอง ── */
+  .start-mission-grid { display: flex; flex-direction: column; gap: 8px; }
+  .sm-team-row {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px;
+  }
+  .sm-team-name { font-weight: 700; min-width: 110px; flex-shrink: 0; font-size: 0.9rem; }
+  .sm-opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sm-opt-btn {
+    padding: 6px 12px; border-radius: 100px; border: 1px solid #334155; background: #1e293b;
+    color: #94a3b8; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: all .15s;
+  }
+  .sm-opt-btn:hover { border-color: #475569; color: #e2e8f0; }
+  .sm-opt-btn.selected { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .sm-given-badge { font-size: 0.72rem; color: #22c55e; font-weight: 700; margin-left: auto; }
+
+  /* ── GENwit (แท็บควบคุมเกมไขรหัส 8 ข้อ) ── */
+  .gw-qgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .gw-qb { padding: 10px 4px; border-radius: 10px; border: 2px solid #334155; background: #0f172a; color: #e2e8f0; font-weight: 700; font-size: 0.78rem; line-height: 1.3; cursor: pointer; }
+  .gw-qb b { display: block; font-size: 1.2rem; color: #93c5fd; }
+  .gw-qb.sel { border-color: #3b82f6; background: #1e3a5f; }
+  .gw-qb.done { opacity: .55; }
+  .gw-ctrl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .gw-now { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .gw-time { font-size: 2rem; font-weight: 900; color: #93c5fd; font-variant-numeric: tabular-nums; }
+  .gw-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .gw-table th, .gw-table td { padding: 7px 6px; border-bottom: 1px solid #334155; text-align: center; }
+  .gw-table th { color: #94a3b8; font-weight: 600; font-size: 0.72rem; }
+  .gw-table td.tn { text-align: left; font-weight: 800; }
+  .gw-dot { display: inline-block; min-width: 44px; padding: 2px 8px; margin: 1px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .gw-dot.bad { background: rgba(239,68,68,.25); color: #fecaca; }
+  .gw-dot.ok { background: rgba(34,197,94,.28); color: #bbf7d0; }
+  .gw-fee-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .gw-fee-row .tn { font-weight: 800; min-width: 80px; }
+  .gw-fee-btn { padding: 8px 14px; border-radius: 100px; border: 1px solid #475569; background: #1e293b; color: #e2e8f0; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .gw-fee-btn:hover { border-color: #f59e0b; color: #fbbf24; }
+  .gw-fee-count { font-size: 0.78rem; color: #94a3b8; margin-left: auto; text-align: right; }
+  @media (max-width: 600px) { .gw-qgrid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🔭🌿 ระบบคะแนน ค่ายวังสามหมอ</h1>
+    <div style="font-size:0.7rem; color:#64748b; margin-top:2px;">ค่ายวิทยาศาสตร์สิ่งแวดล้อมและดูดาว · โรงเรียนวังสามหมอวิทยาคาร · 24–25 ธ.ค. 2569</div>
+  </div>
+</header>
+
+<nav>
+  <button onclick="showTab('setup')">⚙️ ตั้งค่า</button>
+  <button class="active" onclick="showTab('award')">🎖️ บันทึกรางวัล</button>
+  <button onclick="showTab('bonus')">⭐ คะแนนพิเศษ</button>
+  <button onclick="showTab('wallets')">👜 กระเป๋าเงิน</button>
+  <button onclick="showTab('history')">📋 ประวัติ</button>
+  <button onclick="showTab('genwit')">🧩 GENwit</button>
+</nav>
+
+<!-- TAB: ตั้งค่า -->
+<div class="tab" id="tab-setup">
+  <p class="section-title">⚙️ ตั้งค่า</p>
+  <div class="card">
+    <p style="font-weight:600; margin-bottom:6px;">🔄 รอบหมุนฐานปัจจุบัน</p>
+    <div class="notice" style="margin-bottom:12px;">นักเรียนจะยังไม่เห็นฐาน/คู่แข่งของรอบใดเลยจนกว่าสตาฟเปิด — กดเลือกรอบที่กำลังเล่น (เปิดรอบนั้นให้เห็นอัตโนมัติ) หรือกด "ซ่อนอยู่" ที่ท้ายแถวเพื่อเปิดรอบถัดไปล่วงหน้า</div>
+    <div id="round-ctrl" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;"></div>
+    <div id="round-table" style="overflow-x:auto;"></div>
+  </div>
+  <div class="card">
+    <p style="font-weight:600; margin-bottom:6px;">🎁 คะแนนเริ่มต้น (Start Mission)</p>
+    <div class="notice" style="margin-bottom:12px;">แจกรางวัลเริ่มต้น ฿100,000 ให้ทุกทีมพร้อมกัน — แต่ละทีมเลือกได้เองว่าจะรับเป็นที่ดิน/ทองคำ/Bitcoin เพื่อให้นักเรียนเข้าใจระบบรางวัลตั้งแต่ต้น</div>
+    <div id="start-mission-grid" class="start-mission-grid"></div>
+    <div style="margin-top:14px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <button class="btn btn-success" id="btn-start-mission" onclick="confirmStartMission()" disabled>🎁 แจกคะแนนเริ่มต้นให้ทุกทีม</button>
+      <span class="rc-status" id="start-mission-status" style="margin-left:0;">เลือกรางวัลให้ครบทุกทีมก่อน (0/8)</span>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: บันทึกผลการแข่งขัน -->
+<div class="tab active" id="tab-award">
+  <p class="section-title">🎖️ บันทึกผลการแข่งขัน</p>
+  <div class="notice">💡 เลือกกิจกรรม → (ฐานหมุน: เลือกรอบ จะเห็นเฉพาะ 2 ทีมที่แข่งฐานนั้น) → แต่ละทีมเลือกสินทรัพย์ + กรอกมูลค่า (บาท) → ยืนยันบันทึก</div>
+
+  <div class="card" style="margin-bottom:16px;">
+    <label>🎮 กิจกรรมที่บันทึกผล</label>
+    <select id="select-game" onchange="onGameChange()">
+      <option value="">-- กรุณาเลือกกิจกรรม --</option>
+    </select>
+  </div>
+
+  <div class="card" id="award-grid-card" style="display:none;">
+    <div id="award-grid" class="start-mission-grid"></div>
+    <div style="margin-top:14px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <button class="btn btn-success" id="btn-award" onclick="confirmAward()" disabled>✅ บันทึกผลกิจกรรมนี้</button>
+      <span class="rc-status" id="award-status" style="margin-left:0;"></span>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: คะแนนพิเศษ -->
+<div class="tab" id="tab-bonus">
+  <p class="section-title">⭐ ให้คะแนนพิเศษ</p>
+  <div class="notice">💡 บวกคะแนนพิเศษให้ทีมใดทีมหนึ่ง เช่น รางวัลจากกิจกรรมพิเศษหรือคะแนนโบนัส</div>
+  <div class="card">
+    <label>เลือกทีมที่ได้รับคะแนนพิเศษ</label>
+    <select id="bonus-select-team">
+      <option value="">-- กรุณาเลือกทีม --</option>
+    </select>
+    <label style="margin-top:16px;">ประเภทสินทรัพย์</label>
+    <div class="reward-options" id="bonus-options">
+      <div class="reward-option" onclick="selectBonusType('land')" id="b-opt-land">
+        <div class="icon">🏗️</div>
+        <div class="name land-color">ที่ดิน</div>
+        <div class="current-price">ราคา <span id="b-land-price">-</span>/แปลง</div>
+      </div>
+      <div class="reward-option" onclick="selectBonusType('gold')" id="b-opt-gold">
+        <div class="icon">🥇</div>
+        <div class="name gold-color">ทองคำ</div>
+        <div class="current-price">ราคา <span id="b-gold-price">-</span>/บาท</div>
+      </div>
+      <div class="reward-option" onclick="selectBonusType('btc')" id="b-opt-btc">
+        <div class="icon">₿</div>
+        <div class="name btc-color">Bitcoin</div>
+        <div class="current-price">ราคา <span id="b-btc-price">-</span>/BTC</div>
+      </div>
+    </div>
+    <label style="margin-top:16px;">มูลค่าคะแนนพิเศษ (บาท)</label>
+    <input type="number" id="bonus-value" placeholder="เช่น 5000" value="5000" />
+    <div style="margin-top:16px;">
+      <button class="btn btn-success" onclick="confirmBonus()">⭐ บันทึกคะแนนพิเศษ</button>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: กระเป๋าเงิน -->
+<div class="tab" id="tab-wallets">
+  <p class="section-title">👜 กระเป๋าเงินแต่ละทีม</p>
+  <div class="wallet-grid" id="wallet-grid"></div>
+</div>
+
+<!-- TAB: ประวัติ -->
+<div class="tab" id="tab-history">
+  <p class="section-title">📋 ประวัติการรับรางวัล</p>
+  <div class="history-list" id="history-list"></div>
+</div>
+
+<!-- TAB: GENwit -->
+<div class="tab" id="tab-genwit">
+  <p class="section-title">🧩 GENwit — เกมไขรหัสตัวเลข</p>
+  <div class="notice">💡 นักเรียนยังมองไม่เห็นอะไรเลยจนกว่าจะกด "เปิดให้นักเรียนเห็น" · ตั้งจำนวนข้อ/ชื่อข้อ/เฉลยด้านล่างก่อน (เฉลยเก็บฝั่งเซิร์ฟเวอร์ ไม่ส่งให้นักเรียน และหน้านี้ไม่แสดงเฉลยที่ตั้งไว้) · คะแนน GENwit แยกจากพอร์ตที่ดิน/ทอง/Bitcoin</div>
+
+  <div class="card">
+    <div class="gw-now">
+      <div><div id="gw-opentxt" style="font-weight:700;">กำลังโหลดสถานะ…</div><div style="font-size:0.8rem; color:#94a3b8;">นักเรียนเห็นแท็บ GENwit ในหน้าพอร์ตของทีมเมื่อเปิดเท่านั้น</div></div>
+      <button class="btn btn-success" id="gw-openbtn" onclick="gwToggleOpen()">👁 เปิดให้นักเรียนเห็น</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p style="font-weight:600; margin-bottom:10px;">⚙️ ตั้งค่าโจทย์</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+      <div style="flex:1; min-width:120px;"><label>จำนวนข้อ</label><input type="number" id="gw-cnt" min="0" max="30" placeholder="เช่น 6"></div>
+      <button class="btn btn-primary" onclick="gwSetCount()">บันทึกจำนวนข้อ</button>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-top:10px;">
+      <div style="flex:1; min-width:100px;"><label>เวลาต่อข้อ (วินาที)</label><input type="number" id="gw-dur" min="30" max="3600" placeholder="420"></div>
+      <div style="flex:1; min-width:100px;"><label>ตอบได้กี่ครั้ง/ข้อ</label><input type="number" id="gw-att" min="1" max="10" placeholder="3"></div>
+      <button class="btn btn-primary" onclick="gwSaveCfg()">บันทึก</button>
+    </div>
+    <div id="gw-qlist" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="card">
+    <p style="font-weight:600; margin-bottom:10px;">เลือกข้อ</p>
+    <div class="gw-qgrid" id="gw-qgrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="gw-now">
+      <div><div id="gw-nowq" style="font-weight:700;">ยังไม่เลือกข้อ</div><div id="gw-nowst" style="font-size:0.8rem; color:#94a3b8;"></div></div>
+      <div class="gw-time" id="gw-nowtm">--:--</div>
+    </div>
+    <div class="gw-ctrl">
+      <button class="btn btn-success" id="gw-start" onclick="gwStartQ()">▶ เริ่มจับเวลา</button>
+      <button class="btn btn-danger" style="font-size:0.9rem; padding:10px 20px;" onclick="gwCmd('stop')">⏹ ปิดรับคำตอบ</button>
+      <button class="btn btn-primary" onclick="gwCmd('reveal')">👁 โชว์เฉลยบนจอ</button>
+      <button class="btn" style="background:#334155; color:#e2e8f0;" onclick="gwCmd('hide')">ซ่อนเฉลย</button>
+      <button class="btn" style="background:#334155; color:#e2e8f0;" onclick="gwResetQ()">♻ ล้างคำตอบข้อนี้</button>
+    </div>
+    <div class="rc-status" id="gw-msg">&nbsp;</div>
+  </div>
+
+  <div class="card">
+    <p style="font-weight:600; margin-bottom:10px;">คำตอบที่ทีมส่งมา (ข้อที่เปิดอยู่ · เห็นเฉพาะครู)</p>
+    <table class="gw-table" id="gw-tbl"></table>
+  </div>
+
+  <div class="card">
+    <p style="font-weight:600; margin-bottom:10px;">คะแนนรวม GENwit</p>
+    <table class="gw-table" id="gw-total"></table>
+  </div>
+</div>
+
+<script>
+// ======================== STATE ========================
+// 8 ทีมสี (นักเรียนแต่ละคนมีป้ายชื่อสีของตัวเอง)
+const TEAMS = [
+  { id: 'น้ำเงิน', name: '🔵 BLUE TEAM',   hex: '#2563eb' },
+  { id: 'เหลือง',  name: '🟡 YELLOW TEAM', hex: '#eab308' },
+  { id: 'เขียว',   name: '🟢 GREEN TEAM',  hex: '#22c55e' },
+  { id: 'เทา',     name: '🩶 GREY TEAM',   hex: '#9ca3af' },
+  { id: 'แดง',     name: '🔴 RED TEAM',    hex: '#ef4444' },
+  { id: 'ชมพู',    name: '🩷 PINK TEAM',   hex: '#ec4899' },
+  { id: 'ฟ้า',     name: '🩵 SKY TEAM',    hex: '#38bdf8' },
+  { id: 'ส้ม',     name: '🟠 ORANGE TEAM', hex: '#f97316' },
+];
+
+// ── ตารางหมุนฐาน 4 ฐาน × 4 รอบ: ทุกสีได้เล่นครบทุกฐานฐานละครั้ง และเจอคู่แข่งไม่ซ้ำ (แก้ได้ตรงนี้ ต้องแก้ให้ตรงกันในทั้ง 3 ไฟล์) ──
+const ROUNDS = [
+  { n: 1, time: '11:00–11:30', pairs: { 1: ['น้ำเงิน','เหลือง'], 2: ['เขียว','เทา'],    3: ['แดง','ชมพู'],    4: ['ฟ้า','ส้ม'] } },
+  { n: 2, time: '11:30–12:00', pairs: { 1: ['แดง','ฟ้า'],       2: ['ชมพู','ส้ม'],     3: ['น้ำเงิน','เขียว'], 4: ['เหลือง','เทา'] } },
+  { n: 3, time: '13:15–13:45', pairs: { 1: ['เขียว','ส้ม'],     2: ['เหลือง','แดง'],   3: ['เทา','ฟ้า'],      4: ['น้ำเงิน','ชมพู'] } },
+  { n: 4, time: '13:45–14:15', pairs: { 1: ['เทา','ชมพู'],      2: ['น้ำเงิน','ฟ้า'],  3: ['เหลือง','ส้ม'],   4: ['เขียว','แดง'] } },
+];
+
+// ── กิจกรรมที่ให้รางวัล · st = เลขฐาน (ฐานหมุน: บันทึกทีละคู่ตามรอบ) ──
+const GAMES = [
+  { id: 'st1',    name: 'ฐาน 1 จิ๊กซอบอส',      time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 1 },
+  { id: 'st2',    name: 'ฐาน 2 NUMBER SURVIVAL', time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 2 },
+  { id: 'st3',    name: 'ฐาน 3',                 time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 3 },
+  { id: 'st4',    name: 'ฐาน 4 เรียงแก้ว',        time: '24 ธ.ค. · รอบ 1-4 (11:00–14:15)', st: 4 },
+  { id: 'box',    name: 'Box ปริศนา',             time: '24 ธ.ค. 10:30–10:50' },
+  { id: 'rocket', name: 'STEM จรวดแอลกอฮอล์',     time: '24 ธ.ค. 14:15–15:15' },
+  { id: 'sport',  name: 'กีฬาสี / แจกโจทย์',       time: '24 ธ.ค. 15:15–16:15' },
+  { id: 'quiz',   name: 'Speedy Quiz',           time: '25 ธ.ค. 08:50–09:20' },
+  { id: 'genwit', name: 'GENWIT',                time: '25 ธ.ค. 09:20–10:30' },
+  { id: 'park',   name: 'STEM รางจอดรถ',          time: '25 ธ.ค. 10:30–12:00' },
+];
+
+let state = {
+  settings: { landPrice: 100000 },
+  transactions: [],
+};
+let prices = { btc: null, gold: null };
+
+// ======================== GOOGLE SHEETS API ========================
+// วาง URL ที่ได้จาก Deploy Apps Script ตรงนี้
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyhCNnI93DUrX760AW9nvwQG0-mf2AetejJ3OTOTctjOXIe1eYX2MZT22x8YWSe28GlXw/exec';
+
+async function apiCall(action, params = {}) {
+  if (!SCRIPT_URL) return null;
+  try {
+    const url = new URL(SCRIPT_URL);
+    url.searchParams.set('action', action);
+    for (const [k, v] of Object.entries(params)) {
+      url.searchParams.set(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+    }
+    const res = await fetch(url.toString());
+    return await res.json();
+  } catch(e) {
+    console.warn('[Sheets] API error:', action, e);
+    return null;
+  }
+}
+
+// ======================== LOCALSTORAGE ========================
+function saveState() {
+  localStorage.setItem('mathCampScoreState', JSON.stringify(state));
+}
+function loadState() {
+  const s = localStorage.getItem('mathCampScoreState');
+  if (s) {
+    try {
+      const saved = JSON.parse(s);
+      state.settings = saved.settings ?? state.settings;
+      state.transactions = saved.transactions ?? [];
+    } catch(e) {}
+  }
+}
+
+// ======================== PRICE API ========================
+// 21 ก.ค. 2569: ตัดการแสดงราคา BTC/ทองคำ/ที่ดินที่แถบหัวข้อ (subtitle) ออกตามที่ครูขอ —
+// ยังคงดึงราคาจริง (prices.btc/prices.gold) ไว้ใช้คำนวณมูลค่ารางวัลในแท็บบันทึกรางวัล/
+// คะแนนพิเศษ/คะแนนเริ่มต้นตามปกติ แค่ไม่โชว์ตัวเลขราคาที่หัวหน้าจอแล้ว
+async function fetchPrices() {
+  try {
+    const res = await fetch(
+      'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,tether-gold&vs_currencies=thb',
+      { cache: 'no-store' }
+    );
+    const data = await res.json();
+
+    prices.btc = data.bitcoin.thb;
+    const xautThb = data['tether-gold'].thb;
+    prices.gold = xautThb * (15.244 / 31.1035);
+  } catch(e) {
+    console.warn('Price fetch error', e);
+  }
+  updatePriceDisplays();
+  refreshWallets();
+}
+
+function updatePriceDisplays() {
+  // ราคาสินทรัพย์ใช้แสดงในกริดจัดอันดับ (renderAwardGrid) ผ่าน assetLabel()/priceForType() โดยตรงแล้ว
+}
+
+// ======================== FORMATTING ========================
+function fmtCurrency(n) {
+  if (!n) return '-';
+  return '฿' + Math.round(n).toLocaleString('th-TH');
+}
+function fmtQty(type, qty) {
+  if (type === 'btc') return qty.toFixed(8) + ' BTC';
+  if (type === 'gold') return qty.toFixed(4) + ' บาท (ทอง)';
+  return qty.toFixed(0) + ' แปลง';
+}
+function assetLabel(type) {
+  if (type === 'btc') return '₿ Bitcoin';
+  if (type === 'gold') return '🥇 ทองคำ';
+  return '🏗️ ที่ดิน';
+}
+function assetIcon(type) {
+  if (type === 'btc') return '₿';
+  if (type === 'gold') return '🥇';
+  return '🏗️';
+}
+function assetColor(type) {
+  if (type === 'btc') return '#f97316';
+  if (type === 'gold') return '#eab308';
+  return '#22c55e';
+}
+function teamById(id) { return TEAMS.find(t => t.id === id); }
+
+function populateTeamSelects() {
+  ['bonus-select-team'].forEach(selId => {
+    const sel = document.getElementById(selId);
+    if (!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '<option value="">-- กรุณาเลือก --</option>';
+    TEAMS.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.name;
+      sel.appendChild(opt);
+    });
+    if (current) sel.value = current;
+  });
+}
+
+// ======================== AWARD (ให้รางวัลทีละกิจกรรม / ทีละคู่) ========================
+const ALL_TYPES = ['land', 'gold', 'btc'];
+
+function priceForType(type) {
+  if (type === 'land') return state.settings.landPrice;
+  if (type === 'gold') return prices.gold;
+  if (type === 'btc')  return prices.btc;
+  return null;
+}
+
+function calcTx(type, value) {
+  const price = priceForType(type);
+  if (!price) return null;
+  return { price, qty: value / price };
+}
+
+function populateGameSelect() {
+  const sel = document.getElementById('select-game');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">-- กรุณาเลือกกิจกรรม --</option>' +
+    GAMES.map(g => `<option value="${g.id}">${g.name} (${g.time})</option>`).join('');
+}
+
+// { [teamId]: { asset: 'land'|'gold'|'btc', value: number } } — ครูกำหนดมูลค่าเอง ไม่คิดจากอันดับ
+const awardSelection = {};
+
+function currentGame() {
+  const id = document.getElementById('select-game').value;
+  return GAMES.find(g => g.id === id) || null;
+}
+
+// ฐานหมุน: เลือกรอบ → เห็นเฉพาะ 2 ทีมที่แข่งฐานนั้นในรอบนั้น · กิจกรรมอื่น: ทุกทีม
+let awardRound = 0;
+function matchOf(game, round) {
+  const r = ROUNDS.find(x => x.n === round);
+  return r && game && game.st ? r.pairs[game.st] : null;
+}
+function visibleTeams(game) {
+  if (game && game.st) {
+    const m = matchOf(game, awardRound);
+    return m ? TEAMS.filter(t => m.includes(t.id)) : [];
+  }
+  return TEAMS;
+}
+function setAwardRound(n) {
+  awardRound = n;
+  Object.keys(awardSelection).forEach(k => delete awardSelection[k]);
+  renderAwardGrid();
+}
+
+function onGameChange() {
+  // เริ่มกิจกรรมใหม่ทุกครั้งที่เปลี่ยนกิจกรรม (ล้างการเลือกสินทรัพย์/มูลค่าเดิม)
+  Object.keys(awardSelection).forEach(k => delete awardSelection[k]);
+  const g = currentGame();
+  // เลือกรอบให้อัตโนมัติตามรอบปัจจุบันที่ตั้งไว้ (ถ้ามี)
+  awardRound = g && g.st ? (state.settings.currentRound >= 1 && state.settings.currentRound <= 4 ? state.settings.currentRound : 1) : 0;
+  renderAwardGrid();
+}
+
+function renderAwardGrid() {
+  const game = currentGame();
+  const card = document.getElementById('award-grid-card');
+  const grid = document.getElementById('award-grid');
+  if (!game) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+
+  const teams = visibleTeams(game);
+  const doneOf = t => state.transactions.some(tx => tx.studentId === t.id && tx.station === game.name);
+  let head = '';
+  if (game.st) {
+    head = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">` + ROUNDS.map(r =>
+      `<button class="sm-opt-btn ${awardRound === r.n ? 'selected' : ''}" onclick="setAwardRound(${r.n})">รอบ ${r.n} · ${r.time}</button>`).join('') + `</div>` +
+      (teams.length ? `<div class="notice" style="margin-bottom:12px;">⚔️ ${game.name} · รอบ ${awardRound}: ${teams.map(t => t.name).join('  VS  ')}</div>` : '');
+  }
+
+  grid.innerHTML = head + teams.map(t => {
+    const sel = awardSelection[t.id] || {};
+    const assetBtns = ALL_TYPES.map(type => `
+      <button class="sm-opt-btn ${sel.asset === type ? 'selected' : ''}" onclick="selectAwardAsset('${t.id}','${type}')">${assetLabel(type)}</button>
+    `).join('');
+    return `
+      <div class="sm-team-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="sm-team-name" style="color:${t.hex}">${t.name}</span>
+          ${doneOf(t) ? '<span class="rc-status" style="color:#22c55e;margin:0;">✅ บันทึกฐานนี้แล้ว</span>' : ''}
+          <div class="sm-opts">${assetBtns}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label style="margin:0; font-size:0.82rem; color:#94a3b8; white-space:nowrap;">มูลค่า (บาท)</label>
+          <input type="number" min="0" step="1000" placeholder="เช่น 100000" value="${sel.value ?? ''}" style="max-width:180px;" oninput="setAwardValue('${t.id}', this.value)">
+        </div>
+      </div>`;
+  }).join('') + (!teams.length ? '<div class="rc-status">เลือกรอบเพื่อดูคู่ที่แข่งขัน</div>' : '');
+
+  updateAwardStatus();
+}
+
+function selectAwardAsset(teamId, asset) {
+  const price = priceForType(asset);
+  if (!price) { alert('รอราคา ' + assetLabel(asset) + ' โหลดก่อนนะครับ'); return; }
+  awardSelection[teamId] = { ...(awardSelection[teamId] || {}), asset };
+  renderAwardGrid();
+}
+
+function setAwardValue(teamId, value) {
+  const num = parseFloat(value);
+  awardSelection[teamId] = { ...(awardSelection[teamId] || {}), value: isNaN(num) ? undefined : num };
+  updateAwardStatus();
+}
+
+function awardComplete() {
+  const teams = visibleTeams(currentGame());
+  return teams.length > 0 && teams.every(t => awardSelection[t.id]?.asset && awardSelection[t.id]?.value > 0);
+}
+function updateAwardStatus() {
+  const statusEl = document.getElementById('award-status');
+  const btn = document.getElementById('btn-award');
+  const n = visibleTeams(currentGame()).length;
+  const complete = awardComplete();
+  if (statusEl) statusEl.textContent = complete ? '✅ พร้อมบันทึก' : `กรุณาเลือกสินทรัพย์ + กรอกมูลค่าให้ครบทั้ง ${n} ทีมที่แสดง`;
+  if (btn) btn.disabled = !complete;
+}
+
+async function confirmAward() {
+  const game = currentGame();
+  if (!game || !awardComplete()) return;
+  const teams = visibleTeams(game);
+  const label = game.st ? `${game.name} รอบ ${awardRound}` : game.name;
+  if (!confirm(`ยืนยันบันทึกผล "${label}" ให้ ${teams.length} ทีม (${teams.map(t => t.id).join(', ')})?`)) return;
+
+  const btn = document.getElementById('btn-award');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ กำลังบันทึก...'; }
+
+  const now = new Date().toISOString();
+  let okCount = 0;
+  const failedTeams = [];
+
+  for (const t of teams) {
+    const sel = awardSelection[t.id];
+    const tx = calcTx(sel.asset, sel.value);
+    if (!tx) { failedTeams.push(t.name); continue; }
+    const record = {
+      id: Date.now() + '-' + t.id, studentId: t.id, type: sel.asset,
+      qty: tx.qty, priceAtAward: tx.price, valueAtAward: sel.value,
+      timestamp: now, station: game.name,
+    };
+    const res = await apiCall('addTransaction', { data: record });
+    if (res && res.success) { state.transactions.push(record); okCount++; }
+    else failedTeams.push(t.name);
+  }
+
+  saveState();
+  if (failedTeams.length) {
+    showToast(`⚠️ บันทึกสำเร็จ ${okCount} ทีม — พลาด: ${failedTeams.join(', ')} ลองกดบันทึกซ้ำได้`);
+  } else {
+    showToast(`✅ บันทึกผล "${label}" เรียบร้อย (${okCount} ทีม)`);
+  }
+
+  if (btn) btn.textContent = '✅ บันทึกผลกิจกรรมนี้';
+  refreshWallets();
+  renderHistory();
+  Object.keys(awardSelection).forEach(k => delete awardSelection[k]);
+  renderAwardGrid();
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#16a34a;color:white;padding:12px 20px;border-radius:10px;font-weight:600;z-index:9999;font-size:.9rem;box-shadow:0 4px 20px rgba(0,0,0,.5)';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ======================== CURRENT VALUE ========================
+function currentPrice(type) {
+  if (type === 'land') return state.settings.landPrice;
+  if (type === 'gold') return prices.gold;
+  if (type === 'btc') return prices.btc;
+  return null;
+}
+function currentValue(tx) {
+  const cp = currentPrice(tx.type);
+  if (!cp) return null;
+  return tx.qty * cp;
+}
+
+// ======================== WALLETS ========================
+function refreshWallets() {
+  const container = document.getElementById('wallet-grid');
+  if (!container) return;
+  container.innerHTML = TEAMS.map(team => {
+    const txs = state.transactions.filter(t => t.studentId === team.id);
+    const totalInvested = txs.reduce((s, t) => s + t.valueAtAward, 0);
+    const totalCurrent = txs.reduce((s, t) => {
+      const cv = currentValue(t);
+      return cv !== null ? s + cv : s;
+    }, 0);
+    const gain = totalCurrent - totalInvested;
+    const gainPct = totalInvested > 0 ? (gain / totalInvested) * 100 : 0;
+
+    const itemsHtml = txs.length === 0
+      ? '<div class="wallet-empty">ยังไม่มีรางวัล</div>'
+      : txs.map(t => {
+          const cv = currentValue(t);
+          const g = cv !== null ? cv - t.valueAtAward : null;
+          const gp = g !== null && t.valueAtAward > 0 ? (g / t.valueAtAward) * 100 : null;
+          const time = new Date(t.timestamp).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+          return `
+            <div class="wallet-item">
+              <div class="wallet-item-left">
+                <div class="wallet-item-icon">${assetIcon(t.type)}</div>
+                <div class="wallet-item-info">
+                  <div class="wallet-item-name" style="color:${assetColor(t.type)}">${assetLabel(t.type)}</div>
+                  <div class="wallet-item-detail">${fmtQty(t.type, t.qty)} · รับเวลา ${time}</div>
+                  <div class="wallet-item-detail">ราคาตอนรับ: ${fmtCurrency(t.priceAtAward)}/หน่วย</div>
+                </div>
+              </div>
+              <div class="wallet-item-right">
+                <div class="wallet-item-current">${cv !== null ? fmtCurrency(cv) : '?'}</div>
+                ${gp !== null ? `<div class="wallet-item-change ${gp >= 0 ? 'positive' : 'negative'}">${gp >= 0 ? '▲' : '▼'} ${Math.abs(gp).toFixed(1)}%</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+    const gainClass = gain > 0 ? 'positive' : gain < 0 ? 'negative' : 'neutral';
+    const gainText = totalInvested > 0 ? `${gain >= 0 ? '+' : ''}${fmtCurrency(gain)} (${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(1)}%)` : '-';
+
+    return `
+      <div class="wallet-card">
+        <div class="wallet-header">
+          <div class="wallet-name" style="color:${team.hex}">${team.name}</div>
+          <div class="wallet-total">
+            <span style="color:#93c5fd; font-weight:700;">${fmtCurrency(totalCurrent)}</span>
+            <span class="${gainClass}" style="font-size:.8rem; margin-left:8px;">${gainText}</span>
+          </div>
+        </div>
+        <div class="wallet-items">${itemsHtml}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ======================== HISTORY ========================
+function renderHistory() {
+  const container = document.getElementById('history-list');
+  if (!container) return;
+  if (state.transactions.length === 0) {
+    container.innerHTML = '<p style="color:#64748b; font-size:.85rem;">ยังไม่มีประวัติ</p>';
+    return;
+  }
+  const sorted = [...state.transactions].reverse();
+  container.innerHTML = sorted.map(t => {
+    const team = teamById(t.studentId);
+    const name = team ? team.name : (t.studentId || '(ไม่พบ)');
+    const time = new Date(t.timestamp).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return `
+      <div class="history-item">
+        <span class="history-time">${time}</span>
+        <span class="history-text">
+          ${t.station ? `<span style="color:#475569; font-size:0.75rem;">${t.station} · </span>` : ''}
+          <strong>${name}</strong> รับ <strong style="color:${assetColor(t.type)}">${assetLabel(t.type)}</strong>
+          ${fmtQty(t.type, t.qty)} · ราคา ${fmtCurrency(t.priceAtAward)}/หน่วย · มูลค่า ${fmtCurrency(t.valueAtAward)}
+        </span>
+        <button class="btn-del-history" onclick="deleteTx('${t.id}')" title="ลบ">🗑️</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function deleteTx(id) {
+  if (!confirm('ลบรายการนี้?')) return;
+  state.transactions = state.transactions.filter(t => t.id !== id);
+  saveState();
+  apiCall('deleteTransaction', { id });
+  renderHistory();
+  refreshWallets();
+}
+
+// ======================== BONUS ========================
+let selectedBonusType = null;
+
+function selectBonusType(type) {
+  selectedBonusType = type;
+  document.querySelectorAll('#bonus-options .reward-option').forEach(el => el.classList.remove('selected'));
+  document.getElementById('b-opt-' + type).classList.add('selected');
+}
+
+function updateBonusPrices() {
+  const lp = state.settings.landPrice;
+  document.getElementById('b-land-price').textContent = fmtCurrency(lp);
+  document.getElementById('b-gold-price').textContent = prices.gold ? fmtCurrency(prices.gold) : '-';
+  document.getElementById('b-btc-price').textContent  = prices.btc  ? fmtCurrency(prices.btc)  : '-';
+}
+
+function confirmBonus() {
+  const teamId = document.getElementById('bonus-select-team').value;
+  const value  = parseFloat(document.getElementById('bonus-value').value);
+  if (!teamId)           { alert('กรุณาเลือกทีม'); return; }
+  if (!selectedBonusType){ alert('กรุณาเลือกประเภทสินทรัพย์'); return; }
+  if (!value || value <= 0) { alert('กรุณากรอกมูลค่า'); return; }
+
+  const price = priceForType(selectedBonusType);
+  if (!price) { alert('ราคายังโหลดไม่ครบ กรุณารอสักครู่'); return; }
+
+  const qty = value / price;
+  const tx = {
+    id: Date.now() + 'b',
+    studentId: teamId,
+    type: selectedBonusType,
+    qty,
+    priceAtAward: price,
+    valueAtAward: value,
+    timestamp: new Date().toISOString(),
+    station: 'โบนัส',
+  };
+
+  state.transactions.push(tx);
+  saveState();
+  apiCall('addTransaction', { data: tx });
+
+  const teamName = teamById(teamId)?.name ?? teamId;
+  showToast(`⭐ บันทึกแล้ว! ${teamName} ได้รับโบนัส ${assetLabel(selectedBonusType)} มูลค่า ${fmtCurrency(value)}`);
+
+  document.getElementById('bonus-select-team').value = '';
+  document.getElementById('bonus-value').value = '5000';
+  selectedBonusType = null;
+  document.querySelectorAll('#bonus-options .reward-option').forEach(el => el.classList.remove('selected'));
+
+  refreshWallets();
+  renderHistory();
+}
+
+// ======================== คะแนนเริ่มต้น (Start Mission) ========================
+// แจกรางวัลเริ่มต้น ฿100,000 ให้ทุกทีมพร้อมกัน แต่ทีมเลือกเองว่าจะรับเป็นที่ดิน/ทองคำ/
+// Bitcoin (ช่วยให้นักเรียนเข้าใจระบบรางวัลของค่ายตั้งแต่ต้น ก่อนเริ่มกิจกรรมฐานจริง)
+const START_MISSION_VALUE = 100000;
+const START_MISSION_STATION = 'เริ่มต้น (Start Mission)';
+const startMissionSelection = {}; // { [teamId]: 'land' | 'gold' | 'btc' }
+
+function renderStartMissionGrid() {
+  const el = document.getElementById('start-mission-grid');
+  if (!el) return;
+  el.innerHTML = TEAMS.map(t => {
+    const alreadyGiven = state.transactions.some(tx => tx.studentId === t.id && tx.station === START_MISSION_STATION);
+    const sel = startMissionSelection[t.id];
+    const opts = ALL_TYPES.map(type => `
+      <button class="sm-opt-btn ${sel === type ? 'selected' : ''}" onclick="selectStartMissionAsset('${t.id}','${type}')">${assetLabel(type)}</button>
+    `).join('');
+    return `
+      <div class="sm-team-row">
+        <span class="sm-team-name" style="color:${t.hex}">${t.name}</span>
+        <div class="sm-opts">${opts}</div>
+        ${alreadyGiven ? `<span class="sm-given-badge">✅ แจกแล้ว</span>` : ''}
+      </div>`;
+  }).join('');
+  updateStartMissionStatus();
+}
+
+function selectStartMissionAsset(teamId, type) {
+  const price = priceForType(type);
+  if (!price) { alert('รอราคา ' + assetLabel(type) + ' โหลดก่อนนะครับ'); return; }
+  startMissionSelection[teamId] = type;
+  renderStartMissionGrid();
+}
+
+function updateStartMissionStatus() {
+  const count = Object.keys(startMissionSelection).length;
+  const statusEl = document.getElementById('start-mission-status');
+  const btn = document.getElementById('btn-start-mission');
+  if (statusEl) {
+    statusEl.textContent = count >= TEAMS.length
+      ? '✅ เลือกครบทุกทีมแล้ว พร้อมแจก'
+      : `เลือกรางวัลให้ครบทุกทีมก่อน (${count}/${TEAMS.length})`;
+  }
+  if (btn) btn.disabled = count < TEAMS.length;
+}
+
+// 21 ก.ค. 2569: แก้บั๊กสำคัญ — เดิมยิง apiCall('addTransaction', ...) ทั้ง 8 ทีม
+// พร้อมกันโดยไม่ await (fire-and-forget) ทำให้ Apps Script backend ได้รับ request
+// พร้อมกันเกือบ 8 ตัว แล้ว appendRow() (ไม่มีการล็อก) คำนวณ "แถวถัดไป" ชนกัน
+// เขียนทับกันเอง ทำให้บางทีมไม่ถูกบันทึกแบบเงียบๆ (ไม่มี error ให้เห็นเลย)
+// แก้โดย (1) ส่งทีละคำขอด้วย await ให้เสร็จก่อนค่อยส่งทีมถัดไป กันชนกันตั้งแต่ต้น
+// (2) เพิ่ม LockService ฝั่ง backend เป็นเกราะป้องกันอีกชั้น (ดู AppsScript.js)
+// (3) เช็คผลลัพธ์จริงจาก server ก่อนนับว่าสำเร็จ ไม่ใช่นับทันทีที่ยิง request ออกไป
+// (4) ข้ามทีมที่เคยได้รับไปแล้ว กันแจกซ้ำถ้าครูต้องกดแจกใหม่เพราะบางทีมพลาดตอนแรก
+async function confirmStartMission() {
+  if (Object.keys(startMissionSelection).length < TEAMS.length) return;
+  if (!confirm(`ยืนยันแจกคะแนนเริ่มต้น ฿${START_MISSION_VALUE.toLocaleString('th-TH')} ให้ทุกทีม (${TEAMS.length} ทีม) ตามรางวัลที่แต่ละทีมเลือกไว้?`)) return;
+
+  const btn = document.getElementById('btn-start-mission');
+  if (btn) { btn.disabled = true; btn.textContent = `⏳ กำลังแจก... (0/${TEAMS.length})`; }
+
+  const now = new Date().toISOString();
+  let okCount = 0;
+  let skipCount = 0;
+  const failedTeams = [];
+
+  for (let i = 0; i < TEAMS.length; i++) {
+    const t = TEAMS[i];
+
+    const alreadyGiven = state.transactions.some(tx => tx.studentId === t.id && tx.station === START_MISSION_STATION);
+    if (alreadyGiven) {
+      skipCount++;
+      if (btn) btn.textContent = `⏳ กำลังแจก... (${i + 1}/${TEAMS.length})`;
+      continue;
+    }
+
+    const type = startMissionSelection[t.id];
+    const price = priceForType(type);
+    if (!type || !price) { failedTeams.push(t.name); continue; } // ไม่ควรเกิดขึ้น เพราะเช็คราคาไว้ตอนเลือกแล้ว
+    const qty = START_MISSION_VALUE / price;
+    const tx = {
+      id: Date.now() + '-sm' + i,
+      studentId: t.id,
+      type,
+      qty,
+      priceAtAward: price,
+      valueAtAward: START_MISSION_VALUE,
+      timestamp: now,
+      station: START_MISSION_STATION,
+    };
+
+    const res = await apiCall('addTransaction', { data: tx });
+    if (res && res.success) {
+      state.transactions.push(tx);
+      okCount++;
+    } else {
+      failedTeams.push(t.name);
+    }
+    if (btn) btn.textContent = `⏳ กำลังแจก... (${i + 1}/${TEAMS.length})`;
+  }
+
+  saveState();
+
+  if (failedTeams.length) {
+    showToast(`⚠️ แจกสำเร็จ ${okCount} ทีม${skipCount ? ` (ข้ามทีมที่ได้แล้ว ${skipCount} ทีม)` : ''} — พลาด: ${failedTeams.join(', ')} ลองกดแจกซ้ำได้ ระบบจะข้ามทีมที่ได้แล้วให้อัตโนมัติ`);
+  } else if (skipCount === TEAMS.length) {
+    showToast('ทุกทีมได้รับคะแนนเริ่มต้นไปแล้ว ไม่มีทีมไหนต้องแจกเพิ่ม');
+  } else {
+    showToast(`🎁 แจกคะแนนเริ่มต้น ฿${START_MISSION_VALUE.toLocaleString('th-TH')} ให้ ${okCount} ทีมเรียบร้อย!${skipCount ? ` (ข้ามทีมที่ได้แล้ว ${skipCount} ทีม)` : ''}`);
+  }
+
+  if (btn) btn.textContent = '🎁 แจกคะแนนเริ่มต้นให้ทุกทีม';
+  updateStartMissionStatus();
+
+  refreshWallets();
+  renderHistory();
+  renderStartMissionGrid();
+}
+
+// ======================== TABS ========================
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+
+  if (name === 'wallets')     refreshWallets();
+  if (name === 'history')     renderHistory();
+  if (name === 'award')       { updatePriceDisplays(); renderAwardGrid(); }
+  if (name === 'bonus')       updateBonusPrices();
+  if (name === 'setup')       { renderStartMissionGrid(); renderRoundControl(); }
+  if (name === 'genwit') gwEnter(); else gwLeave();
+}
+
+
+// ======================== ROUND (หมุนฐาน) ========================
+function renderRoundControl() {
+  const cur = state.settings.currentRound || 0;
+  const ctrl = document.getElementById('round-ctrl'); if (!ctrl) return;
+  const lbl = ['ยังไม่เริ่ม', ...ROUNDS.map(r => 'รอบ ' + r.n + ' · ' + r.time), 'จบฐานแล้ว'];
+  ctrl.innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<button class="sm-opt-btn ${cur === n ? 'selected' : ''}" onclick="setRound(${n})">${lbl[n]}</button>`).join('');
+  const nm = ['', 'จิ๊กซอบอส', 'NUMBER SURVIVAL', '', 'เรียงแก้ว'];
+  const chip = id => { const t = teamById(id); return `<span style="color:${t.hex};font-weight:700">${id}</span>`; };
+  const rv = n => !!(state.settings['reveal' + n] || cur >= n);
+  document.getElementById('round-table').innerHTML = `<table class="gw-table"><tr><th>รอบ</th>${[1,2,3,4].map(st => `<th>ฐาน ${st}<br>${nm[st]}</th>`).join('')}<th>นักเรียนเห็น?</th></tr>` +
+    ROUNDS.map(r => `<tr style="${cur === r.n ? 'background:#1e3a5f' : ''}"><td>${r.n}<br><span style="font-size:.7rem;color:#94a3b8">${r.time}</span></td>${[1,2,3,4].map(st => `<td>${chip(r.pairs[st][0])} vs ${chip(r.pairs[st][1])}</td>`).join('')}<td><button class="btn btn-sm ${rv(r.n) ? 'btn-success' : ''}" style="${rv(r.n) ? '' : 'background:#334155;color:#e2e8f0'}" onclick="toggleReveal(${r.n})">${rv(r.n) ? '👁 เปิดแล้ว' : '🔒 ซ่อนอยู่'}</button></td></tr>`).join('') + '</table>';
+}
+async function toggleReveal(n) {
+  const cur = state.settings.currentRound || 0;
+  if (cur >= n) { showToast('รอบนี้ถึงเวลาแล้ว เปิดให้นักเรียนเห็นโดยอัตโนมัติ'); return; }
+  const v = state.settings['reveal' + n] ? 0 : 1, patch = { ['reveal' + n]: v };
+  const res = await apiCall('saveSettings', { data: patch });
+  if (res && res.success) { state.settings = { ...state.settings, ...patch }; saveState(); renderRoundControl(); showToast(v ? '👁 เปิดรอบ ' + n + ' ให้นักเรียนเห็นแล้ว' : '🔒 ซ่อนรอบ ' + n + ' แล้ว'); }
+  else showToast('⚠️ บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง');
+}
+async function setRound(n) {
+  const patch = { currentRound: n, roundTriggerAt: Date.now() };
+  if (n >= 1 && n <= 4) patch['reveal' + n] = 1;   // ตั้งรอบนี้ = เปิดให้นักเรียนเห็นรอบนี้ด้วย
+  const res = await apiCall('saveSettings', { data: patch });
+  if (res && res.success) { state.settings = { ...state.settings, ...patch }; saveState(); renderRoundControl(); showToast(n >= 1 && n <= 4 ? '✅ ตั้งเป็นรอบ ' + n : '✅ บันทึกแล้ว'); }
+  else showToast('⚠️ บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง');
+}
+
+
+// ======================== GENWIT ========================
+// Apps Script ตัวเดียวกัน (action: gwAdminState / gwAdmin) — เฉลยตั้งที่นี่ แต่เซิร์ฟเวอร์ไม่ส่งเฉลยกลับมา
+const GW_EMPTY = { open: 0, count: 0, currentQ: 0, status: 0, startedAt: 0, durationSec: 420, maxAttempts: 3, attempts: [], teams: TEAMS.map(t => t.id), titles: {}, qset: {}, points: [] };
+function gwHex(id) { const t = teamById(id); return t ? t.hex : '#94a3b8'; }
+function gwNote(msg) { const m = document.getElementById('gw-msg'); if (m) m.textContent = msg; }
+let gwS = null, gwOffset = 0, gwSel = 0, gwBusy = false, gwTimerA = null, gwTimerB = null, gwFormSig = '';
+
+async function gwApi(p) {
+  const qs = new URLSearchParams(Object.assign({}, p, { _: Date.now() }));
+  const r = await fetch(SCRIPT_URL + '?' + qs, { redirect: 'follow' });
+  return r.json();
+}
+function gwEnter() { gwLeave(); gwPoll(); gwTimerA = setInterval(gwPoll, 2000); gwTimerB = setInterval(gwRender, 500); }
+function gwLeave() { clearInterval(gwTimerA); clearInterval(gwTimerB); }
+async function gwPoll() {
+  try {
+    const r = await gwApi({ action: 'gwAdminState' });
+    if (r.error || !Array.isArray(r.attempts)) {
+      gwNote('⚠️ ระบบ GENwit ฝั่ง Google ยังไม่พร้อม (' + (r.error || 'ข้อมูลไม่ถูกต้อง') + ') — ต้อง Deploy WSM_AppsScript.js เป็น New version ก่อน');
+      gwRender(); return;
+    }
+    const mm = document.getElementById('gw-msg'); if (mm && mm.textContent.startsWith('⚠️')) mm.textContent = '\u00a0';
+    gwS = r; gwOffset = r.now - Date.now(); if (!gwSel) gwSel = r.currentQ || 0; gwRender();
+  } catch (e) { gwNote('⚠️ เชื่อมต่อระบบ GENwit ไม่ได้ (เช็คเน็ต/ลิงก์ Apps Script)'); gwRender(); }
+}
+function gwRemaining() {
+  if (!gwS || gwS.status !== 1) return 0;
+  return Math.max(0, Math.ceil((gwS.startedAt + gwS.durationSec * 1000 - (Date.now() + gwOffset)) / 1000));
+}
+function gwRender() {
+  const S = gwS || GW_EMPTY, qn = [...Array(S.count || 0).keys()].map(i => i + 1);
+  document.getElementById('gw-opentxt').textContent = !gwS ? 'กำลังโหลดสถานะ…' : S.open ? '🟢 เปิดให้นักเรียนเห็นแล้ว' : '🔒 ปิดอยู่ — นักเรียนยังมองไม่เห็น GENwit';
+  const ob = document.getElementById('gw-openbtn');
+  ob.textContent = S.open ? '🔒 ปิด (ซ่อนจากนักเรียน)' : '👁 เปิดให้นักเรียนเห็น'; ob.className = 'btn ' + (S.open ? 'btn-danger' : 'btn-success'); ob.style.fontSize = S.open ? '0.9rem' : '';
+  // ฟอร์มตั้งโจทย์: วาดใหม่เฉพาะเมื่อโครงสร้างเปลี่ยน (กันพิมพ์อยู่แล้วช่องถูกล้าง)
+  const sig = JSON.stringify([S.count, qn.map(n => (S.titles || {})[n] + '|' + ((S.qset || {})[n] || {}).len)]);
+  if (sig !== gwFormSig && !document.activeElement?.closest?.('#gw-qlist')) {
+    gwFormSig = sig;
+    document.getElementById('gw-cnt').value = S.count || '';
+    document.getElementById('gw-dur').value = S.durationSec || '';
+    document.getElementById('gw-att').value = S.maxAttempts || '';
+    document.getElementById('gw-qlist').innerHTML = qn.length ? qn.map(n => {
+      const qs = (S.qset || {})[n] || {};
+      return `<div class="gw-fee-row"><span class="tn" style="min-width:34px">${n}</span>
+        <input id="gwq-t${n}" placeholder="ชื่อข้อ (ไม่บังคับ)" value="${(S.titles || {})[n] && (S.titles[n] !== 'ข้อ ' + n) ? S.titles[n].replace(/"/g, '&quot;') : ''}" style="flex:1; min-width:140px;">
+        <input id="gwq-a${n}" inputmode="numeric" placeholder="${qs.set ? 'ตั้งเฉลยแล้ว (' + qs.len + ' หลัก) — พิมพ์ใหม่เพื่อแก้' : 'เฉลย (ตัวเลข)'}" style="max-width:190px;">
+        <button class="btn btn-primary btn-sm" onclick="gwSaveQ(${n})">บันทึก</button>
+        <span style="font-size:.78rem; color:${qs.set ? '#4ade80' : '#fbbf24'}">${qs.set ? '✔ พร้อม' : '⚠ ยังไม่มีเฉลย'}</span></div>`;
+    }).join('') : '<div class="wallet-empty">ยังไม่ได้ตั้งจำนวนข้อ</div>';
+  }
+  document.getElementById('gw-qgrid').innerHTML = qn.length ? qn.map(n => {
+    const done = S.attempts.some(a => a.q === n), ready = ((S.qset || {})[n] || {}).set;
+    return `<button class="gw-qb ${n === gwSel ? 'sel' : ''} ${done && n !== S.currentQ ? 'done' : ''}" onclick="gwSel=${n}; gwRender();"><b>${n}</b>${S.titles[n] || ''}${ready ? '' : '<br><small style="color:#fbbf24">ไม่มีเฉลย</small>'}</button>`;
+  }).join('') : '<div class="wallet-empty">ตั้งจำนวนข้อก่อน</div>';
+  const rem = gwRemaining(), running = S.status === 1 && rem > 0;
+  document.getElementById('gw-nowq').textContent = S.currentQ ? `ข้อที่เปิดอยู่: ${S.currentQ} · ${(S.titles || {})[S.currentQ] || ''}` : 'ยังไม่เริ่มข้อใด';
+  document.getElementById('gw-nowst').textContent = running ? 'กำลังเปิดรับคำตอบ' : S.status === 0 ? 'รอเริ่ม' : S.currentQ ? 'ปิดรับแล้ว' : '';
+  document.getElementById('gw-nowtm').textContent = running ? String(Math.floor(rem / 60)).padStart(2, '0') + ':' + String(rem % 60).padStart(2, '0') : '--:--';
+  const sb = document.getElementById('gw-start');
+  sb.textContent = gwSel ? `▶ เริ่มข้อ ${gwSel} (${Math.round((S.durationSec || 420) / 60 * 10) / 10} นาที)` : '▶ เริ่มจับเวลา';
+  sb.disabled = !gwSel || gwBusy || !S.open;
+  const q = S.currentQ;
+  document.getElementById('gw-tbl').innerHTML = '<tr><th>ทีม</th><th>ครั้งที่ส่ง</th><th>ผล</th></tr>' + S.teams.map(t => {
+    const att = S.attempts.filter(a => a.q === q && a.team === t), solved = att.find(a => a.correct);
+    return `<tr><td class="tn" style="color:${gwHex(t)}">${t}</td><td>${att.map(a => `<span class="gw-dot ${a.correct ? 'ok' : 'bad'}">${a.guess}</span>`).join('') || '-'}</td>
+      <td>${solved ? `อันดับ ${solved.rank} (+${solved.points})` : att.length >= S.maxAttempts ? 'ครบสิทธิ์' : ''}</td></tr>`;
+  }).join('');
+  const tot = {}; S.teams.forEach(t => tot[t] = 0);
+  S.attempts.filter(a => a.correct).forEach(a => tot[a.team] += a.points);
+  document.getElementById('gw-total').innerHTML = '<tr><th>ทีม</th><th>คะแนน GENwit</th></tr>' +
+    S.teams.slice().sort((a, b) => tot[b] - tot[a]).map(t => `<tr><td class="tn" style="color:${gwHex(t)}">${t}</td><td><b>${tot[t].toLocaleString()}</b></td></tr>`).join('');
+}
+async function gwCmd(c, extra) {
+  if (gwBusy) return; gwBusy = true;
+  gwNote('กำลังส่งคำสั่ง...');
+  let ok = false;
+  try {
+    const r = await gwApi(Object.assign({ action: 'gwAdmin', cmd: c }, extra || {}));
+    ok = !!r.ok; gwNote(r.ok ? '✔ สำเร็จ' : '❌ ' + (r.error || 'ไม่สำเร็จ'));
+  } catch (e) { gwNote('❌ เน็ตมีปัญหา ลองอีกครั้ง'); }
+  gwBusy = false; gwFormSig = ''; await gwPoll(); return ok;
+}
+function gwToggleOpen() {
+  const opening = !(gwS && gwS.open);
+  if (opening && gwS && !gwS.count) { alert('ยังไม่ได้ตั้งจำนวนข้อ — ตั้งโจทย์ก่อนเปิดให้นักเรียนเห็น'); return; }
+  if (opening && gwS && gwS.count && !Object.values(gwS.qset || {}).every(x => x.set) && !confirm('ยังมีข้อที่ไม่มีเฉลย เปิดให้นักเรียนเห็นเลยหรือไม่?')) return;
+  gwCmd(opening ? 'open' : 'close');
+}
+function gwSetCount() {
+  const n = parseInt(document.getElementById('gw-cnt').value, 10);
+  if (!(n >= 0 && n <= 30)) { alert('ใส่จำนวนข้อ 0-30'); return; }
+  gwCmd('setCount', { n });
+}
+function gwSaveCfg() { gwCmd('cfg', { duration: document.getElementById('gw-dur').value, attempts: document.getElementById('gw-att').value }); }
+function gwSaveQ(n) {
+  const a = document.getElementById('gwq-a' + n).value.trim();
+  if (a && !/^\d{1,8}$/.test(a)) { alert('เฉลยต้องเป็นตัวเลข 1-8 หลัก'); return; }
+  gwCmd('setQ', { q: n, title: document.getElementById('gwq-t' + n).value, answer: a });
+}
+function gwStartQ() {
+  if (!gwSel) return;
+  if (gwS && !((gwS.qset || {})[gwSel] || {}).set) { alert('ข้อ ' + gwSel + ' ยังไม่ได้ตั้งเฉลย'); return; }
+  if (gwS && gwS.attempts.some(a => a.q === gwSel) &&
+      !confirm(`ข้อ ${gwSel} มีคำตอบอยู่แล้ว เริ่มใหม่จะนับเวลาใหม่ แต่คำตอบเดิมยังอยู่ (ถ้าต้องการล้าง ให้กด "ล้างคำตอบ" ก่อน) ดำเนินการต่อ?`)) return;
+  gwCmd('start', { q: gwSel });
+}
+function gwResetQ() { if (gwSel && confirm(`ล้างคำตอบทั้งหมดของข้อ ${gwSel}? (ย้อนกลับไม่ได้)`)) gwCmd('reset', { q: gwSel }); }
+
+// ======================== INIT ========================
+async function init() {
+  loadState();
+
+  const remote = await apiCall('getAll');
+  if (remote && !remote.error) {
+    // 2 ต.ค. 2569: แก้บั๊ก — เดิมเช็ค remote.transactions?.length (truthy) ทำให้ถ้าลบ
+    // transaction ออกจน Sheet ว่างเปล่า (length = 0) เงื่อนไขนี้เป็น false ทันที
+    // ทำให้ state.transactions เก่าที่ยังค้างใน localStorage ไม่ถูกเขียนทับ
+    // (หน้าเว็บเลยคิดว่าทุกทีม "แจกแล้ว" ทั้งที่ลบออกจาก Sheet ไปแล้วจริงๆ)
+    // เปลี่ยนมาเช็คว่า remote.transactions เป็น array จริง (ไม่ใช่ undefined) แทน
+    if (Array.isArray(remote.transactions)) state.transactions = remote.transactions;
+    if (remote.settings) state.settings = { ...state.settings, ...remote.settings };
+    saveState();
+  }
+
+  populateTeamSelects();
+  populateGameSelect();
+  updatePriceDisplays();
+  renderHistory();
+  renderStartMissionGrid();
+  renderRoundControl();
+
+  fetchPrices();
+  setInterval(fetchPrices, 60000);
+}
+
+init();
+</script>
+</body>
+</html>

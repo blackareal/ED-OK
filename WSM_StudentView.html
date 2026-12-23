@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>พอร์ตทีมของฉัน · ค่ายวังสามหมอ</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Sarabun', 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding-bottom: 76px; }
+  header { padding: 18px 16px 14px; background: linear-gradient(135deg, var(--c, #334155) 0%, #0f172a 130%); border-bottom: 3px solid var(--c, #334155); }
+  header .camp { font-size: .72rem; opacity: .8; }
+  header h1 { font-size: 1.5rem; font-weight: 900; margin-top: 2px; }
+  header .tot { margin-top: 10px; font-size: 2.1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+  header .chg { font-size: .9rem; font-weight: 700; }
+  .pos { color: #4ade80; } .neg { color: #f87171; }
+  main { padding: 14px; max-width: 560px; margin: 0 auto; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .card h2 { font-size: .95rem; color: #93c5fd; margin-bottom: 10px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #1e293b; border-top: 1px solid #334155; z-index: 5; }
+  nav button { flex: 1; background: none; border: 0; color: #94a3b8; padding: 11px 2px; font: inherit; font-size: .78rem; border-top: 3px solid transparent; }
+  nav button.on { color: #fff; border-top-color: var(--c, #3b82f6); font-weight: 700; }
+  .tab { display: none; } .tab.on { display: block; }
+  .item { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #334155; }
+  .item:last-child { border: 0; }
+  .item .n { font-weight: 700; } .item .d { font-size: .75rem; color: #94a3b8; }
+  .item .r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mut { color: #94a3b8; font-size: .8rem; }
+  .next { border: 2px solid var(--c); background: rgba(255,255,255,.04); text-align: center; padding: 16px; border-radius: 14px; margin-bottom: 12px; }
+  .next .big { font-size: 1.5rem; font-weight: 900; margin: 4px 0; }
+  .rnd { display: flex; gap: 10px; align-items: center; padding: 11px 12px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 8px; background: #0f172a; }
+  .rnd.cur { border-color: var(--c); background: rgba(255,255,255,.07); box-shadow: 0 0 0 2px var(--c) inset; }
+  .rnd.done { opacity: .5; }
+  .rnd .no { width: 34px; height: 34px; border-radius: 50%; background: #334155; display: grid; place-items: center; font-weight: 900; flex: none; }
+  .rnd.cur .no { background: var(--c); color: #0f172a; }
+  .rnd .st { font-weight: 800; } .rnd .vs { font-size: .85rem; color: #cbd5e1; }
+  .rank { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #334155; }
+  .rank.me { background: rgba(255,255,255,.07); border-radius: 8px; padding-left: 6px; padding-right: 6px; }
+  .rank .k { width: 30px; text-align: center; font-size: 1.1rem; }
+  .rank .nm { flex: 1; font-weight: 800; } .rank .v { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .picker { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .picker button { padding: 18px 8px; border-radius: 14px; border: 2px solid var(--c); background: #1e293b; color: #fff; font: inherit; font-weight: 800; font-size: 1.1rem; }
+  svg.spark { width: 100%; height: 90px; display: block; }
+  .asset { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+  .asset b { font-size: 1.15rem; }
+  .sw { font-size: .75rem; color: #94a3b8; text-align: center; margin-top: 8px; }
+  .lock { text-align: center; padding: 26px 10px; color: #94a3b8; }
+  .lock .ic { font-size: 2.4rem; }
+  .rnd.locked { opacity: .55; }
+  .gwq { text-align: center; } .gwq .qno { color: #94a3b8; font-size: .9rem; } .gwq .qname { font-size: 1.5rem; font-weight: 800; }
+  .gwq .timer { font-size: 3.2rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #facc15; line-height: 1.1; margin-top: 4px; }
+  .gwq .timer.low { color: #ef4444; animation: bl 1s infinite; } @keyframes bl { 50% { opacity: .45; } }
+  .lamps { display: flex; justify-content: center; gap: 12px; margin: 12px 0 4px; }
+  .lamp { width: 40px; height: 40px; border-radius: 50%; background: #334155; border: 3px solid #475569; }
+  .lamp.bad { background: #ef4444; border-color: #fecaca; } .lamp.ok { background: #22c55e; border-color: #bbf7d0; }
+  input#code { width: 100%; font-size: 2.4rem; font-weight: 900; text-align: center; letter-spacing: 10px; padding: 10px 0 10px 10px; border-radius: 12px; border: 3px solid #475569; background: #0f172a; color: #fff; font-family: inherit; }
+  input#code:focus { outline: none; border-color: var(--c); } input#code:disabled { opacity: .4; }
+  .send { width: 100%; margin-top: 10px; padding: 14px; border: 0; border-radius: 12px; font: inherit; font-size: 1.1rem; font-weight: 800; background: var(--c); color: #0f172a; }
+  .send:disabled { opacity: .35; }
+  .gmsg { margin-top: 10px; text-align: center; font-weight: 700; min-height: 22px; }
+  a.link { color: #93c5fd; font-size: .8rem; }
+</style>
+</head>
+<body>
+
+<header id="hd" style="display:none">
+  <div class="camp">ค่ายวิทยาศาสตร์สิ่งแวดล้อมและดูดาว · วังสามหมอ</div>
+  <h1 id="tname"></h1>
+  <div class="tot" id="ttot">–</div>
+  <div class="chg" id="tchg"></div>
+</header>
+
+<main>
+  <div id="pick" style="display:none">
+    <div class="card"><h2>เลือกสีของทีมคุณ</h2><div class="mut" style="margin-bottom:12px">ดูสีจากป้ายชื่อที่ติดอยู่ หรือสแกน QR ของสีทีมตัวเอง</div><div class="picker" id="picker"></div></div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="tab on" id="t-port">
+      <div class="card"><h2>💼 พอร์ตของทีม</h2><div id="items"></div></div>
+      <div class="card"><h2>ราคาตลาดตอนนี้</h2>
+        <div class="item"><div class="n">₿ Bitcoin</div><div class="r" id="pbtc">–</div></div>
+        <div class="item"><div class="n">🥇 ทองคำ (ต่อบาททอง)</div><div class="r" id="pgold">–</div></div>
+        <div class="item"><div class="n">🏗️ ที่ดิน (ต่อแปลง · ราคาคงที่)</div><div class="r" id="pland">–</div></div>
+      </div>
+    </div>
+    <div class="tab" id="t-chart">
+      <div class="card"><div class="asset"><b>₿ Bitcoin</b><span id="cbtc" class="mut"></span></div><div id="sbtc"></div><div class="sw">24 ชั่วโมงล่าสุด</div></div>
+      <div class="card"><div class="asset"><b>🥇 ทองคำ</b><span id="cgold" class="mut"></span></div><div id="sgold"></div><div class="sw">24 ชั่วโมงล่าสุด · ราคาขึ้นลงตามตลาดจริง พอร์ตของทีมจึงขึ้นลงตามไปด้วย</div></div>
+    </div>
+    <div class="tab" id="t-rot">
+      <div class="next" id="nextbox"></div>
+      <div class="card"><h2>🔄 เส้นทางการหมุนฐานของทีมเรา</h2><div id="rounds"></div><div class="sw">แต่ละรอบเข้าฐาน ~25 นาที เดินเปลี่ยนฐาน ~5 นาที</div></div>
+    </div>
+    <div class="tab" id="t-rank">
+      <div class="card"><h2>🏆 อันดับทีม (มูลค่าพอร์ต)</h2><div id="ranks"></div></div>
+    </div>
+    <div class="tab" id="t-gw">
+      <div id="gwlock" class="card lock"><div class="ic">🔒</div><div style="font-weight:800;margin-top:6px">GENwit ยังไม่เปิด</div><div class="mut">รอสตาฟเปิดให้เล่น</div></div>
+      <div id="gwplay" style="display:none">
+        <div class="card gwq"><div class="qno" id="gqno">รอสตาฟเริ่มข้อแรก</div><div class="qname" id="gqname">&nbsp;</div><div class="timer" id="gtimer">--:--</div><div class="mut" id="gstatus">&nbsp;</div></div>
+        <div class="card"><div class="lamps" id="glamps"></div><div class="sw" id="glampnote" style="margin:0 0 10px">&nbsp;</div>
+          <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="----">
+          <button class="send" id="gsend">ส่งคำตอบ</button><div class="gmsg" id="gmsg">&nbsp;</div></div>
+        <div class="card"><h2>คะแนน GENwit ของทุกทีม</h2><div id="gwrank"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="sw" id="upd"></div>
+  <div class="sw" id="chg" style="display:none"><a class="link" href="#" onclick="changeTeam();return false">เปลี่ยนสีทีม</a></div>
+</main>
+
+<nav id="nav" style="display:none">
+  <button class="on" onclick="tab('port',this)">💼 พอร์ต</button>
+  <button onclick="tab('chart',this)">📈 กราฟ</button>
+  <button onclick="tab('rot',this)">🔄 ฐาน</button>
+  <button onclick="tab('rank',this)">🏆 อันดับ</button>
+  <button onclick="tab('gw',this)">🧩 GENwit</button>
+</nav>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyhCNnI93DUrX760AW9nvwQG0-mf2AetejJ3OTOTctjOXIe1eYX2MZT22x8YWSe28GlXw/exec';
+const TEAMS = [
+  { id: 'น้ำเงิน', name: 'BLUE TEAM',   emoji: '🔵', hex: '#3b82f6' },
+  { id: 'เหลือง',  name: 'YELLOW TEAM', emoji: '🟡', hex: '#eab308' },
+  { id: 'เขียว',   name: 'GREEN TEAM',  emoji: '🟢', hex: '#22c55e' },
+  { id: 'เทา',     name: 'GREY TEAM',   emoji: '🩶', hex: '#9ca3af' },
+  { id: 'แดง',     name: 'RED TEAM',    emoji: '🔴', hex: '#ef4444' },
+  { id: 'ชมพู',    name: 'PINK TEAM',   emoji: '🩷', hex: '#ec4899' },
+  { id: 'ฟ้า',     name: 'SKY TEAM',    emoji: '🩵', hex: '#38bdf8' },
+  { id: 'ส้ม',     name: 'ORANGE TEAM', emoji: '🟠', hex: '#f97316' },
+];
+// ตารางหมุนฐาน (ต้องตรงกับ WSM_ScoreInput / WSM_ScoreBoard)
+const ROUNDS = [
+  { n: 1, time: '11:00–11:30', pairs: { 1: ['น้ำเงิน','เหลือง'], 2: ['เขียว','เทา'],    3: ['แดง','ชมพู'],    4: ['ฟ้า','ส้ม'] } },
+  { n: 2, time: '11:30–12:00', pairs: { 1: ['แดง','ฟ้า'],       2: ['ชมพู','ส้ม'],     3: ['น้ำเงิน','เขียว'], 4: ['เหลือง','เทา'] } },
+  { n: 3, time: '13:15–13:45', pairs: { 1: ['เขียว','ส้ม'],     2: ['เหลือง','แดง'],   3: ['เทา','ฟ้า'],      4: ['น้ำเงิน','ชมพู'] } },
+  { n: 4, time: '13:45–14:15', pairs: { 1: ['เทา','ชมพู'],      2: ['น้ำเงิน','ฟ้า'],  3: ['เหลือง','ส้ม'],   4: ['เขียว','แดง'] } },
+];
+const STATIONS = { 1: 'จิ๊กซอบอส', 2: 'NUMBER SURVIVAL', 3: 'ฐาน 3', 4: 'เรียงแก้ว' };
+const GOLD_K = 15.244 / 31.1035;
+
+let me = null, remote = { transactions: [], settings: {} }, prices = { btc: null, gold: null }, hist = { btc: [], gold: [] };
+const fmt = n => n == null ? '–' : '฿' + Math.round(n).toLocaleString('th-TH');
+const T = id => TEAMS.find(t => t.id === id);
+const chipTeam = id => { const t = T(id); return `<b style="color:${t.hex}">${t.emoji} ${id}</b>`; };
+
+function init() {
+  const q = new URLSearchParams(location.search).get('t');
+  let id = q && T(q) ? q : null;
+  if (!id) { try { const s = localStorage.getItem('wsm_team'); if (s && T(s)) id = s; } catch (e) {} }
+  if (id) setTeam(id); else showPicker();
+}
+function showPicker() {
+  document.getElementById('pick').style.display = '';
+  document.getElementById('picker').innerHTML = TEAMS.map(t => `<button style="--c:${t.hex}" onclick="setTeam('${t.id}')">${t.emoji}<br>${t.id}</button>`).join('');
+}
+function setTeam(id) {
+  me = T(id); try { localStorage.setItem('wsm_team', id); } catch (e) {}
+  document.getElementById('pick').style.display = 'none';
+  ['hd', 'app', 'nav', 'chg'].forEach(i => document.getElementById(i).style.display = '');
+  document.getElementById('nav').style.display = 'flex';
+  document.documentElement.style.setProperty('--c', me.hex);
+  document.getElementById('tname').textContent = me.emoji + ' ' + me.name;
+  gwStart(); refresh(); setInterval(refresh, 20000); fetchPrices(); setInterval(fetchPrices, 60000); fetchHist();
+}
+function changeTeam() { try { localStorage.removeItem('wsm_team'); } catch (e) {} history.replaceState(null, '', location.pathname); location.reload(); }
+function tab(n, b) {
+  document.querySelectorAll('.tab').forEach(e => e.classList.remove('on')); document.getElementById('t-' + n).classList.add('on');
+  document.querySelectorAll('nav button').forEach(e => e.classList.remove('on')); b.classList.add('on'); window.scrollTo(0, 0); if (n === 'gw') gwPoll();
+}
+
+async function refresh() {
+  try {
+    const u = new URL(SCRIPT_URL); u.searchParams.set('action', 'getAll');
+    const r = await fetch(u.toString(), { cache: 'no-store' }); const d = await r.json();
+    if (d && !d.error) remote = d;
+  } catch (e) { console.warn(e); }
+  render();
+}
+async function fetchPrices() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,tether-gold&vs_currencies=thb', { cache: 'no-store' }); const d = await r.json();
+    prices.btc = d.bitcoin.thb; prices.gold = d['tether-gold'].thb * GOLD_K;
+  } catch (e) { console.warn(e); }
+  render();
+}
+async function fetchHist() {
+  try {
+    const [a, b] = await Promise.all(['bitcoin', 'tether-gold'].map(id => fetch(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=thb&days=1`, { cache: 'no-store' }).then(r => r.json())));
+    hist.btc = (a.prices || []).map(p => p[1]); hist.gold = (b.prices || []).map(p => p[1] * GOLD_K);
+  } catch (e) { console.warn(e); }
+  render();
+}
+
+function valueNow(tx) {
+  const land = remote.settings?.landPrice ?? 100000;
+  if (tx.type === 'land') return tx.qty * land;
+  if (tx.type === 'gold' && prices.gold) return tx.qty * prices.gold;
+  if (tx.type === 'btc' && prices.btc) return tx.qty * prices.btc;
+  return tx.valueAtAward;
+}
+const assetName = t => t === 'btc' ? '₿ Bitcoin' : t === 'gold' ? '🥇 ทองคำ' : '🏗️ ที่ดิน';
+const qtyTxt = (t, q) => t === 'btc' ? q.toFixed(8) + ' BTC' : t === 'gold' ? q.toFixed(4) + ' บาท' : Math.round(q) + ' แปลง';
+
+function spark(arr, color) {
+  if (!arr.length) return '<div class="mut" style="text-align:center;padding:20px">กำลังโหลดกราฟ…</div>';
+  const step = Math.max(1, Math.floor(arr.length / 120)), a = arr.filter((_, i) => i % step === 0);
+  const mn = Math.min(...a), mx = Math.max(...a), W = 300, H = 90, rg = (mx - mn) || 1;
+  const pts = a.map((v, i) => `${(i / (a.length - 1 || 1) * W).toFixed(1)},${(H - 6 - (v - mn) / rg * (H - 12)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" points="${pts}"/></svg>`;
+}
+function chgTxt(arr) { if (arr.length < 2) return ''; const p = (arr[arr.length - 1] - arr[0]) / arr[0] * 100; return `<span class="${p >= 0 ? 'pos' : 'neg'}">${p >= 0 ? '▲ +' : '▼ '}${p.toFixed(2)}%</span>`; }
+
+function scores() {
+  const tx = remote.transactions || [];
+  return TEAMS.map(t => {
+    const rows = tx.filter(x => x.studentId === t.id);
+    const invested = rows.reduce((s, x) => s + (x.valueAtAward || 0), 0);
+    const current = rows.reduce((s, x) => s + valueNow(x), 0);
+    return { ...t, rows, invested, current };
+  });
+}
+
+function render() {
+  if (!me) return;
+  const sc = scores(), my = sc.find(s => s.id === me.id);
+  // header
+  document.getElementById('ttot').textContent = fmt(my.current);
+  const g = my.current - my.invested, gp = my.invested ? g / my.invested * 100 : null;
+  document.getElementById('tchg').innerHTML = gp == null ? '<span class="mut">ยังไม่มีรางวัล</span>' : `<span class="${g >= 0 ? 'pos' : 'neg'}">${g >= 0 ? '▲ +' : '▼ '}${Math.abs(gp).toFixed(2)}%</span> <span class="mut">จากมูลค่าที่ได้รับ ${fmt(my.invested)}</span>`;
+  // portfolio
+  document.getElementById('items').innerHTML = my.rows.length ? my.rows.slice().reverse().map(x => {
+    const cv = valueNow(x), d = cv - x.valueAtAward, p = x.valueAtAward ? d / x.valueAtAward * 100 : 0;
+    const tm = new Date(x.timestamp).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="item"><div><div class="n">${assetName(x.type)}</div><div class="d">${x.station || ''} · ${qtyTxt(x.type, x.qty)} · ${tm}</div></div><div class="r"><div class="n">${fmt(cv)}</div><div class="d ${d >= 0 ? 'pos' : 'neg'}">${d >= 0 ? '▲ +' : '▼ '}${Math.abs(p).toFixed(1)}%</div></div></div>`;
+  }).join('') : '<div class="mut">ยังไม่มีรางวัล — ไปสะสมให้ได้จากกิจกรรมต่าง ๆ</div>';
+  document.getElementById('pbtc').textContent = fmt(prices.btc);
+  document.getElementById('pgold').textContent = fmt(prices.gold);
+  document.getElementById('pland').textContent = fmt(remote.settings?.landPrice ?? 100000);
+  // charts
+  document.getElementById('sbtc').innerHTML = spark(hist.btc, '#f97316'); document.getElementById('cbtc').innerHTML = fmt(prices.btc) + ' ' + chgTxt(hist.btc);
+  document.getElementById('sgold').innerHTML = spark(hist.gold, '#eab308'); document.getElementById('cgold').innerHTML = fmt(prices.gold) + ' ' + chgTxt(hist.gold);
+  // rotation
+  const cur = remote.settings?.currentRound || 0;
+  const rv = n => !!(remote.settings?.['reveal' + n] || cur >= n);   // สตาฟเปิดให้เห็นแล้ว?
+  const mine = ROUNDS.map(r => { const st = [1, 2, 3, 4].find(x => r.pairs[x].includes(me.id)); return { r, st, opp: r.pairs[st].find(x => x !== me.id) }; });
+  document.getElementById('rounds').innerHTML = mine.map(m => rv(m.r.n)
+    ? `<div class="rnd ${cur === m.r.n ? 'cur' : cur > m.r.n ? 'done' : ''}"><div class="no">${m.r.n}</div><div style="flex:1"><div class="st">ฐาน ${m.st} · ${STATIONS[m.st]}</div><div class="vs">สู้กับ ${chipTeam(m.opp)}</div></div><div class="mut">${m.r.time}</div></div>`
+    : `<div class="rnd locked"><div class="no">${m.r.n}</div><div style="flex:1"><div class="st">รอบ ${m.r.n}</div><div class="vs mut">🔒 รอสตาฟเปิดให้ดู</div></div></div>`).join('');
+  let nb;
+  if (cur >= 1 && cur <= 4 && rv(cur)) {
+    const m = mine[cur - 1], nx = mine[cur];
+    nb = `<div class="mut">ตอนนี้ รอบ ${cur}</div><div class="big">ฐาน ${m.st} · ${STATIONS[m.st]}</div><div>สู้กับ ${chipTeam(m.opp)}</div>` +
+      (nx ? (rv(nx.r.n) ? `<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #475569"><span class="mut">รอบถัดไป →</span> <b>ฐาน ${nx.st} · ${STATIONS[nx.st]}</b> (สู้กับ ${chipTeam(nx.opp)})</div>` : `<div class="mut" style="margin-top:10px">🔒 รอบถัดไป รอสตาฟเปิดให้ดู</div>`) : `<div class="mut" style="margin-top:10px">นี่คือฐานสุดท้ายแล้ว</div>`);
+  } else if (cur >= 5) nb = '<div class="big">🎉 จบการหมุนฐานแล้ว</div>';
+  else { const first = ROUNDS.find(r => rv(r.n)); nb = first ? (() => { const m = mine[first.n - 1]; return `<div class="mut">รอเริ่มการหมุนฐาน</div><div class="big">รอบ ${first.n} → ฐาน ${m.st}</div><div>${STATIONS[m.st]} · สู้กับ ${chipTeam(m.opp)}</div>`; })() : '<div class="ic" style="font-size:2rem">🔒</div><div class="big">ยังไม่ถึงเวลาหมุนฐาน</div><div class="mut">สตาฟจะเปิดให้ดูเมื่อถึงเวลา</div>'; }
+  document.getElementById('nextbox').innerHTML = nb;
+  // ranks
+  const rk = sc.slice().sort((a, b) => b.current - a.current), icons = ['🥇', '🥈', '🥉'];
+  document.getElementById('ranks').innerHTML = rk.map((t, i) => `<div class="rank ${t.id === me.id ? 'me' : ''}"><div class="k">${icons[i] || (i + 1)}</div><div class="nm" style="color:${t.hex}">${t.emoji} ${t.id}${t.id === me.id ? ' (ทีมเรา)' : ''}</div><div class="v">${t.current > 0 ? fmt(t.current) : '–'}</div></div>`).join('');
+  document.getElementById('upd').textContent = 'อัปเดตล่าสุด ' + new Date().toLocaleTimeString('th-TH', { hour12: false });
+}
+
+// ───────── GENwit (ปิดไว้จนสตาฟเปิด) ─────────
+let G = null, gOff = 0, gBusy = false, gPending = null, gTimer = null;
+const $g = id => document.getElementById(id);
+async function gApi(p) { const qs = new URLSearchParams(Object.assign({}, p, { _: Date.now() })); const r = await fetch(SCRIPT_URL + '?' + qs, { redirect: 'follow' }); return r.json(); }
+async function gwPoll() { try { G = await gApi({ action: 'gwState' }); gOff = G.now - Date.now(); gwRender(); } catch (e) {} }
+function gRem() { return !G || G.status !== 1 ? 0 : Math.max(0, Math.ceil((G.startedAt + G.durationSec * 1000 - (Date.now() + gOff)) / 1000)); }
+function gwRender() {
+  if (!me) return;
+  const open = !!(G && G.open);
+  $g('gwlock').style.display = open ? 'none' : ''; $g('gwplay').style.display = open ? '' : 'none';
+  if (!open) return;
+  const q = G.currentQ, att = G.attempts.filter(a => a.q === q && a.team === me.id), solved = att.find(a => a.correct);
+  const rem = gRem(), running = G.status === 1 && rem > 0, left = Math.max(0, G.maxAttempts - att.length);
+  $g('gqno').textContent = q ? `ข้อที่ ${q} / ${G.count}` : 'รอสตาฟเริ่มข้อแรก';
+  $g('gqname').textContent = q ? (G.titles[q] || '') : '\u00a0';
+  $g('gtimer').textContent = running ? String(Math.floor(rem / 60)).padStart(2, '0') + ':' + String(rem % 60).padStart(2, '0') : (q && G.status >= 1 ? '00:00' : '--:--');
+  $g('gtimer').classList.toggle('low', running && rem <= 30);
+  $g('gstatus').textContent = !q ? '' : running ? 'กำลังเปิดรับคำตอบ' : G.status === 0 ? 'รอสตาฟกดเริ่ม' : 'ปิดรับคำตอบแล้ว';
+  $g('glamps').innerHTML = Array.from({ length: G.maxAttempts }, (_, i) => { const a = att[i]; return `<div class="lamp ${a ? (a.correct ? 'ok' : 'bad') : ''}"></div>`; }).join('');
+  $g('glampnote').textContent = !q ? '' : solved ? `ตอบถูกแล้ว! ลำดับที่ ${solved.rank} (+${solved.points.toLocaleString()} คะแนน)` : left === 0 ? 'ใช้สิทธิ์ครบแล้ว' : `ตอบแล้ว ${att.length} ครั้ง · เหลืออีก ${left} ครั้ง (ทั้งทีมใช้สิทธิ์ร่วมกัน)`;
+  const len = G.codeLen || 8, code = $g('code'); code.maxLength = len; code.placeholder = '-'.repeat(len);
+  const can = running && !solved && left > 0 && !gBusy;
+  code.disabled = !can; $g('gsend').disabled = !can || code.value.length !== len;
+  const tot = {}; G.teams.forEach(t => tot[t] = 0); G.attempts.filter(a => a.correct).forEach(a => tot[a.team] += a.points);
+  $g('gwrank').innerHTML = G.teams.slice().sort((a, b) => tot[b] - tot[a]).map((t, i) => `<div class="rank ${t === me.id ? 'me' : ''}"><div class="k">${i + 1}</div><div class="nm" style="color:${T(t).hex}">${T(t).emoji} ${t}</div><div class="v">${tot[t].toLocaleString()}</div></div>`).join('');
+}
+function gSay(t, c) { const m = $g('gmsg'); m.textContent = t; m.style.color = c === 'ok' ? '#4ade80' : c === 'bad' ? '#fca5a5' : '#94a3b8'; }
+$g('code').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, ''); gwRender(); });
+$g('code').addEventListener('keydown', e => { if (e.key === 'Enter' && !$g('gsend').disabled) $g('gsend').click(); });
+$g('gsend').onclick = async () => {
+  const guess = $g('code').value; if (!guess || gBusy || !G) return;
+  if (!gPending || gPending.q !== G.currentQ || gPending.guess !== guess) gPending = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), q: G.currentQ, guess };
+  gBusy = true; gwRender(); gSay('กำลังส่ง...', '');
+  try {
+    const r = await gApi({ action: 'gwSubmit', team: me.id, q: gPending.q, guess, id: gPending.id });
+    if (r.ok) { gPending = null; $g('code').value = ''; r.correct ? gSay(`ถูกต้อง! ลำดับที่ ${r.rank} · +${r.points.toLocaleString()} คะแนน`, 'ok') : gSay(r.attemptsLeft > 0 ? `ยังไม่ถูก เหลืออีก ${r.attemptsLeft} ครั้ง` : 'ยังไม่ถูก และใช้สิทธิ์ครบแล้ว', 'bad'); }
+    else { gPending = null; gSay(r.error || 'ส่งไม่สำเร็จ', 'bad'); }
+  } catch (e) { gSay('เน็ตมีปัญหา กดส่งอีกครั้งได้ (ไม่นับซ้ำ)', 'bad'); }
+  gBusy = false; await gwPoll();
+};
+function gwStart() { gwPoll(); if (!gTimer) { gTimer = setInterval(() => { if (document.getElementById('t-gw').classList.contains('on')) gwPoll(); }, 2500); setInterval(gwRender, 500); } }
+init();
+</script>
+</body>
+</html>
