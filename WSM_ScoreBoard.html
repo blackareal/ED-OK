@@ -552,6 +552,7 @@ const ROUNDS = [
   { n: 3, time: '14:00–14:30', pairs: { 1: ['เขียว','ส้ม'],     2: ['เหลือง','แดง'],   3: ['เทา','ฟ้า'],      4: ['น้ำเงิน','ชมพู'] } },
   { n: 4, time: '14:30–15:00', pairs: { 1: ['เทา','ชมพู'],      2: ['น้ำเงิน','ฟ้า'],  3: ['เหลือง','ส้ม'],   4: ['เขียว','แดง'] } },
 ];
+const LOCS = { 1: 'หอประชุม', 2: 'ศาลา 1', 3: 'ศาลา 2', 4: 'โรงอาหาร' };
 const STATIONS = { 1: 'Strategy Blokus', 2: 'Number Survival', 3: 'Binary Code', 4: 'Math Tower' };
 
 // ── กำหนดการทั้งค่าย (✔ = มีคะแนน) ──
@@ -925,7 +926,7 @@ function renderSchedule() {
   const th = 'padding:8px 6px; border-bottom:1px solid #166534; text-align:center;';
   const rot = `<div style="background:#ffffff;border:1px solid #166534;border-radius:12px;padding:12px 14px;margin-bottom:14px;overflow-x:auto;">
     <div style="font-weight:800;color:#a16207;margin-bottom:8px;">🔄 ตารางหมุนฐาน (2 สีสู้กันที่แต่ละฐาน) ${cur >= 1 && cur <= 4 ? '· กำลังเล่นรอบ ' + cur : ''}</div>
-    <table style="width:100%;border-collapse:collapse;font-size:.95rem;"><tr style="color:#173a27;font-size:.8rem;"><th style="${th}">รอบ</th>${[1,2,3,4].map(st => `<th style="${th}">ฐาน ${st}<br>${STATIONS[st]}</th>`).join('')}</tr>` +
+    <table style="width:100%;border-collapse:collapse;font-size:.95rem;"><tr style="color:#173a27;font-size:.8rem;"><th style="${th}">รอบ</th>${[1,2,3,4].map(st => `<th style="${th}">ฐาน ${st}<br>${STATIONS[st]}<br><span style="font-size:.75rem;color:#a16207">📍 ${LOCS[st]}</span></th>`).join('')}</tr>` +
     ROUNDS.map(r => `<tr style="${cur === r.n ? 'background:#1f7a45;' : ''}"><td style="${th}font-weight:800;">${r.n}<br><span style="font-size:.72rem;color:#173a27;">${r.time}</span></td>${rv(r.n) ? [1,2,3,4].map(st => `<td style="${th}">${chip(r.pairs[st][0])}<br><span style="font-size:.7rem;color:#355744;">VS</span><br>${chip(r.pairs[st][1])}</td>`).join('') : `<td colspan="4" style="${th}color:#355744;">🔒 รอสตาฟเปิดให้ดู</td>`}</tr>`).join('') + '</table></div>';
   const html = rot + GAMES.map(g => `
     <div style="display:flex; align-items:center; gap:14px; background:#ffffff; border:1px solid #166534; border-radius:10px; padding:10px 16px; margin-bottom:6px;">

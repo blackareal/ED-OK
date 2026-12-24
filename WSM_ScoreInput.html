@@ -1001,7 +1001,7 @@ function renderRoundControl() {
   const ctrl = document.getElementById('round-ctrl'); if (!ctrl) return;
   const lbl = ['ยังไม่เริ่ม', ...ROUNDS.map(r => 'รอบ ' + r.n + ' · ' + r.time), 'จบฐานแล้ว'];
   ctrl.innerHTML = [0, 1, 2, 3, 4, 5].map(n => `<button class="sm-opt-btn ${cur === n ? 'selected' : ''}" onclick="setRound(${n})">${lbl[n]}</button>`).join('');
-  const nm = ['', 'Strategy Blokus', 'Number Survival', 'Binary Code', 'Math Tower'];
+  const nm = ['', 'Strategy Blokus 📍หอประชุม', 'Number Survival 📍ศาลา 1', 'Binary Code 📍ศาลา 2', 'Math Tower 📍โรงอาหาร'];
   const chip = id => { const t = teamById(id); return `<span style="color:${t.hex};font-weight:700">${id}</span>`; };
   const rv = n => !!(state.settings['reveal' + n] || cur >= n);
   document.getElementById('round-table').innerHTML = `<table class="gw-table"><tr><th>รอบ</th>${[1,2,3,4].map(st => `<th>ฐาน ${st}<br>${nm[st]}</th>`).join('')}<th>นักเรียนเห็น?</th></tr>` +
