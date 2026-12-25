@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GENwit ค่ายกัลยา · หน้าควบคุม (สตาฟ)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Sarabun','Leelawadee UI','Segoe UI',sans-serif; background: #f4f7f4; color: #10231a; font-size: 16px; line-height: 1.45; padding-bottom: 60px; }
+  header { background: #14532d; color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  header h1 { font-size: 1.15rem; } header p { font-size: .82rem; color: #bbf7d0; }
+  main { max-width: 900px; margin: 0 auto; padding: 14px; }
+  .card { background: #fff; border: 2px solid #cfe3d3; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { font-size: 1.05rem; margin-bottom: 10px; color: #14532d; }
+  label { display: block; font-size: .82rem; font-weight: 700; color: #35574; margin-bottom: 3px; color: #355744; }
+  input { width: 100%; padding: 10px 12px; font-size: 1rem; border: 2px solid #9db8a4; border-radius: 10px; background: #fff; color: #10231a; font-family: inherit; }
+  input:focus { outline: none; border-color: #14532d; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .btn { padding: 11px 18px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 800; cursor: pointer; font-family: inherit; color: #fff; background: #14532d; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.red { background: #b91c1c; } .btn.blue { background: #1d4ed8; } .btn.gray { background: #e2e8e4; color: #10231a; } .btn.amber { background: #b45309; }
+  .btn.sm { padding: 7px 12px; font-size: .88rem; }
+  .open-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .qrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px; border: 1px solid #cfe3d3; border-radius: 10px; margin-bottom: 8px; background: #fafcfa; }
+  .qrow .n { font-weight: 900; font-size: 1.1rem; min-width: 30px; text-align: center; color: #14532d; }
+  .qrow input.t { flex: 1; min-width: 140px; } .qrow input.a { max-width: 190px; }
+  .tag-ok { color: #15803d; font-weight: 800; font-size: .82rem; } .tag-no { color: #b45309; font-weight: 800; font-size: .82rem; }
+  .qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .qb { padding: 10px 4px; border: 3px solid #9db8a4; border-radius: 12px; background: #fff; font-weight: 700; font-size: .78rem; cursor: pointer; font-family: inherit; color: #10231a; }
+  .qb b { display: block; font-size: 1.5rem; color: #14532d; }
+  .qb.sel { border-color: #14532d; background: #dcfce7; } .qb.live { border-color: #b91c1c; background: #fee2e2; } .qb.done { opacity: .6; }
+  .now { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .time { font-size: 2.6rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #14532d; }
+  .ctrl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .msg { margin-top: 10px; font-weight: 700; min-height: 1.4em; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { padding: 7px 6px; border-bottom: 1px solid #dbe7dd; text-align: center; }
+  th { color: #355744; font-size: .78rem; } td.tn { text-align: left; font-weight: 800; }
+  .dot { display: inline-block; padding: 2px 8px; margin: 1px; border-radius: 8px; font-weight: 800; font-size: .85rem; }
+  .dot.ok { background: #bbf7d0; color: #14532d; } .dot.bad { background: #fecaca; color: #7f1d1d; }
+  .gh { padding: 6px 10px; border-radius: 8px; color: #fff; font-weight: 800; margin: 10px 0 4px; display: inline-block; }
+  .links a { color: #1d4ed8; font-weight: 700; word-break: break-all; }
+  .warn { background: #fef3c7; border: 2px solid #f59e0b; border-radius: 10px; padding: 10px; color: #7c2d12; font-weight: 700; margin-bottom: 12px; display: none; }
+</style>
+</head>
+<body>
+<header><h1>🧩 GENwit · ค่ายกัลยา (โรงเรียนกัลยาณวัตร)</h1><p>หน้าควบคุมสำหรับสตาฟ · 18 ทีม (ม.1–ม.3 ห้อง 11–13 ทีม A/B) · อันดับนับแยกตามระดับชั้น</p></header>
+<main>
+  <div class="warn" id="warn"></div>
+
+  <div class="card">
+    <div class="open-row">
+      <div><div id="opentxt" style="font-weight:800;">กำลังโหลดสถานะ…</div><div style="font-size:.82rem;color:#355744;">เปิด = นักเรียนเห็นหน้าเล่นเกม · ปิด = นักเรียนมองไม่เห็นอะไรเลย</div></div>
+      <button class="btn" id="openbtn" onclick="toggleOpen()">👁 เปิดให้นักเรียนเห็น</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>1) ตั้งค่าเกม</h2>
+    <div class="row">
+      <div style="flex:1;min-width:110px"><label>จำนวนข้อ</label><input type="number" id="cnt" min="0" max="30" placeholder="เช่น 5"></div>
+      <button class="btn blue" onclick="setCount()">บันทึกจำนวนข้อ</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div style="flex:1;min-width:110px"><label>เวลาต่อข้อ (วินาที)</label><input type="number" id="dur" min="30" max="3600" placeholder="420 = 7 นาที"></div>
+      <div style="flex:1;min-width:110px"><label>ตอบได้กี่ครั้ง/ข้อ (ต่อทีม)</label><input type="number" id="att" min="1" max="10" placeholder="3"></div>
+      <button class="btn blue" onclick="saveCfg()">บันทึก</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2) ตั้งโจทย์และเฉลย</h2>
+    <div style="font-size:.85rem;color:#355744;margin-bottom:8px;">เฉลยเป็นตัวเลข 1–8 หลัก (พิมพ์ 0 นำหน้าได้ เช่น 0185) · เซิร์ฟเวอร์ไม่ส่งเฉลยให้นักเรียน · ช่องเฉลยเว้นว่าง = ไม่แก้เฉลยเดิม</div>
+    <div id="qlist"><div style="color:#355744">ยังไม่ได้ตั้งจำนวนข้อ</div></div>
+  </div>
+
+  <div class="card">
+    <h2>3) ดำเนินเกม</h2>
+    <div class="qgrid" id="qgrid"></div>
+    <div class="now" style="margin-top:14px">
+      <div><div id="nowq" style="font-weight:800;font-size:1.05rem;">ยังไม่เริ่มข้อใด</div><div id="nowst" style="color:#355744"></div></div>
+      <div class="time" id="nowtm">--:--</div>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="startbtn" onclick="startQ()">▶ เริ่มจับเวลา</button>
+      <button class="btn red" onclick="cmd('stop')">⏹ ปิดรับคำตอบ</button>
+      <button class="btn blue" onclick="cmd('reveal')">👁 โชว์เฉลยบนจอ</button>
+      <button class="btn gray" onclick="cmd('hide')">ซ่อนเฉลย</button>
+      <button class="btn amber" onclick="resetQ()">♻ ล้างคำตอบข้อนี้</button>
+    </div>
+    <div class="msg" id="msg">&nbsp;</div>
+  </div>
+
+  <div class="card">
+    <h2>คำตอบของแต่ละทีม (ข้อที่เปิดอยู่)</h2>
+    <div id="liveTbl"></div>
+  </div>
+
+  <div class="card">
+    <h2>คะแนนสะสม แยกตามระดับชั้น</h2>
+    <div id="totTbl"></div>
+  </div>
+
+  <div class="card links">
+    <h2>ลิงก์</h2>
+    <div>จอฉาย (Board): <a id="lnkBoard" href="KLY_Board.html">KLY_Board.html</a></div>
+    <div>นักเรียน (สแกน QR): <a id="lnkStu" href="KLY_Student.html">KLY_Student.html</a></div>
+  </div>
+</main>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwT9VtrrOfL2Urylh2D2Ir2A_VvA5ZgiOFxcNkiOhpDfw7b91u28-VQJ15V0_0ECYbH3g/exec';
+const GRADES = [1, 2, 3], ROOMS = [11, 12, 13], SIDES = ['A', 'B'];
+const GCOLOR = { 1: '#15803d', 2: '#1d4ed8', 3: '#7e22ce' };
+const TEAMS = []; GRADES.forEach(g => ROOMS.forEach(r => SIDES.forEach(s => TEAMS.push(g + '/' + r + s))));
+const gradeOf = t => parseInt(String(t).split('/')[0], 10);
+const EMPTY = { open: 0, count: 0, currentQ: 0, status: 0, startedAt: 0, durationSec: 420, maxAttempts: 3, attempts: [], teams: TEAMS, titles: {}, qset: {} };
+
+let S = null, offset = 0, sel = 0, busy = false, sig0 = '';
+const $ = id => document.getElementById(id);
+const note = m => { $('msg').textContent = m; };
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+async function api(p) {
+  const qs = new URLSearchParams(Object.assign({}, p, { _: Date.now() }));
+  const r = await fetch(SCRIPT_URL + '?' + qs, { redirect: 'follow' });
+  return r.json();
+}
+async function poll() {
+  try {
+    const r = await api({ action: 'gwAdminState' });
+    if (r.error || !Array.isArray(r.attempts)) { warn('⚠️ ระบบฝั่ง Google ยังไม่พร้อม (' + (r.error || 'ข้อมูลไม่ถูกต้อง') + ') — ตรวจว่า Deploy KLY_AppsScript.js แล้วและวาง URL ถูกต้อง'); render(); return; }
+    warn('');
+    S = r; offset = r.now - Date.now(); if (!sel) sel = r.currentQ || 0; render();
+  } catch (e) { warn('⚠️ เชื่อมต่อไม่ได้ (เช็คเน็ต/ลิงก์ Apps Script)'); render(); }
+}
+function warn(m) { const w = $('warn'); w.style.display = m ? 'block' : 'none'; w.textContent = m; }
+function remaining() { return !S || S.status !== 1 ? 0 : Math.max(0, Math.ceil((S.startedAt + S.durationSec * 1000 - (Date.now() + offset)) / 1000)); }
+const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+
+function render() {
+  const D = S || EMPTY, qn = [...Array(D.count || 0).keys()].map(i => i + 1);
+  $('opentxt').textContent = !S ? 'กำลังโหลดสถานะ…' : D.open ? '🟢 เปิดให้นักเรียนเห็นแล้ว' : '🔒 ปิดอยู่ — นักเรียนยังมองไม่เห็น GENwit';
+  const ob = $('openbtn'); ob.textContent = D.open ? '🔒 ปิด (ซ่อนจากนักเรียน)' : '👁 เปิดให้นักเรียนเห็น'; ob.className = 'btn' + (D.open ? ' red' : '');
+
+  const sig = JSON.stringify([D.count, qn.map(n => (D.titles || {})[n] + '|' + ((D.qset || {})[n] || {}).len)]);
+  if (sig !== sig0 && !document.activeElement?.closest?.('#qlist')) {
+    sig0 = sig;
+    $('cnt').value = D.count || ''; $('dur').value = D.durationSec || ''; $('att').value = D.maxAttempts || '';
+    $('qlist').innerHTML = qn.length ? qn.map(n => {
+      const q = (D.qset || {})[n] || {}, t = (D.titles || {})[n];
+      return `<div class="qrow"><span class="n">${n}</span>
+        <input class="t" id="qt${n}" placeholder="ชื่อข้อ (ไม่บังคับ)" value="${t && t !== 'ข้อ ' + n ? esc(t) : ''}">
+        <input class="a" id="qa${n}" inputmode="numeric" placeholder="${q.set ? 'ตั้งเฉลยแล้ว (' + q.len + ' หลัก) — พิมพ์ใหม่เพื่อแก้' : 'เฉลย (ตัวเลข)'}">
+        <button class="btn sm" onclick="saveQ(${n})">บันทึก</button>
+        <span class="${q.set ? 'tag-ok' : 'tag-no'}">${q.set ? '✔ พร้อม' : '⚠ ยังไม่มีเฉลย'}</span></div>`;
+    }).join('') : '<div style="color:#355744">ยังไม่ได้ตั้งจำนวนข้อ</div>';
+  }
+  $('qgrid').innerHTML = qn.length ? qn.map(n => {
+    const done = D.attempts.some(a => a.q === n), ready = ((D.qset || {})[n] || {}).set;
+    return `<button class="qb ${n === sel ? 'sel' : ''} ${n === D.currentQ && D.status === 1 ? 'live' : ''} ${done && n !== D.currentQ ? 'done' : ''}" onclick="sel=${n};render()"><b>${n}</b>${esc((D.titles || {})[n] || '')}${ready ? '' : '<br><small style="color:#b45309">ไม่มีเฉลย</small>'}</button>`;
+  }).join('') : '<div style="color:#355744">ตั้งจำนวนข้อก่อน</div>';
+  const rem = remaining(), running = D.status === 1 && rem > 0;
+  $('nowq').textContent = D.currentQ ? `ข้อที่เปิดอยู่: ${D.currentQ} · ${(D.titles || {})[D.currentQ] || ''}` : 'ยังไม่เริ่มข้อใด';
+  $('nowst').textContent = running ? 'กำลังเปิดรับคำตอบ' : D.status === 0 ? 'รอเริ่ม' : D.currentQ ? 'ปิดรับแล้ว' : '';
+  $('nowtm').textContent = running ? mmss(rem) : '--:--';
+  const sb = $('startbtn');
+  sb.textContent = sel ? `▶ เริ่มข้อ ${sel} (${Math.round((D.durationSec || 420) / 60 * 10) / 10} นาที)` : '▶ เริ่มจับเวลา';
+  sb.disabled = !sel || busy || !D.open;
+
+  const q = D.currentQ;
+  $('liveTbl').innerHTML = GRADES.map(g => `<div class="gh" style="background:${GCOLOR[g]}">ม.${g}</div><table><tr><th>ทีม</th><th>คำตอบที่ส่ง</th><th>ผล</th></tr>` +
+    TEAMS.filter(t => gradeOf(t) === g).map(t => {
+      const att = D.attempts.filter(a => a.q === q && a.team === t), ok = att.find(a => a.correct);
+      return `<tr><td class="tn" style="color:${GCOLOR[g]}">${t}</td><td>${att.map(a => `<span class="dot ${a.correct ? 'ok' : 'bad'}">${a.guess}</span>`).join('') || '-'}</td><td>${ok ? `อันดับ ${ok.rank} (+${ok.points.toLocaleString()})` : att.length >= D.maxAttempts ? 'ครบสิทธิ์' : ''}</td></tr>`;
+    }).join('') + '</table>').join('');
+  const tot = {}; TEAMS.forEach(t => tot[t] = 0); D.attempts.filter(a => a.correct).forEach(a => tot[a.team] += a.points);
+  $('totTbl').innerHTML = GRADES.map(g => `<div class="gh" style="background:${GCOLOR[g]}">ม.${g}</div><table><tr><th>ทีม</th><th>คะแนนรวม</th></tr>` +
+    TEAMS.filter(t => gradeOf(t) === g).sort((a, b) => tot[b] - tot[a]).map(t => `<tr><td class="tn" style="color:${GCOLOR[g]}">${t}</td><td><b>${tot[t].toLocaleString()}</b></td></tr>`).join('') + '</table>').join('');
+}
+
+async function cmd(c, extra) {
+  if (busy) return; busy = true; note('กำลังส่งคำสั่ง...');
+  let ok = false;
+  try { const r = await api(Object.assign({ action: 'gwAdmin', cmd: c }, extra || {})); ok = !!r.ok; note(r.ok ? '✔ สำเร็จ' : '❌ ' + (r.error || 'ไม่สำเร็จ')); }
+  catch (e) { note('❌ เน็ตมีปัญหา ลองอีกครั้ง'); }
+  busy = false; sig0 = ''; await poll(); return ok;
+}
+function toggleOpen() {
+  const opening = !(S && S.open);
+  if (opening && S && !S.count) { alert('ยังไม่ได้ตั้งจำนวนข้อ — ตั้งโจทย์ก่อนเปิดให้นักเรียนเห็น'); return; }
+  if (opening && S && S.count && !Object.values(S.qset || {}).every(x => x.set) && !confirm('ยังมีข้อที่ไม่มีเฉลย เปิดให้นักเรียนเห็นเลยหรือไม่?')) return;
+  cmd(opening ? 'open' : 'close');
+}
+function setCount() { const n = parseInt($('cnt').value, 10); if (!(n >= 0 && n <= 30)) { alert('ใส่จำนวนข้อ 0-30'); return; } cmd('setCount', { n }); }
+function saveCfg() { cmd('cfg', { duration: $('dur').value, attempts: $('att').value }); }
+function saveQ(n) {
+  const a = $('qa' + n).value.trim();
+  if (a && !/^\d{1,8}$/.test(a)) { alert('เฉลยต้องเป็นตัวเลข 1-8 หลัก'); return; }
+  cmd('setQ', { q: n, title: $('qt' + n).value, answer: a });
+}
+function startQ() {
+  if (!sel) return;
+  if (S && !((S.qset || {})[sel] || {}).set) { alert('ข้อ ' + sel + ' ยังไม่ได้ตั้งเฉลย'); return; }
+  if (S && S.attempts.some(a => a.q === sel) && !confirm(`ข้อ ${sel} มีคำตอบอยู่แล้ว เริ่มใหม่จะนับเวลาใหม่ แต่คำตอบเดิมยังอยู่ (ถ้าต้องการล้าง ให้กด "ล้างคำตอบ" ก่อน) ดำเนินการต่อ?`)) return;
+  cmd('start', { q: sel });
+}
+function resetQ() { if (sel && confirm(`ล้างคำตอบทั้งหมดของข้อ ${sel}? (ย้อนกลับไม่ได้)`)) cmd('reset', { q: sel }); }
+
+(function () {
+  const base = /^https?:/.test(location.protocol) ? new URL('.', location.href).href : 'https://blackareal.github.io/ED-OK/';
+  $('lnkBoard').href = base + 'KLY_Board.html'; $('lnkBoard').textContent = base + 'KLY_Board.html';
+  $('lnkStu').href = base + 'KLY_Student.html'; $('lnkStu').textContent = base + 'KLY_Student.html';
+})();
+poll(); setInterval(poll, 2000); setInterval(render, 500);
+</script>
+</body>
+</html>
