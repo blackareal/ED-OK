@@ -44,7 +44,7 @@
 </style>
 </head>
 <body>
-<header><h1>🧩 GENwit · ค่ายกัลยา (โรงเรียนกัลยาณวัตร)</h1><p>หน้าควบคุมสำหรับสตาฟ · 18 ทีม (ม.1–ม.2 ห้อง 1–3 ทีม A/B/C) · อันดับนับแยกตามระดับชั้น</p></header>
+<header><h1>🧩 GENwit · ค่ายกัลยา (โรงเรียนกัลยาณวัตร)</h1><p>หน้าควบคุมสำหรับสตาฟ · 18 ทีม (ม.1–ม.2 ห้อง 11–13 ทีม A/B/C) · อันดับนับแยกตามระดับชั้น</p></header>
 <main>
   <div class="warn" id="warn"></div>
 
@@ -110,7 +110,7 @@
 
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwT9VtrrOfL2Urylh2D2Ir2A_VvA5ZgiOFxcNkiOhpDfw7b91u28-VQJ15V0_0ECYbH3g/exec';
-const GRADES = [1, 2], ROOMS = [1, 2, 3], SIDES = ['A', 'B', 'C'];
+const GRADES = [1, 2], ROOMS = [11, 12, 13], SIDES = ['A', 'B', 'C'];
 const GCOLOR = { 1: '#15803d', 2: '#1d4ed8', 3: '#7e22ce' };
 const TEAMS = []; GRADES.forEach(g => ROOMS.forEach(r => SIDES.forEach(s => TEAMS.push(g + '/' + r + s))));
 const gradeOf = t => parseInt(String(t).split('/')[0], 10);
