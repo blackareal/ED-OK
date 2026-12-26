@@ -65,7 +65,7 @@
 
 <script>
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwT9VtrrOfL2Urylh2D2Ir2A_VvA5ZgiOFxcNkiOhpDfw7b91u28-VQJ15V0_0ECYbH3g/exec';
-const GRADES = [1, 2], ROOMS = [11, 12, 13], SIDES = ['A', 'B', 'C'];
+const GRADES = [1, 2], ROOMS = [1, 2, 3], SIDES = ['A', 'B', 'C'];
 const GCOLOR = { 1: '#15803d', 2: '#1d4ed8', 3: '#7e22ce' };
 const TEAMS = []; GRADES.forEach(g => ROOMS.forEach(r => SIDES.forEach(s => TEAMS.push(g + '/' + r + s))));
 const gradeOf = t => parseInt(String(t).split('/')[0], 10);
@@ -77,8 +77,8 @@ try { const t = localStorage.getItem(LS); if (t && TEAMS.indexOf(t) >= 0) me = t
 
 function drawPick() {
   $('pg').innerHTML = GRADES.map(g => `<button class="opt ${sel.g === g ? 'on' : ''}" onclick="sel.g=${g};drawPick()">ม.${g}</button>`).join('');
-  $('pr').innerHTML = ROOMS.map(r => `<button class="opt ${sel.r === r ? 'on' : ''}" onclick="sel.r=${r};drawPick()">ห้อง ${r}</button>`).join('');
-  $('ps').innerHTML = SIDES.map(s => `<button class="opt ${sel.s === s ? 'on' : ''}" onclick="sel.s='${s}';drawPick()">ทีม ${s}</button>`).join('');
+  $('pr').innerHTML = ROOMS.map(r => `<button class="opt ${sel.r === r ? 'on' : ''}" onclick="sel.r=${r};drawPick()">${sel.g ? 'ห้อง ' + sel.g + '/' + r : 'ห้อง ' + r}</button>`).join('');
+  $('ps').innerHTML = SIDES.map(s => `<button class="opt ${sel.s === s ? 'on' : ''}" onclick="sel.s='${s}';drawPick()">${sel.g && sel.r ? sel.g + '/' + sel.r + s : 'ทีม ' + s}</button>`).join('');
   const ok = sel.g && sel.r && sel.s;
   $('pgo').disabled = !ok;
   $('pgo').textContent = ok ? `เข้าสู่เกม · ทีม ${sel.g}/${sel.r}${sel.s}` : 'เข้าสู่เกม';
